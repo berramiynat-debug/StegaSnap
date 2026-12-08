@@ -79,6 +79,8 @@ template manifest are small and committed.
 | D5 | Split freeze allocates groups **per template_type** by largest remainder of 70/15/15, then moves groups so every type with ≥ 3 groups has ≥ 1 val and ≥ 1 test group. Shuffle uses `random.Random(seed)` over sorted group ids, so it is independent of manifest row order. | SPEC §2.3 stratification. |
 | D6 | `--assign-new` maps a group to a split with `sha256(f"{group}:{seed}")` → [0,1) against the ratios (not stratified). Existing groups never move. | SPEC §2.3. |
 | D7 | A `data/raw/supplementary.csv` entry wins over file-name parsing for files it lists inside `data/raw/photos/`. A capture group with conflicting template types is an error at freeze. | Avoids double-counting / ambiguous strata. |
+| D8 | `fixtures build --kinds screenshot` and `--limit N` exist only for pipeline dry-runs before real photos exist. Any such run sets `dry_run=True` on every row of `manifests/e4_fixtures.csv` and prints "DRY-RUN (not reportable)". Real E4 fixtures: `--kinds photo` (default), no `--limit`. | SPEC §8 phase 2 asks for a dry run on template screenshots. |
+| D9 | `e4_fixtures.csv` has two extra columns beyond SPEC §3: `max_side` (so `verify` can rebuild the exact cover) and `dry_run`. `verify` also checks the PNG's sha256 against the manifest. | Re-verification from disk needs the cover recipe. |
 
 ## 5b. Data workflow (manifest + split)
 
