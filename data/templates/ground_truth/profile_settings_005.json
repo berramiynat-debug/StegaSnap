@@ -1,0 +1,410 @@
+{
+  "template_id": "profile_settings_005",
+  "template_type": "profile_settings",
+  "kind": "screen",
+  "width": 1920,
+  "height": 1080,
+  "seed": 3019870685,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "https://hesap.example.org/ayarlar/profil",
+      "bbox": [
+        140,
+        15,
+        480,
+        32
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "Hesabım",
+      "bbox": [
+        32,
+        65,
+        169,
+        86
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Profil",
+      "bbox": [
+        40,
+        154,
+        102,
+        170
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "Güvenlik",
+      "bbox": [
+        40,
+        210,
+        132,
+        226
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "Bildirimler",
+      "bbox": [
+        40,
+        266,
+        148,
+        282
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Gizlilik",
+      "bbox": [
+        40,
+        322,
+        110,
+        338
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Bağlı cihazlar",
+      "bbox": [
+        40,
+        377,
+        182,
+        398
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "Faturalandırma",
+      "bbox": [
+        40,
+        434,
+        201,
+        450
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "Hesap Ayarları",
+      "bbox": [
+        420,
+        176,
+        702,
+        209
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 9,
+      "text": "Kişisel bilgilerinizi buradan güncelleyebilirsiniz.",
+      "bbox": [
+        420,
+        224,
+        898,
+        243
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 10,
+      "text": "Elvan Durmuş",
+      "bbox": [
+        570,
+        310,
+        803,
+        339
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Elvan Durmuş",
+          "bbox": [
+            570,
+            310,
+            803,
+            339
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "Üyelik tarihi: 10.07.2020",
+      "bbox": [
+        570,
+        351,
+        803,
+        372
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 12,
+      "text": "Ad Soyad",
+      "bbox": [
+        420,
+        454,
+        522,
+        472
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 13,
+      "text": "Elvan Durmuş",
+      "bbox": [
+        438,
+        502,
+        591,
+        523
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Elvan Durmuş",
+          "bbox": [
+            438,
+            502,
+            591,
+            523
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 14,
+      "text": "E-posta",
+      "bbox": [
+        1140,
+        454,
+        1221,
+        472
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "elvan.durmus78@example.com",
+      "bbox": [
+        1158,
+        502,
+        1506,
+        524
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "elvan.durmus78@example.com",
+          "bbox": [
+            1158,
+            502,
+            1506,
+            524
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 16,
+      "text": "Telefon",
+      "bbox": [
+        420,
+        584,
+        501,
+        598
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 17,
+      "text": "0 (538) 030 24 79",
+      "bbox": [
+        438,
+        632,
+        638,
+        652
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (538) 030 24 79",
+          "bbox": [
+            438,
+            632,
+            638,
+            652
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 18,
+      "text": "Doğum Tarihi",
+      "bbox": [
+        1140,
+        583,
+        1287,
+        602
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "21.01.1974",
+      "bbox": [
+        1158,
+        633,
+        1284,
+        649
+      ],
+      "targets": [
+        {
+          "field": "birth_date",
+          "text": "21.01.1974",
+          "bbox": [
+            1158,
+            633,
+            1284,
+            649
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 20,
+      "text": "T.C. Kimlik No",
+      "bbox": [
+        420,
+        714,
+        573,
+        728
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "36261992929",
+      "bbox": [
+        438,
+        763,
+        592,
+        779
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "36261992929",
+          "bbox": [
+            438,
+            763,
+            592,
+            779
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 22,
+      "text": "Şifre",
+      "bbox": [
+        1140,
+        714,
+        1191,
+        732
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 23,
+      "text": "••••••••••",
+      "bbox": [
+        1158,
+        768,
+        1288,
+        779
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 24,
+      "text": "Adres",
+      "bbox": [
+        420,
+        844,
+        482,
+        858
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 25,
+      "text": "Güzelyalı Mah. Papatya Sokak No: 70 D: 14 Çankaya/Ankara",
+      "bbox": [
+        438,
+        892,
+        1096,
+        914
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Güzelyalı Mah. Papatya Sokak No: 70 D: 14 Çankaya/Ankara",
+          "bbox": [
+            438,
+            892,
+            1096,
+            914
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 26,
+      "text": "İptal",
+      "bbox": [
+        1542,
+        971,
+        1587,
+        994
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 27,
+      "text": "Kaydet",
+      "bbox": [
+        1714,
+        975,
+        1795,
+        994
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 28,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: profile_settings_005",
+      "bbox": [
+        24,
+        1048,
+        613,
+        1066
+      ],
+      "targets": []
+    }
+  ]
+}

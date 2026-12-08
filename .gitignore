@@ -1,0 +1,21 @@
+# Environment
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Data: images are never committed; small csv/json manifests and ground truth are allowed
+data/raw/
+data/fixtures/
+data/templates/screens/
+data/templates/papers/
+data/templates/debug/
+data/templates/print/
+*.heic
+*.HEIC
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

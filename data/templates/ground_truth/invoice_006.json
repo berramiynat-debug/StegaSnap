@@ -1,0 +1,322 @@
+{
+  "template_id": "invoice_006",
+  "template_type": "invoice",
+  "kind": "paper",
+  "width": 1654,
+  "height": 2339,
+  "seed": 4240028087,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "Kuzey Ufuk Yazılım A.Ş.",
+      "bbox": [
+        120,
+        108,
+        654,
+        147
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "İnönü Mah. Papatya Sokak No: 11 D: 9 Etimesgut/Ankara",
+      "bbox": [
+        120,
+        162,
+        806,
+        188
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Vergi Dairesi: Örnek VD · VKN: 7468745635",
+      "bbox": [
+        120,
+        200,
+        647,
+        226
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "info@kuzey.example.com",
+      "bbox": [
+        120,
+        241,
+        431,
+        264
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "FATURA",
+      "bbox": [
+        1245,
+        113,
+        1534,
+        161
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Fatura No: FTR2026832945",
+      "bbox": [
+        1203,
+        195,
+        1534,
+        213
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Tarih: 27.12.2026",
+      "bbox": [
+        1318,
+        233,
+        1533,
+        251
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "SAYIN",
+      "bbox": [
+        120,
+        346,
+        210,
+        365
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "Gökay Manço",
+      "bbox": [
+        120,
+        395,
+        361,
+        427
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Gökay Manço",
+          "bbox": [
+            120,
+            395,
+            361,
+            427
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "Çamlık Mah. Begonya Bulvarı No: 50 D: 16 Keçiören/Ankara",
+      "bbox": [
+        120,
+        449,
+        893,
+        474
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Çamlık Mah. Begonya Bulvarı No: 50 D: 16 Keçiören/Ankara",
+          "bbox": [
+            120,
+            449,
+            893,
+            474
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 10,
+      "text": "T.C. Kimlik No: 34531829702",
+      "bbox": [
+        120,
+        489,
+        535,
+        509
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "34531829702",
+          "bbox": [
+            348,
+            490,
+            535,
+            509
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "E-posta: gokay.manco68@example.org",
+      "bbox": [
+        120,
+        531,
+        651,
+        556
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "gokay.manco68@example.org",
+          "bbox": [
+            253,
+            531,
+            651,
+            556
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "Telefon: 0 (506) 015 51 39",
+      "bbox": [
+        120,
+        573,
+        492,
+        596
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (506) 015 51 39",
+          "bbox": [
+            253,
+            573,
+            492,
+            596
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "Açıklama Miktar Birim Fiyat Tutar",
+      "bbox": [
+        140,
+        682,
+        1360,
+        707
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 14,
+      "text": "Web sitesi bakım hizmeti 5 1.200,50 TL 6.002,50 TL",
+      "bbox": [
+        140,
+        746,
+        1429,
+        768
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "Yazılım danışmanlık hizmeti 3 250,50 TL 751,50 TL",
+      "bbox": [
+        139,
+        808,
+        1405,
+        832
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Veri yedekleme hizmeti 8 1.200,00 TL 9.600,00 TL",
+      "bbox": [
+        140,
+        870,
+        1429,
+        894
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 17,
+      "text": "Ara Toplam: 16.354,00 TL",
+      "bbox": [
+        934,
+        955,
+        1534,
+        980
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "KDV (%20): 3.270,80 TL",
+      "bbox": [
+        934,
+        1005,
+        1534,
+        1028
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "GENEL TOPLAM: 19.624,80 TL",
+      "bbox": [
+        934,
+        1056,
+        1534,
+        1082
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 20,
+      "text": "Ödeme vadesi fatura tarihinden itibaren 30 gündür. Bu belge BLACKGLASS projesi için üretilmiş kurgusal bir örnektir ve mali",
+      "bbox": [
+        120,
+        1171,
+        1492,
+        1196
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "değeri yoktur.",
+      "bbox": [
+        120,
+        1207,
+        276,
+        1230
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: invoice_006",
+      "bbox": [
+        100,
+        2249,
+        800,
+        2273
+      ],
+      "targets": []
+    }
+  ]
+}

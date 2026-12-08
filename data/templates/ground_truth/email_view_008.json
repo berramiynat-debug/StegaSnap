@@ -1,0 +1,773 @@
+{
+  "template_id": "email_view_008",
+  "template_type": "email_view",
+  "kind": "screen",
+  "width": 1920,
+  "height": 1080,
+  "seed": 2176642801,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "https://posta.example.com/mail/inbox",
+      "bbox": [
+        140,
+        15,
+        465,
+        32
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "OrtakPosta",
+      "bbox": [
+        32,
+        65,
+        210,
+        86
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Postalarda ara…",
+      "bbox": [
+        1516,
+        68,
+        1663,
+        82
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "+ Yeni ileti",
+      "bbox": [
+        54,
+        145,
+        179,
+        160
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "Gelen Kutusu  16",
+      "bbox": [
+        36,
+        209,
+        230,
+        224
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Yıldızlı",
+      "bbox": [
+        35,
+        259,
+        102,
+        274
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Gönderilenler",
+      "bbox": [
+        36,
+        309,
+        174,
+        324
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "Taslaklar  3",
+      "bbox": [
+        35,
+        359,
+        151,
+        374
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "Arşiv",
+      "bbox": [
+        36,
+        409,
+        86,
+        428
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 9,
+      "text": "Çöp Kutusu",
+      "bbox": [
+        36,
+        459,
+        151,
+        478
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 10,
+      "text": "Nefiye Sakarya",
+      "bbox": [
+        280,
+        129,
+        458,
+        149
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Nefiye Sakarya",
+          "bbox": [
+            280,
+            129,
+            458,
+            149
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "Proje teslim tarihi",
+      "bbox": [
+        280,
+        161,
+        447,
+        179
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 12,
+      "text": "13.05.2026  19:54",
+      "bbox": [
+        280,
+        190,
+        425,
+        202
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 13,
+      "text": "Seblâ Ergül",
+      "bbox": [
+        280,
+        240,
+        413,
+        261
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Seblâ Ergül",
+          "bbox": [
+            280,
+            240,
+            413,
+            261
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 14,
+      "text": "Etkinlik katılım formu",
+      "bbox": [
+        280,
+        273,
+        482,
+        287
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "08.07.2026  14:07",
+      "bbox": [
+        280,
+        302,
+        425,
+        314
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Yahşikan Aksu",
+      "bbox": [
+        279,
+        353,
+        452,
+        373
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Yahşikan Aksu",
+          "bbox": [
+            279,
+            353,
+            452,
+            373
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 17,
+      "text": "Şifre sıfırlama talebi",
+      "bbox": [
+        280,
+        385,
+        472,
+        403
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "17.07.2026  09:45",
+      "bbox": [
+        280,
+        414,
+        425,
+        426
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "Gilman Şafak",
+      "bbox": [
+        280,
+        465,
+        436,
+        485
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Gilman Şafak",
+          "bbox": [
+            280,
+            465,
+            436,
+            485
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 20,
+      "text": "Fatura bilgileri hk.",
+      "bbox": [
+        280,
+        497,
+        452,
+        515
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "02.03.2026  10:54",
+      "bbox": [
+        280,
+        526,
+        425,
+        538
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "Şavki Erdoğan",
+      "bbox": [
+        280,
+        577,
+        448,
+        597
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Şavki Erdoğan",
+          "bbox": [
+            280,
+            577,
+            448,
+            597
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 23,
+      "text": "Kargo adresi güncellemesi",
+      "bbox": [
+        280,
+        609,
+        533,
+        627
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 24,
+      "text": "18.12.2026  21:43",
+      "bbox": [
+        280,
+        638,
+        425,
+        650
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 25,
+      "text": "Değer Öcalan",
+      "bbox": [
+        280,
+        685,
+        437,
+        709
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Değer Öcalan",
+          "bbox": [
+            280,
+            685,
+            437,
+            709
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 26,
+      "text": "Şifre sıfırlama talebi",
+      "bbox": [
+        280,
+        721,
+        472,
+        739
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 27,
+      "text": "12.01.2026  14:35",
+      "bbox": [
+        280,
+        750,
+        425,
+        762
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 28,
+      "text": "Çıdal Ülker",
+      "bbox": [
+        280,
+        797,
+        408,
+        821
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Çıdal Ülker",
+          "bbox": [
+            280,
+            797,
+            408,
+            821
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 29,
+      "text": "Toplantı notları ve ekler",
+      "bbox": [
+        279,
+        833,
+        507,
+        851
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 30,
+      "text": "24.06.2026  22:46",
+      "bbox": [
+        280,
+        862,
+        425,
+        874
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 31,
+      "text": "Gençay Hayrioğlu",
+      "bbox": [
+        280,
+        913,
+        487,
+        933
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Gençay Hayrioğlu",
+          "bbox": [
+            280,
+            913,
+            487,
+            933
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 32,
+      "text": "Kargo adresi güncellemesi",
+      "bbox": [
+        280,
+        945,
+        533,
+        963
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 33,
+      "text": "26.09.2026  18:33",
+      "bbox": [
+        280,
+        974,
+        425,
+        986
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 34,
+      "text": "Sözleşme taslağı",
+      "bbox": [
+        800,
+        145,
+        1105,
+        177
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 35,
+      "text": "Kimden: Gilman Şafak <gilman.safak5@example.net>",
+      "bbox": [
+        800,
+        209,
+        1390,
+        229
+      ],
+      "targets": [
+        {
+          "field": "name_email",
+          "text": "Gilman Şafak <gilman.safak5@example.net>",
+          "bbox": [
+            909,
+            209,
+            1390,
+            229
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 36,
+      "text": "Kime: Mecide Hayrioğlu <mecide.hayrioglu95@example.org>",
+      "bbox": [
+        800,
+        246,
+        1466,
+        267
+      ],
+      "targets": [
+        {
+          "field": "name_email",
+          "text": "Mecide Hayrioğlu <mecide.hayrioglu95@example.org>",
+          "bbox": [
+            879,
+            246,
+            1466,
+            267
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 37,
+      "text": "18 Aralık 2026, 22:52",
+      "bbox": [
+        800,
+        285,
+        1004,
+        302
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 38,
+      "text": "Merhaba Mecide,",
+      "bbox": [
+        800,
+        360,
+        997,
+        380
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 39,
+      "text": "Talep ettiğiniz kayıt güncellemesi için aşağıdaki bilgileri kontrol edip onaylamanızı rica",
+      "bbox": [
+        799,
+        407,
+        1789,
+        430
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 40,
+      "text": "ederim. Bilgilerde bir hata varsa bu iletiyi yanıtlayarak bildirebilirsiniz.",
+      "bbox": [
+        800,
+        444,
+        1599,
+        466
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 41,
+      "text": "Ad Soyad: Mecide Hayrioğlu",
+      "bbox": [
+        820,
+        497,
+        1249,
+        520
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Mecide Hayrioğlu",
+          "bbox": [
+            1050,
+            497,
+            1249,
+            520
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 42,
+      "text": "T.C. Kimlik No: 72090293259",
+      "bbox": [
+        820,
+        538,
+        1215,
+        555
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "72090293259",
+          "bbox": [
+            1050,
+            538,
+            1215,
+            555
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 43,
+      "text": "Doğum Tarihi: 13.08.2008",
+      "bbox": [
+        820,
+        577,
+        1184,
+        600
+      ],
+      "targets": [
+        {
+          "field": "birth_date",
+          "text": "13.08.2008",
+          "bbox": [
+            1050,
+            578,
+            1184,
+            595
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 44,
+      "text": "Telefon: 0 (537) 090 48 51",
+      "bbox": [
+        820,
+        618,
+        1261,
+        639
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (537) 090 48 51",
+          "bbox": [
+            1050,
+            618,
+            1261,
+            639
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 45,
+      "text": "E-posta: mecide.hayrioglu95@example.org",
+      "bbox": [
+        820,
+        658,
+        1446,
+        680
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "mecide.hayrioglu95@example.org",
+          "bbox": [
+            1050,
+            658,
+            1446,
+            680
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 46,
+      "text": "Adres: Kazımdirik Mah. Defne Caddesi No: 165 D: 4 Osmangazi/Bursa",
+      "bbox": [
+        820,
+        698,
+        1768,
+        720
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Kazımdirik Mah. Defne Caddesi No: 165 D: 4 Osmangazi/Bursa",
+          "bbox": [
+            1050,
+            698,
+            1768,
+            720
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 47,
+      "text": "İyi çalışmalar,",
+      "bbox": [
+        800,
+        760,
+        957,
+        786
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 48,
+      "text": "Gilman Şafak",
+      "bbox": [
+        800,
+        802,
+        974,
+        824
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Gilman Şafak",
+          "bbox": [
+            800,
+            802,
+            974,
+            824
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 49,
+      "text": "0 (551) 036 86 50",
+      "bbox": [
+        800,
+        837,
+        983,
+        855
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (551) 036 86 50",
+          "bbox": [
+            800,
+            837,
+            983,
+            855
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 50,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: email_view_008",
+      "bbox": [
+        24,
+        1048,
+        580,
+        1066
+      ],
+      "targets": []
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+Pillow>=10.0
+Faker>=25.0
+matplotlib>=3.7   # only used for its bundled DejaVu fonts (Turkish characters)

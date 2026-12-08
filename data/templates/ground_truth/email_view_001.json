@@ -1,0 +1,773 @@
+{
+  "template_id": "email_view_001",
+  "template_type": "email_view",
+  "kind": "screen",
+  "width": 1920,
+  "height": 1080,
+  "seed": 821750496,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "https://posta.example.com/mail/inbox",
+      "bbox": [
+        140,
+        15,
+        465,
+        32
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "OrtakPosta",
+      "bbox": [
+        32,
+        65,
+        210,
+        86
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Postalarda ara…",
+      "bbox": [
+        1516,
+        68,
+        1663,
+        82
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "+ Yeni ileti",
+      "bbox": [
+        54,
+        145,
+        179,
+        160
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "Gelen Kutusu  36",
+      "bbox": [
+        36,
+        209,
+        230,
+        224
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Yıldızlı",
+      "bbox": [
+        35,
+        259,
+        102,
+        274
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Gönderilenler",
+      "bbox": [
+        36,
+        309,
+        174,
+        324
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "Taslaklar  5",
+      "bbox": [
+        35,
+        359,
+        151,
+        374
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "Arşiv",
+      "bbox": [
+        36,
+        409,
+        86,
+        428
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 9,
+      "text": "Çöp Kutusu",
+      "bbox": [
+        36,
+        459,
+        151,
+        478
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 10,
+      "text": "Elöve Fırat",
+      "bbox": [
+        280,
+        129,
+        405,
+        145
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Elöve Fırat",
+          "bbox": [
+            280,
+            129,
+            405,
+            145
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "Fatura bilgileri hk.",
+      "bbox": [
+        280,
+        161,
+        452,
+        179
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 12,
+      "text": "18.04.2026  19:50",
+      "bbox": [
+        280,
+        190,
+        425,
+        202
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 13,
+      "text": "Gülbeyan Durmuş",
+      "bbox": [
+        280,
+        241,
+        490,
+        261
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Gülbeyan Durmuş",
+          "bbox": [
+            280,
+            241,
+            490,
+            261
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 14,
+      "text": "Toplantı notları ve ekler",
+      "bbox": [
+        279,
+        273,
+        507,
+        291
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "25.04.2026  09:57",
+      "bbox": [
+        280,
+        302,
+        425,
+        314
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Nezengül Tarhan",
+      "bbox": [
+        280,
+        353,
+        479,
+        373
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Nezengül Tarhan",
+          "bbox": [
+            280,
+            353,
+            479,
+            373
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 17,
+      "text": "Şifre sıfırlama talebi",
+      "bbox": [
+        280,
+        385,
+        472,
+        403
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "25.04.2026  18:13",
+      "bbox": [
+        280,
+        414,
+        425,
+        426
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "Leyli Güçlü",
+      "bbox": [
+        280,
+        465,
+        408,
+        485
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Leyli Güçlü",
+          "bbox": [
+            280,
+            465,
+            408,
+            485
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 20,
+      "text": "Kargo adresi güncellemesi",
+      "bbox": [
+        280,
+        497,
+        533,
+        515
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "08.03.2026  13:13",
+      "bbox": [
+        280,
+        526,
+        425,
+        538
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "Süvari Zengin",
+      "bbox": [
+        280,
+        577,
+        443,
+        597
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Süvari Zengin",
+          "bbox": [
+            280,
+            577,
+            443,
+            597
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 23,
+      "text": "Staj başvurusu - eksik evraklar",
+      "bbox": [
+        280,
+        609,
+        574,
+        627
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 24,
+      "text": "21.06.2026  09:23",
+      "bbox": [
+        280,
+        638,
+        425,
+        650
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 25,
+      "text": "Esengün Durmuş",
+      "bbox": [
+        280,
+        689,
+        480,
+        709
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Esengün Durmuş",
+          "bbox": [
+            280,
+            689,
+            480,
+            709
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 26,
+      "text": "Fatura bilgileri hk.",
+      "bbox": [
+        280,
+        721,
+        452,
+        739
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 27,
+      "text": "18.10.2026  15:04",
+      "bbox": [
+        280,
+        750,
+        425,
+        762
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 28,
+      "text": "Tayyip Eraslan",
+      "bbox": [
+        280,
+        801,
+        452,
+        821
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Tayyip Eraslan",
+          "bbox": [
+            280,
+            801,
+            452,
+            821
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 29,
+      "text": "Proje teslim tarihi",
+      "bbox": [
+        280,
+        833,
+        447,
+        851
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 30,
+      "text": "12.07.2026  22:20",
+      "bbox": [
+        280,
+        862,
+        425,
+        874
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 31,
+      "text": "Tanpınar Çetin",
+      "bbox": [
+        280,
+        913,
+        452,
+        933
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Tanpınar Çetin",
+          "bbox": [
+            280,
+            913,
+            452,
+            933
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 32,
+      "text": "Proje teslim tarihi",
+      "bbox": [
+        280,
+        945,
+        447,
+        963
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 33,
+      "text": "20.06.2026  11:58",
+      "bbox": [
+        280,
+        974,
+        425,
+        986
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 34,
+      "text": "Etkinlik katılım formu",
+      "bbox": [
+        800,
+        146,
+        1189,
+        170
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 35,
+      "text": "Kimden: Leyli Güçlü <leyli.guclu23@example.com>",
+      "bbox": [
+        800,
+        209,
+        1364,
+        229
+      ],
+      "targets": [
+        {
+          "field": "name_email",
+          "text": "Leyli Güçlü <leyli.guclu23@example.com>",
+          "bbox": [
+            909,
+            209,
+            1364,
+            229
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 36,
+      "text": "Kime: Refet Çetin <refet.cetin78@example.com>",
+      "bbox": [
+        800,
+        247,
+        1338,
+        267
+      ],
+      "targets": [
+        {
+          "field": "name_email",
+          "text": "Refet Çetin <refet.cetin78@example.com>",
+          "bbox": [
+            879,
+            247,
+            1338,
+            267
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 37,
+      "text": "9 Aralık 2026, 16:47",
+      "bbox": [
+        800,
+        285,
+        992,
+        302
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 38,
+      "text": "Merhaba Refet,",
+      "bbox": [
+        800,
+        360,
+        976,
+        380
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 39,
+      "text": "Talep ettiğiniz kayıt güncellemesi için aşağıdaki bilgileri kontrol edip onaylamanızı rica",
+      "bbox": [
+        799,
+        407,
+        1789,
+        430
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 40,
+      "text": "ederim. Bilgilerde bir hata varsa bu iletiyi yanıtlayarak bildirebilirsiniz.",
+      "bbox": [
+        800,
+        444,
+        1599,
+        466
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 41,
+      "text": "Ad Soyad: Refet Çetin",
+      "bbox": [
+        820,
+        498,
+        1178,
+        520
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Refet Çetin",
+          "bbox": [
+            1050,
+            498,
+            1178,
+            519
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 42,
+      "text": "T.C. Kimlik No: 41984406387",
+      "bbox": [
+        820,
+        538,
+        1215,
+        555
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "41984406387",
+          "bbox": [
+            1050,
+            538,
+            1215,
+            555
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 43,
+      "text": "Doğum Tarihi: 03.04.2008",
+      "bbox": [
+        820,
+        577,
+        1184,
+        600
+      ],
+      "targets": [
+        {
+          "field": "birth_date",
+          "text": "03.04.2008",
+          "bbox": [
+            1050,
+            578,
+            1184,
+            595
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 44,
+      "text": "Telefon: 0 (526) 082 52 63",
+      "bbox": [
+        820,
+        618,
+        1261,
+        639
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (526) 082 52 63",
+          "bbox": [
+            1050,
+            618,
+            1261,
+            639
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 45,
+      "text": "E-posta: refet.cetin78@example.com",
+      "bbox": [
+        820,
+        658,
+        1376,
+        680
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "refet.cetin78@example.com",
+          "bbox": [
+            1050,
+            658,
+            1376,
+            680
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 46,
+      "text": "Adres: İnönü Mah. Mimoza Sokak No: 145 D: 7 Ereğli/Zonguldak",
+      "bbox": [
+        820,
+        694,
+        1707,
+        720
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "İnönü Mah. Mimoza Sokak No: 145 D: 7 Ereğli/Zonguldak",
+          "bbox": [
+            1050,
+            694,
+            1707,
+            720
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 47,
+      "text": "İyi çalışmalar,",
+      "bbox": [
+        800,
+        760,
+        957,
+        786
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 48,
+      "text": "Leyli Güçlü",
+      "bbox": [
+        800,
+        801,
+        943,
+        824
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Leyli Güçlü",
+          "bbox": [
+            800,
+            801,
+            943,
+            824
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 49,
+      "text": "0 (527) 020 77 76",
+      "bbox": [
+        800,
+        837,
+        983,
+        855
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (527) 020 77 76",
+          "bbox": [
+            800,
+            837,
+            983,
+            855
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 50,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: email_view_001",
+      "bbox": [
+        24,
+        1048,
+        580,
+        1066
+      ],
+      "targets": []
+    }
+  ]
+}

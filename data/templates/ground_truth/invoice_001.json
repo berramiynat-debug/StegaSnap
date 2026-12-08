@@ -1,0 +1,333 @@
+{
+  "template_id": "invoice_001",
+  "template_type": "invoice",
+  "kind": "paper",
+  "width": 1654,
+  "height": 2339,
+  "seed": 3174858367,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "Defne Bulut Bilişim A.Ş.",
+      "bbox": [
+        120,
+        108,
+        655,
+        146
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "Yeşilova Mah. Nergis Bulvarı No: 137 D: 1 Nilüfer/Bursa",
+      "bbox": [
+        119,
+        165,
+        790,
+        188
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Vergi Dairesi: Örnek VD · VKN: 6241763316",
+      "bbox": [
+        120,
+        200,
+        647,
+        226
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "info@defne.example.com",
+      "bbox": [
+        120,
+        241,
+        428,
+        264
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "FATURA",
+      "bbox": [
+        1245,
+        113,
+        1534,
+        161
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Fatura No: FTR2026473379",
+      "bbox": [
+        1203,
+        195,
+        1534,
+        213
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Tarih: 22.11.2026",
+      "bbox": [
+        1318,
+        233,
+        1533,
+        251
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "SAYIN",
+      "bbox": [
+        120,
+        346,
+        210,
+        365
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "Galip Yaman",
+      "bbox": [
+        120,
+        396,
+        347,
+        427
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Galip Yaman",
+          "bbox": [
+            120,
+            396,
+            347,
+            427
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "Erzene Mah. Lale Bulvarı No: 2 D: 1 Osmangazi/Bursa",
+      "bbox": [
+        120,
+        449,
+        814,
+        474
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Erzene Mah. Lale Bulvarı No: 2 D: 1 Osmangazi/Bursa",
+          "bbox": [
+            120,
+            449,
+            814,
+            474
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 10,
+      "text": "T.C. Kimlik No: 36948116660",
+      "bbox": [
+        120,
+        489,
+        535,
+        509
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "36948116660",
+          "bbox": [
+            348,
+            490,
+            535,
+            509
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "E-posta: galip.yaman79@example.org",
+      "bbox": [
+        120,
+        531,
+        637,
+        556
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "galip.yaman79@example.org",
+          "bbox": [
+            253,
+            531,
+            637,
+            556
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "Telefon: 0 (559) 041 91 71",
+      "bbox": [
+        120,
+        573,
+        492,
+        596
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (559) 041 91 71",
+          "bbox": [
+            253,
+            573,
+            492,
+            596
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "Açıklama Miktar Birim Fiyat Tutar",
+      "bbox": [
+        140,
+        682,
+        1360,
+        707
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 14,
+      "text": "Bulut sunucu kiralama (aylık) 4 1.850,50 TL 7.402,00 TL",
+      "bbox": [
+        140,
+        746,
+        1429,
+        770
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "Yazılım danışmanlık hizmeti 10 1.200,90 TL 12.009,00 TL",
+      "bbox": [
+        139,
+        808,
+        1445,
+        832
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Web sitesi bakım hizmeti 3 1.850,50 TL 5.551,50 TL",
+      "bbox": [
+        140,
+        870,
+        1429,
+        892
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 17,
+      "text": "Ağ altyapı kontrolü 7 1.850,50 TL 12.953,50 TL",
+      "bbox": [
+        140,
+        931,
+        1445,
+        956
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "Ara Toplam: 37.916,00 TL",
+      "bbox": [
+        934,
+        1017,
+        1534,
+        1042
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "KDV (%20): 7.583,20 TL",
+      "bbox": [
+        934,
+        1067,
+        1534,
+        1090
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 20,
+      "text": "GENEL TOPLAM: 45.499,20 TL",
+      "bbox": [
+        934,
+        1118,
+        1534,
+        1144
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "Ödeme vadesi fatura tarihinden itibaren 30 gündür. Bu belge BLACKGLASS projesi için üretilmiş kurgusal bir örnektir ve mali",
+      "bbox": [
+        120,
+        1233,
+        1492,
+        1258
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "değeri yoktur.",
+      "bbox": [
+        120,
+        1269,
+        276,
+        1292
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 23,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: invoice_001",
+      "bbox": [
+        100,
+        2249,
+        800,
+        2273
+      ],
+      "targets": []
+    }
+  ]
+}

@@ -1,0 +1,322 @@
+{
+  "template_id": "invoice_003",
+  "template_type": "invoice",
+  "kind": "paper",
+  "width": 1654,
+  "height": 2339,
+  "seed": 1028037164,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "Yıldız Koru Gıda San. Ltd. Şti.",
+      "bbox": [
+        119,
+        108,
+        786,
+        146
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "Yeşilova Mah. Zeytin Sokak No: 126 D: 5 Şişli/İstanbul",
+      "bbox": [
+        119,
+        162,
+        773,
+        188
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Vergi Dairesi: Örnek VD · VKN: 9229348977",
+      "bbox": [
+        120,
+        200,
+        647,
+        226
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "info@yildiz.example.com",
+      "bbox": [
+        120,
+        241,
+        423,
+        264
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "FATURA",
+      "bbox": [
+        1245,
+        113,
+        1534,
+        161
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Fatura No: FTR2026322540",
+      "bbox": [
+        1203,
+        195,
+        1534,
+        213
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Tarih: 28.11.2026",
+      "bbox": [
+        1318,
+        233,
+        1533,
+        251
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "SAYIN",
+      "bbox": [
+        120,
+        346,
+        210,
+        365
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "Uluman İnönü",
+      "bbox": [
+        120,
+        390,
+        372,
+        420
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Uluman İnönü",
+          "bbox": [
+            120,
+            390,
+            372,
+            420
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "Güzelyalı Mah. Ihlamur Caddesi No: 1 D: 24 Üsküdar/İstanbul",
+      "bbox": [
+        120,
+        445,
+        913,
+        474
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Güzelyalı Mah. Ihlamur Caddesi No: 1 D: 24 Üsküdar/İstanbul",
+          "bbox": [
+            120,
+            445,
+            913,
+            474
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 10,
+      "text": "T.C. Kimlik No: 79448072506",
+      "bbox": [
+        120,
+        489,
+        535,
+        509
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "79448072506",
+          "bbox": [
+            348,
+            490,
+            535,
+            509
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "E-posta: uluman.inonu83@example.org",
+      "bbox": [
+        120,
+        531,
+        652,
+        556
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "uluman.inonu83@example.org",
+          "bbox": [
+            253,
+            531,
+            652,
+            556
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "Telefon: 0 (548) 047 71 29",
+      "bbox": [
+        120,
+        573,
+        492,
+        596
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (548) 047 71 29",
+          "bbox": [
+            253,
+            573,
+            492,
+            596
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "Açıklama Miktar Birim Fiyat Tutar",
+      "bbox": [
+        140,
+        682,
+        1360,
+        707
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 14,
+      "text": "Eğitim ve kurulum hizmeti 4 2.400,90 TL 9.603,60 TL",
+      "bbox": [
+        140,
+        745,
+        1429,
+        770
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "Bulut sunucu kiralama (aylık) 11 3.600,50 TL 39.605,50 TL",
+      "bbox": [
+        140,
+        808,
+        1445,
+        832
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Yazılım danışmanlık hizmeti 9 250,00 TL 2.250,00 TL",
+      "bbox": [
+        139,
+        870,
+        1429,
+        894
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 17,
+      "text": "Ara Toplam: 51.459,10 TL",
+      "bbox": [
+        934,
+        955,
+        1534,
+        980
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "KDV (%20): 10.291,82 TL",
+      "bbox": [
+        934,
+        1005,
+        1534,
+        1028
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "GENEL TOPLAM: 61.750,92 TL",
+      "bbox": [
+        934,
+        1056,
+        1534,
+        1082
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 20,
+      "text": "Ödeme vadesi fatura tarihinden itibaren 30 gündür. Bu belge BLACKGLASS projesi için üretilmiş kurgusal bir örnektir ve mali",
+      "bbox": [
+        120,
+        1171,
+        1492,
+        1196
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "değeri yoktur.",
+      "bbox": [
+        120,
+        1207,
+        276,
+        1230
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: invoice_003",
+      "bbox": [
+        100,
+        2249,
+        800,
+        2273
+      ],
+      "targets": []
+    }
+  ]
+}

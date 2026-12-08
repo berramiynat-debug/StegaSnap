@@ -1,0 +1,135 @@
+{
+  "template_id": "employee_badge_004",
+  "template_type": "employee_badge",
+  "kind": "paper",
+  "width": 1011,
+  "height": 638,
+  "seed": 3200290603,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "Defne Bulut Bilişim A.Ş.",
+      "bbox": [
+        40,
+        48,
+        575,
+        86
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "PERSONEL KİMLİK KARTI",
+      "bbox": [
+        40,
+        99,
+        372,
+        121
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Hürmet Yüksel",
+      "bbox": [
+        310,
+        202,
+        675,
+        236
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Hürmet Yüksel",
+          "bbox": [
+            310,
+            202,
+            675,
+            236
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 3,
+      "text": "Analist · Ar-Ge",
+      "bbox": [
+        310,
+        263,
+        496,
+        283
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "Personel No: P-74715",
+      "bbox": [
+        310,
+        325,
+        641,
+        346
+      ],
+      "targets": [
+        {
+          "field": "staff_no",
+          "text": "P-74715",
+          "bbox": [
+            524,
+            326,
+            641,
+            346
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 5,
+      "text": "T.C. No: 93316574468",
+      "bbox": [
+        310,
+        374,
+        645,
+        394
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "93316574468",
+          "bbox": [
+            447,
+            374,
+            645,
+            394
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 6,
+      "text": "Geçerlilik: 03/2028",
+      "bbox": [
+        310,
+        421,
+        601,
+        447
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "ÖRNEK KART · KURGUSAL · ID: employee_badge_004",
+      "bbox": [
+        40,
+        587,
+        517,
+        607
+      ],
+      "targets": []
+    }
+  ]
+}

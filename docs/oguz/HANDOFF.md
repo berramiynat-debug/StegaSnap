@@ -1,0 +1,84 @@
+# HANDOFF – Oğuz ↔ team
+
+Notes, interface contracts and open decisions from Oğuz's work package (data, fixtures, E4, README,
+environment). Spec: `docs/oguz/SPEC.md`. Scope questions: `docs/BLACKGLASS_Project_Proposal_COMP4360_v6.pdf`.
+
+## 1. Repository state (8 Dec 2026)
+
+- Shared repo `berramiynat-debug/StegaSnap` was **empty** (no commits) when Oğuz started, so the
+  SPEC §1 layout is used as-is. Python package name: `blackglass` (repo name StegaSnap is kept).
+- Oğuz works on branch `feature/oguz-data-e4`. Nothing has been pushed yet.
+- Folders reserved for others and **not created by Oğuz**: `blackglass/steganalysis/` (Çağlar),
+  detection / OCR / redaction / Gradio UI modules (Cemre, Deniz, Çağlar, Berra). Pick your own module
+  names; `python -m blackglass.eval eN` looks for `blackglass/eval/eN.py` with `main(argv) -> int`.
+- `pytest.ini` sets `pythonpath = .` and `testpaths = tests`; run tests with `python -m pytest`.
+- `requirements.txt` has Oğuz's pins only. **Others: add your own `==` pins** in the marked section
+  (OpenCV, Ultralytics, pytesseract, Gradio …). Oğuz will not guess versions.
+
+## 2. Interface contract with Çağlar (E4) – please confirm
+
+```python
+# blackglass/steganalysis/score.py  (Çağlar)
+def score_png(path: str | Path) -> float | None:
+    """Even/odd histogram-pair imbalance. Lower = more LSB-like. None = unsupported input."""
+```
+
+```json
+// configs/e4_threshold.json  (written by Çağlar's validation threshold selection; E4 only reads it)
+{"threshold": 0.0123, "direction": "lower_is_stego", "selected_on": "val",
+ "criterion": "balanced_accuracy", "scorer": "blackglass.steganalysis.score:score_png",
+ "scorer_version": "x.y", "created_utc": "..."}
+```
+
+What E4 does with it:
+- `python -m blackglass.eval e4 --split val` runs without a threshold file (scores + distributions
+  only) so Çağlar can tune on validation fixtures in `data/fixtures/e4/val/`.
+- `--split test` refuses to run unless the threshold file exists and `selected_on == "val"`.
+- Prediction: stego if `score < threshold` (direction `lower_is_stego`). `None` → "unavailable",
+  excluded from metrics and counted separately.
+- Until `score_png` exists, E4 runs with `--scorer reference` (proposal §3.6 formula re-implemented in
+  `blackglass/eval/_reference_score.py`). Those outputs are tagged
+  `"reference (dry-run, not reportable)"`. Final numbers must use `--scorer real`.
+
+Fixture inputs Çağlar can rely on: 8-bit RGB PNG, written by Pillow with `compress_level=6`, no
+text/EXIF/ICC chunks; names `data/fixtures/e4/<split>/<image_id>__<condition>.png`, condition ∈
+{clean, lsb010, lsb050}; metadata in `manifests/e4_fixtures.csv`.
+
+**Status:** waiting for Çağlar's confirmation (signature, `None` semantics, threshold file keys).
+
+## 3. Photo naming convention (for everyone)
+
+```
+data/raw/photos/<template_id>__<member>__<NN>.<jpg|jpeg|png|heic>
+e.g. data/raw/photos/invoice_003__cemre__02.jpg
+```
+- `template_id` is printed at the bottom of every template (`ID: invoice_003`).
+- `member` ∈ {berra, cemre, caglar, deniz, oguz} (ASCII, lower case).
+- All photos of one template variant form one **capture group** and always land in the same split.
+- Supplementary open images: any name, listed in `data/raw/supplementary.csv` with columns
+  `file,capture_group,source_url,licence,member`.
+
+## 4. Templates
+
+Generated with the unchanged `tools/templates/make_templates.py`:
+`python tools/templates/make_templates.py --out data/templates --per-template 8 --debug-overlay --overwrite`
+→ 48 templates (6 types × 8, seed 42): 24 screens, 24 papers, print PDF, ground truth JSON,
+`data/templates/templates_manifest.csv`. Images and the PDF are git-ignored (regenerate with the
+command above; sha256 values in the template manifest are deterministic). Ground-truth JSON and the
+template manifest are small and committed.
+
+## 5. Decisions taken (small, reversible)
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | Proposal §3.5 says "a fixed, synthetic bit pattern"; SPEC §3 requires seeded pseudo-random bits. Implemented as SPEC: bits are fixed per fixture (reproducible from the recorded seed) but not a repeating pattern. Report wording: "a fixed, seeded pseudo-random bit sequence". | A repeating pattern would not model an encrypted payload; both documents agree it is fixed and recorded. |
+| D2 | `blackglass/eval/__main__.py` created by Oğuz (did not exist). It imports `blackglass.eval.eN` lazily and prints the owner when a module is missing. | SPEC §1: create only if missing. |
+| D3 | `pytest.ini` added at repo root (pythonpath + testpaths). | Repo had no test config. |
+| D4 | E4 `results/e4/**/figures/*.png` are **not** git-ignored. | Needed for the report/slides; small files. Change if the team prefers. |
+
+## 6. Open items / blocked
+
+- No team photos yet → manifest/split are developed and tested on synthetic images and template
+  screenshots only. No real numbers exist.
+- `blackglass/steganalysis/score.py` (Çağlar) not present → E4 final run blocked; dry-run only.
+- Other members' pins missing from `requirements.txt` (see §1).

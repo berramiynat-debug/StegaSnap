@@ -1,0 +1,388 @@
+{
+  "template_id": "student_form_006",
+  "template_type": "student_form",
+  "kind": "paper",
+  "width": 1654,
+  "height": 2339,
+  "seed": 555099506,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "ÖRNEK TEKNİK ÜNİVERSİTESİ",
+      "bbox": [
+        120,
+        110,
+        879,
+        153
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "Öğrenci İşleri Daire Başkanlığı",
+      "bbox": [
+        120,
+        175,
+        545,
+        207
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "ÖĞRENCİ BİLGİ FORMU",
+      "bbox": [
+        120,
+        251,
+        632,
+        288
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "Form No: OBF-6822",
+      "bbox": [
+        1297,
+        267,
+        1534,
+        285
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "1. Kişisel Bilgiler",
+      "bbox": [
+        120,
+        375,
+        400,
+        404
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Adı Soyadı Akmaner Türk",
+      "bbox": [
+        144,
+        463,
+        867,
+        490
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Akmaner Türk",
+          "bbox": [
+            668,
+            463,
+            867,
+            484
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 6,
+      "text": "T.C. Kimlik No 18127292811",
+      "bbox": [
+        144,
+        555,
+        866,
+        576
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "18127292811",
+          "bbox": [
+            668,
+            556,
+            866,
+            576
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 7,
+      "text": "Doğum Tarihi 23.10.1999",
+      "bbox": [
+        144,
+        646,
+        830,
+        674
+      ],
+      "targets": [
+        {
+          "field": "birth_date",
+          "text": "23.10.1999",
+          "bbox": [
+            668,
+            648,
+            830,
+            668
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 8,
+      "text": "Öğrenci No 2025952486",
+      "bbox": [
+        144,
+        734,
+        848,
+        766
+      ],
+      "targets": [
+        {
+          "field": "student_no",
+          "text": "2025952486",
+          "bbox": [
+            668,
+            740,
+            848,
+            760
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "Bölüm Psikoloji",
+      "bbox": [
+        144,
+        830,
+        782,
+        858
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 10,
+      "text": "E-posta akmaner.turk77@example.net",
+      "bbox": [
+        144,
+        923,
+        1098,
+        950
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "akmaner.turk77@example.net",
+          "bbox": [
+            668,
+            923,
+            1098,
+            950
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "Cep Telefonu 0 (515) 058 81 90",
+      "bbox": [
+        144,
+        1015,
+        924,
+        1042
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (515) 058 81 90",
+          "bbox": [
+            668,
+            1015,
+            924,
+            1040
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "Adres Yeşilova Mah. Menekşe Caddesi No: 116 D: 15",
+      "bbox": [
+        144,
+        1107,
+        1320,
+        1133
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Yeşilova Mah. Menekşe Caddesi No: 116 D: 15",
+          "bbox": [
+            667,
+            1107,
+            1320,
+            1133
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "Osmangazi/Bursa",
+      "bbox": [
+        668,
+        1151,
+        915,
+        1178
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Osmangazi/Bursa",
+          "bbox": [
+            668,
+            1151,
+            915,
+            1178
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 14,
+      "text": "2. Acil Durumda Ulaşılacak Kişi",
+      "bbox": [
+        120,
+        1265,
+        638,
+        1294
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "Adı Soyadı Duruk Akgündüz",
+      "bbox": [
+        144,
+        1353,
+        903,
+        1380
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Duruk Akgündüz",
+          "bbox": [
+            668,
+            1353,
+            903,
+            1380
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 16,
+      "text": "Yakınlık Derecesi Amca",
+      "bbox": [
+        143,
+        1445,
+        746,
+        1466
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 17,
+      "text": "Telefon 0 (503) 089 97 70",
+      "bbox": [
+        144,
+        1537,
+        924,
+        1562
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (503) 089 97 70",
+          "bbox": [
+            668,
+            1537,
+            924,
+            1562
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 18,
+      "text": "3. Beyan",
+      "bbox": [
+        120,
+        1652,
+        266,
+        1680
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "Yukarıda verdiğim bilgilerin doğru olduğunu, değişiklik olması halinde en geç on beş gün içinde Öğrenci",
+      "bbox": [
+        119,
+        1707,
+        1466,
+        1736
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 20,
+      "text": "İşleri Daire Başkanlığına bildireceğimi beyan ederim.",
+      "bbox": [
+        120,
+        1749,
+        806,
+        1778
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "Tarih: 08.10.2026",
+      "bbox": [
+        120,
+        1845,
+        387,
+        1866
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "İmza:",
+      "bbox": [
+        1014,
+        1840,
+        1099,
+        1866
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 23,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: student_form_006",
+      "bbox": [
+        100,
+        2249,
+        861,
+        2273
+      ],
+      "targets": []
+    }
+  ]
+}

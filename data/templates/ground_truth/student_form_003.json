@@ -1,0 +1,366 @@
+{
+  "template_id": "student_form_003",
+  "template_type": "student_form",
+  "kind": "paper",
+  "width": 1654,
+  "height": 2339,
+  "seed": 4114984842,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "ÖRNEK TEKNİK ÜNİVERSİTESİ",
+      "bbox": [
+        120,
+        110,
+        879,
+        153
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "Öğrenci İşleri Daire Başkanlığı",
+      "bbox": [
+        120,
+        175,
+        545,
+        207
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "ÖĞRENCİ BİLGİ FORMU",
+      "bbox": [
+        120,
+        251,
+        632,
+        288
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "Form No: OBF-3652",
+      "bbox": [
+        1297,
+        267,
+        1534,
+        285
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "1. Kişisel Bilgiler",
+      "bbox": [
+        120,
+        375,
+        400,
+        404
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Adı Soyadı Meşhur Akar",
+      "bbox": [
+        144,
+        463,
+        845,
+        490
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Meşhur Akar",
+          "bbox": [
+            668,
+            463,
+            845,
+            489
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 6,
+      "text": "T.C. Kimlik No 46656636192",
+      "bbox": [
+        144,
+        555,
+        866,
+        576
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "46656636192",
+          "bbox": [
+            668,
+            556,
+            866,
+            576
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 7,
+      "text": "Doğum Tarihi 19.03.1993",
+      "bbox": [
+        144,
+        646,
+        830,
+        674
+      ],
+      "targets": [
+        {
+          "field": "birth_date",
+          "text": "19.03.1993",
+          "bbox": [
+            668,
+            648,
+            830,
+            668
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 8,
+      "text": "Öğrenci No 2020221776",
+      "bbox": [
+        144,
+        734,
+        848,
+        766
+      ],
+      "targets": [
+        {
+          "field": "student_no",
+          "text": "2020221776",
+          "bbox": [
+            668,
+            740,
+            848,
+            760
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "Bölüm Endüstri Mühendisliği",
+      "bbox": [
+        144,
+        830,
+        973,
+        858
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 10,
+      "text": "E-posta meshur.akar13@example.org",
+      "bbox": [
+        144,
+        923,
+        1087,
+        950
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "meshur.akar13@example.org",
+          "bbox": [
+            668,
+            923,
+            1087,
+            950
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "Cep Telefonu 0 (521) 055 65 21",
+      "bbox": [
+        144,
+        1015,
+        924,
+        1042
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (521) 055 65 21",
+          "bbox": [
+            668,
+            1015,
+            924,
+            1040
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "Adres Güzelyalı Mah. Gül Bulvarı No: 66 D: 2 Keçiören/Ankara",
+      "bbox": [
+        144,
+        1107,
+        1447,
+        1134
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Güzelyalı Mah. Gül Bulvarı No: 66 D: 2 Keçiören/Ankara",
+          "bbox": [
+            668,
+            1107,
+            1447,
+            1134
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "2. Acil Durumda Ulaşılacak Kişi",
+      "bbox": [
+        120,
+        1221,
+        638,
+        1250
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 14,
+      "text": "Adı Soyadı Özdoğdu Hayrioğlu",
+      "bbox": [
+        144,
+        1304,
+        939,
+        1336
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Özdoğdu Hayrioğlu",
+          "bbox": [
+            668,
+            1304,
+            939,
+            1336
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 15,
+      "text": "Yakınlık Derecesi Teyze",
+      "bbox": [
+        143,
+        1401,
+        751,
+        1428
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Telefon 0 (540) 066 92 42",
+      "bbox": [
+        144,
+        1493,
+        924,
+        1518
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (540) 066 92 42",
+          "bbox": [
+            668,
+            1493,
+            924,
+            1518
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 17,
+      "text": "3. Beyan",
+      "bbox": [
+        120,
+        1608,
+        266,
+        1636
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "Yukarıda verdiğim bilgilerin doğru olduğunu, değişiklik olması halinde en geç on beş gün içinde Öğrenci",
+      "bbox": [
+        119,
+        1663,
+        1466,
+        1692
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "İşleri Daire Başkanlığına bildireceğimi beyan ederim.",
+      "bbox": [
+        120,
+        1705,
+        806,
+        1734
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 20,
+      "text": "Tarih: 21.09.2026",
+      "bbox": [
+        120,
+        1801,
+        387,
+        1822
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "İmza:",
+      "bbox": [
+        1014,
+        1796,
+        1099,
+        1822
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: student_form_003",
+      "bbox": [
+        100,
+        2249,
+        861,
+        2273
+      ],
+      "targets": []
+    }
+  ]
+}

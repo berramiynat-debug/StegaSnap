@@ -1,0 +1,12 @@
+# Python 3.11. Recreate: py -3.11 -m venv .venv ; .venv\Scripts\Activate.ps1 ; pip install -r requirements.txt
+# --- Oguz: data, fixtures, E4, templates, tests ---
+numpy==2.4.6
+pillow==13.0.0
+pandas==3.1.2
+matplotlib==3.11.2
+scikit-learn==1.9.1
+Faker==40.69.0
+pytest==9.2.0
+# optional: HEIC photo support in the manifest (unsupported HEIC is reported, never crashes)
+pillow-heif==1.9.0
+# --- Other members: add your pins below (OpenCV, Ultralytics, pytesseract, Gradio, ...) ---

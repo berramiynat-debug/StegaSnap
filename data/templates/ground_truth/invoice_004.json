@@ -1,0 +1,322 @@
+{
+  "template_id": "invoice_004",
+  "template_type": "invoice",
+  "kind": "paper",
+  "width": 1654,
+  "height": 2339,
+  "seed": 3023575652,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "Defne Bulut Bilişim A.Ş.",
+      "bbox": [
+        120,
+        108,
+        655,
+        146
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "Bahçelievler Mah. Papatya Bulvarı No: 65 D: 13 Bayraklı/İzmir",
+      "bbox": [
+        120,
+        162,
+        866,
+        188
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Vergi Dairesi: Örnek VD · VKN: 9275847111",
+      "bbox": [
+        120,
+        200,
+        647,
+        226
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "info@defne.example.com",
+      "bbox": [
+        120,
+        241,
+        428,
+        264
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "FATURA",
+      "bbox": [
+        1245,
+        113,
+        1534,
+        161
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Fatura No: FTR2026933501",
+      "bbox": [
+        1203,
+        195,
+        1534,
+        213
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Tarih: 28.10.2026",
+      "bbox": [
+        1318,
+        233,
+        1533,
+        251
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "SAYIN",
+      "bbox": [
+        120,
+        346,
+        210,
+        365
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "Eröz Hayrioğlu",
+      "bbox": [
+        120,
+        395,
+        386,
+        427
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Eröz Hayrioğlu",
+          "bbox": [
+            120,
+            395,
+            386,
+            427
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "Yeşilova Mah. Menekşe Caddesi No: 76 D: 10 Buca/İzmir",
+      "bbox": [
+        119,
+        445,
+        852,
+        474
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Yeşilova Mah. Menekşe Caddesi No: 76 D: 10 Buca/İzmir",
+          "bbox": [
+            119,
+            445,
+            852,
+            474
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 10,
+      "text": "T.C. Kimlik No: 65349176955",
+      "bbox": [
+        120,
+        489,
+        535,
+        509
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "65349176955",
+          "bbox": [
+            348,
+            490,
+            535,
+            509
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "E-posta: eroz.hayrioglu37@example.com",
+      "bbox": [
+        120,
+        531,
+        674,
+        556
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "eroz.hayrioglu37@example.com",
+          "bbox": [
+            253,
+            531,
+            674,
+            556
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "Telefon: 0 (541) 045 77 10",
+      "bbox": [
+        120,
+        573,
+        492,
+        596
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (541) 045 77 10",
+          "bbox": [
+            253,
+            573,
+            492,
+            596
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "Açıklama Miktar Birim Fiyat Tutar",
+      "bbox": [
+        140,
+        682,
+        1360,
+        707
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 14,
+      "text": "Web sitesi bakım hizmeti 11 750,00 TL 8.250,00 TL",
+      "bbox": [
+        140,
+        746,
+        1429,
+        768
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "Lisans yenileme bedeli 10 3.600,50 TL 36.005,00 TL",
+      "bbox": [
+        140,
+        808,
+        1445,
+        832
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Veri yedekleme hizmeti 6 1.850,00 TL 11.100,00 TL",
+      "bbox": [
+        140,
+        870,
+        1445,
+        894
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 17,
+      "text": "Ara Toplam: 55.355,00 TL",
+      "bbox": [
+        934,
+        955,
+        1534,
+        980
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "KDV (%20): 11.071,00 TL",
+      "bbox": [
+        934,
+        1005,
+        1534,
+        1028
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "GENEL TOPLAM: 66.426,00 TL",
+      "bbox": [
+        934,
+        1056,
+        1534,
+        1082
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 20,
+      "text": "Ödeme vadesi fatura tarihinden itibaren 30 gündür. Bu belge BLACKGLASS projesi için üretilmiş kurgusal bir örnektir ve mali",
+      "bbox": [
+        120,
+        1171,
+        1492,
+        1196
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "değeri yoktur.",
+      "bbox": [
+        120,
+        1207,
+        276,
+        1230
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: invoice_004",
+      "bbox": [
+        100,
+        2249,
+        800,
+        2273
+      ],
+      "targets": []
+    }
+  ]
+}

@@ -1,0 +1,778 @@
+{
+  "template_id": "hr_table_003",
+  "template_type": "hr_table",
+  "kind": "screen",
+  "width": 1920,
+  "height": 1080,
+  "seed": 1968847609,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "https://ik.example.com/personel/liste",
+      "bbox": [
+        140,
+        15,
+        458,
+        32
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "İK Paneli",
+      "bbox": [
+        32,
+        60,
+        173,
+        86
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Mavi Liman Lojistik Ltd. Şti.",
+      "bbox": [
+        260,
+        68,
+        559,
+        90
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "Personel Listesi",
+      "bbox": [
+        40,
+        141,
+        344,
+        167
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "196 kayıt · Son güncelleme: 06.12.2026",
+      "bbox": [
+        40,
+        189,
+        419,
+        207
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Excel'e aktar",
+      "bbox": [
+        1686,
+        155,
+        1834,
+        170
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "# Ad Soyad Departman E-posta Telefon T.C. Kimlik No",
+      "bbox": [
+        54,
+        254,
+        1585,
+        273
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "1 Ekmel Aksu İnsan Kaynakları ekmel.aksu50@example.com 0 (528) 069 49 29 77375619500",
+      "bbox": [
+        54,
+        304,
+        1567,
+        327
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Ekmel Aksu",
+          "bbox": [
+            124,
+            308,
+            241,
+            323
+          ]
+        },
+        {
+          "field": "email",
+          "text": "ekmel.aksu50@example.com",
+          "bbox": [
+            664,
+            308,
+            958,
+            327
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (528) 069 49 29",
+          "bbox": [
+            1134,
+            308,
+            1317,
+            326
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "77375619500",
+          "bbox": [
+            1424,
+            308,
+            1567,
+            323
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 8,
+      "text": "2 Semrin Tevetoğlu Pazarlama semrin.tevetoglu27@example.org 0 (543) 099 65 51 61733150781",
+      "bbox": [
+        54,
+        361,
+        1567,
+        381
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Semrin Tevetoğlu",
+          "bbox": [
+            124,
+            361,
+            301,
+            381
+          ]
+        },
+        {
+          "field": "email",
+          "text": "semrin.tevetoglu27@example.org",
+          "bbox": [
+            664,
+            362,
+            1005,
+            381
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (543) 099 65 51",
+          "bbox": [
+            1134,
+            362,
+            1317,
+            380
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "61733150781",
+          "bbox": [
+            1424,
+            362,
+            1567,
+            377
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "3 Işıman Gülen Pazarlama isiman.gulen12@example.org 0 (534) 077 32 60 85128836551",
+      "bbox": [
+        54,
+        416,
+        1567,
+        435
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Işıman Gülen",
+          "bbox": [
+            124,
+            416,
+            256,
+            435
+          ]
+        },
+        {
+          "field": "email",
+          "text": "isiman.gulen12@example.org",
+          "bbox": [
+            664,
+            416,
+            964,
+            435
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (534) 077 32 60",
+          "bbox": [
+            1134,
+            416,
+            1317,
+            434
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "85128836551",
+          "bbox": [
+            1424,
+            416,
+            1567,
+            431
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 10,
+      "text": "4 Karataş Ertaş Bilgi İşlem karatas.ertas15@example.com 0 (526) 040 46 56 31448618858",
+      "bbox": [
+        54,
+        466,
+        1567,
+        489
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Karataş Ertaş",
+          "bbox": [
+            124,
+            470,
+            256,
+            489
+          ]
+        },
+        {
+          "field": "email",
+          "text": "karatas.ertas15@example.com",
+          "bbox": [
+            664,
+            470,
+            974,
+            489
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (526) 040 46 56",
+          "bbox": [
+            1134,
+            470,
+            1317,
+            488
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "31448618858",
+          "bbox": [
+            1424,
+            470,
+            1567,
+            485
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "5 Şali Sakarya Hukuk sali.sakarya57@example.org 0 (523) 028 45 52 13487421684",
+      "bbox": [
+        54,
+        524,
+        1567,
+        543
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Şali Sakarya",
+          "bbox": [
+            124,
+            524,
+            248,
+            543
+          ]
+        },
+        {
+          "field": "email",
+          "text": "sali.sakarya57@example.org",
+          "bbox": [
+            664,
+            524,
+            953,
+            543
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (523) 028 45 52",
+          "bbox": [
+            1134,
+            524,
+            1317,
+            542
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "13487421684",
+          "bbox": [
+            1424,
+            524,
+            1567,
+            539
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "6 Zülgarni Çorlu Finans zulgarni.corlu10@example.com 0 (500) 012 76 87 79676542129",
+      "bbox": [
+        54,
+        578,
+        1567,
+        597
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Zülgarni Çorlu",
+          "bbox": [
+            124,
+            578,
+            268,
+            597
+          ]
+        },
+        {
+          "field": "email",
+          "text": "zulgarni.corlu10@example.com",
+          "bbox": [
+            664,
+            578,
+            982,
+            597
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (500) 012 76 87",
+          "bbox": [
+            1134,
+            578,
+            1317,
+            596
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "79676542129",
+          "bbox": [
+            1424,
+            578,
+            1567,
+            593
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "7 Heyvetullah Arsoy Hukuk heyvetullah.arsoy68@example.net 0 (515) 044 19 38 79649934517",
+      "bbox": [
+        54,
+        632,
+        1567,
+        651
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Heyvetullah Arsoy",
+          "bbox": [
+            124,
+            632,
+            307,
+            651
+          ]
+        },
+        {
+          "field": "email",
+          "text": "heyvetullah.arsoy68@example.net",
+          "bbox": [
+            664,
+            632,
+            1014,
+            651
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (515) 044 19 38",
+          "bbox": [
+            1134,
+            632,
+            1317,
+            650
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "79649934517",
+          "bbox": [
+            1424,
+            632,
+            1567,
+            647
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 14,
+      "text": "8 Belkize Hançer Bilgi İşlem belkize.hancer71@example.net 0 (552) 059 79 92 54551508632",
+      "bbox": [
+        54,
+        682,
+        1567,
+        705
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Belkize Hançer",
+          "bbox": [
+            124,
+            686,
+            275,
+            705
+          ]
+        },
+        {
+          "field": "email",
+          "text": "belkize.hancer71@example.net",
+          "bbox": [
+            664,
+            686,
+            982,
+            705
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (552) 059 79 92",
+          "bbox": [
+            1134,
+            686,
+            1317,
+            704
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "54551508632",
+          "bbox": [
+            1424,
+            686,
+            1567,
+            701
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 15,
+      "text": "9 Mihrab Çorlu İnsan Kaynakları mihrab.corlu33@example.net 0 (540) 015 70 16 19975050253",
+      "bbox": [
+        54,
+        736,
+        1567,
+        759
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Mihrab Çorlu",
+          "bbox": [
+            124,
+            740,
+            252,
+            759
+          ]
+        },
+        {
+          "field": "email",
+          "text": "mihrab.corlu33@example.net",
+          "bbox": [
+            664,
+            740,
+            962,
+            759
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (540) 015 70 16",
+          "bbox": [
+            1134,
+            740,
+            1317,
+            758
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "19975050253",
+          "bbox": [
+            1424,
+            740,
+            1567,
+            755
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 16,
+      "text": "10 Zahid Fırat Bilgi İşlem zahid.firat93@example.org 0 (516) 061 13 76 50151626905",
+      "bbox": [
+        54,
+        790,
+        1567,
+        813
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Zahid Fırat",
+          "bbox": [
+            124,
+            794,
+            234,
+            809
+          ]
+        },
+        {
+          "field": "email",
+          "text": "zahid.firat93@example.org",
+          "bbox": [
+            664,
+            794,
+            937,
+            813
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (516) 061 13 76",
+          "bbox": [
+            1134,
+            794,
+            1317,
+            812
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "50151626905",
+          "bbox": [
+            1424,
+            794,
+            1567,
+            809
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 17,
+      "text": "11 Baki Hançer Ar-Ge baki.hancer40@example.com 0 (523) 068 46 18 94432929899",
+      "bbox": [
+        54,
+        848,
+        1567,
+        867
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Baki Hançer",
+          "bbox": [
+            124,
+            848,
+            246,
+            867
+          ]
+        },
+        {
+          "field": "email",
+          "text": "baki.hancer40@example.com",
+          "bbox": [
+            664,
+            848,
+            962,
+            867
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (523) 068 46 18",
+          "bbox": [
+            1134,
+            848,
+            1317,
+            866
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "94432929899",
+          "bbox": [
+            1424,
+            848,
+            1567,
+            863
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 18,
+      "text": "12 Ayduru Sakarya Finans ayduru.sakarya5@example.com 0 (502) 042 35 21 26067742734",
+      "bbox": [
+        54,
+        902,
+        1567,
+        921
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Ayduru Sakarya",
+          "bbox": [
+            124,
+            902,
+            284,
+            921
+          ]
+        },
+        {
+          "field": "email",
+          "text": "ayduru.sakarya5@example.com",
+          "bbox": [
+            664,
+            902,
+            986,
+            921
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (502) 042 35 21",
+          "bbox": [
+            1134,
+            902,
+            1317,
+            920
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "26067742734",
+          "bbox": [
+            1424,
+            902,
+            1567,
+            917
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 19,
+      "text": "13 Yosma Çamurcuoğlu Pazarlama yosma.camurcuoglu94@example.com 0 (507) 010 49 67 25079065172",
+      "bbox": [
+        54,
+        955,
+        1567,
+        975
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Yosma Çamurcuoğlu",
+          "bbox": [
+            123,
+            955,
+            329,
+            975
+          ]
+        },
+        {
+          "field": "email",
+          "text": "yosma.camurcuoglu94@example.com",
+          "bbox": [
+            664,
+            956,
+            1046,
+            975
+          ]
+        },
+        {
+          "field": "phone",
+          "text": "0 (507) 010 49 67",
+          "bbox": [
+            1134,
+            956,
+            1317,
+            974
+          ]
+        },
+        {
+          "field": "tc_no",
+          "text": "25079065172",
+          "bbox": [
+            1424,
+            956,
+            1567,
+            971
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 20,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: hr_table_003",
+      "bbox": [
+        24,
+        1048,
+        559,
+        1066
+      ],
+      "targets": []
+    }
+  ]
+}

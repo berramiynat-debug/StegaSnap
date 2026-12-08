@@ -1,0 +1,344 @@
+{
+  "template_id": "invoice_008",
+  "template_type": "invoice",
+  "kind": "paper",
+  "width": 1654,
+  "height": 2339,
+  "seed": 1424155154,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "Mavi Liman Lojistik Ltd. Şti.",
+      "bbox": [
+        120,
+        108,
+        748,
+        147
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "Cumhuriyet Mah. Kardelen Bulvarı No: 71 D: 16 Kadıköy/İstanbul",
+      "bbox": [
+        120,
+        162,
+        902,
+        188
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Vergi Dairesi: Örnek VD · VKN: 9788465879",
+      "bbox": [
+        120,
+        200,
+        647,
+        226
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "info@mavi.example.com",
+      "bbox": [
+        120,
+        241,
+        419,
+        264
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "FATURA",
+      "bbox": [
+        1245,
+        113,
+        1534,
+        161
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Fatura No: FTR2026786471",
+      "bbox": [
+        1203,
+        195,
+        1534,
+        213
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Tarih: 26.12.2026",
+      "bbox": [
+        1318,
+        233,
+        1533,
+        251
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "SAYIN",
+      "bbox": [
+        120,
+        346,
+        210,
+        365
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "Kumral Hançer",
+      "bbox": [
+        120,
+        396,
+        390,
+        426
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Kumral Hançer",
+          "bbox": [
+            120,
+            396,
+            390,
+            426
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "Gazi Mah. Sedir Bulvarı No: 20 D: 17 Yıldırım/Bursa",
+      "bbox": [
+        120,
+        449,
+        783,
+        471
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Gazi Mah. Sedir Bulvarı No: 20 D: 17 Yıldırım/Bursa",
+          "bbox": [
+            120,
+            449,
+            783,
+            471
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 10,
+      "text": "T.C. Kimlik No: 59601385119",
+      "bbox": [
+        120,
+        489,
+        535,
+        509
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "59601385119",
+          "bbox": [
+            348,
+            490,
+            535,
+            509
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "E-posta: kumral.hancer36@example.com",
+      "bbox": [
+        120,
+        531,
+        675,
+        556
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "kumral.hancer36@example.com",
+          "bbox": [
+            253,
+            531,
+            675,
+            556
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "Telefon: 0 (524) 039 54 71",
+      "bbox": [
+        120,
+        573,
+        492,
+        596
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (524) 039 54 71",
+          "bbox": [
+            253,
+            573,
+            492,
+            596
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "Açıklama Miktar Birim Fiyat Tutar",
+      "bbox": [
+        140,
+        682,
+        1360,
+        707
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 14,
+      "text": "Bulut sunucu kiralama (aylık) 8 480,90 TL 3.847,20 TL",
+      "bbox": [
+        140,
+        746,
+        1429,
+        770
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "Eğitim ve kurulum hizmeti 12 2.400,00 TL 28.800,00 TL",
+      "bbox": [
+        140,
+        807,
+        1445,
+        832
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Teknik destek paketi 7 250,00 TL 1.750,00 TL",
+      "bbox": [
+        139,
+        870,
+        1429,
+        894
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 17,
+      "text": "Yazılım danışmanlık hizmeti 1 750,00 TL 750,00 TL",
+      "bbox": [
+        139,
+        932,
+        1405,
+        956
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "Web sitesi bakım hizmeti 2 250,00 TL 500,00 TL",
+      "bbox": [
+        140,
+        994,
+        1405,
+        1016
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "Ara Toplam: 35.647,20 TL",
+      "bbox": [
+        934,
+        1079,
+        1534,
+        1104
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 20,
+      "text": "KDV (%20): 7.129,44 TL",
+      "bbox": [
+        934,
+        1129,
+        1534,
+        1152
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "GENEL TOPLAM: 42.776,64 TL",
+      "bbox": [
+        934,
+        1180,
+        1534,
+        1206
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "Ödeme vadesi fatura tarihinden itibaren 30 gündür. Bu belge BLACKGLASS projesi için üretilmiş kurgusal bir örnektir ve mali",
+      "bbox": [
+        120,
+        1295,
+        1492,
+        1320
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 23,
+      "text": "değeri yoktur.",
+      "bbox": [
+        120,
+        1331,
+        276,
+        1354
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 24,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: invoice_008",
+      "bbox": [
+        100,
+        2249,
+        800,
+        2273
+      ],
+      "targets": []
+    }
+  ]
+}

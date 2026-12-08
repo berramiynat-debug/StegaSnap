@@ -1,0 +1,322 @@
+{
+  "template_id": "invoice_005",
+  "template_type": "invoice",
+  "kind": "paper",
+  "width": 1654,
+  "height": 2339,
+  "seed": 2662753648,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "Yıldız Koru Gıda San. Ltd. Şti.",
+      "bbox": [
+        119,
+        108,
+        786,
+        146
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "Barbaros Mah. Gül Bulvarı No: 82 D: 8 Nilüfer/Bursa",
+      "bbox": [
+        120,
+        165,
+        746,
+        185
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Vergi Dairesi: Örnek VD · VKN: 3622133299",
+      "bbox": [
+        120,
+        200,
+        647,
+        226
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "info@yildiz.example.com",
+      "bbox": [
+        120,
+        241,
+        423,
+        264
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "FATURA",
+      "bbox": [
+        1245,
+        113,
+        1534,
+        161
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Fatura No: FTR2026185213",
+      "bbox": [
+        1203,
+        195,
+        1534,
+        213
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Tarih: 25.11.2026",
+      "bbox": [
+        1318,
+        233,
+        1533,
+        251
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "SAYIN",
+      "bbox": [
+        120,
+        346,
+        210,
+        365
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "İyiyürek Dumanlı",
+      "bbox": [
+        120,
+        390,
+        428,
+        427
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "İyiyürek Dumanlı",
+          "bbox": [
+            120,
+            390,
+            428,
+            427
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "Yenidoğan Mah. Begonya Sokak No: 21 D: 1 Bornova/İzmir",
+      "bbox": [
+        119,
+        445,
+        882,
+        474
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Yenidoğan Mah. Begonya Sokak No: 21 D: 1 Bornova/İzmir",
+          "bbox": [
+            119,
+            445,
+            882,
+            474
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 10,
+      "text": "T.C. Kimlik No: 83150813526",
+      "bbox": [
+        120,
+        489,
+        535,
+        509
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "83150813526",
+          "bbox": [
+            348,
+            490,
+            535,
+            509
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "E-posta: iyiyurek.dumanli1@example.com",
+      "bbox": [
+        120,
+        531,
+        685,
+        556
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "iyiyurek.dumanli1@example.com",
+          "bbox": [
+            253,
+            531,
+            685,
+            556
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "Telefon: 0 (542) 091 47 22",
+      "bbox": [
+        120,
+        573,
+        492,
+        596
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (542) 091 47 22",
+          "bbox": [
+            253,
+            573,
+            492,
+            596
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "Açıklama Miktar Birim Fiyat Tutar",
+      "bbox": [
+        140,
+        682,
+        1360,
+        707
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 14,
+      "text": "Teknik destek paketi 6 250,90 TL 1.505,40 TL",
+      "bbox": [
+        139,
+        746,
+        1429,
+        770
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "Bulut sunucu kiralama (aylık) 8 1.850,50 TL 14.804,00 TL",
+      "bbox": [
+        140,
+        808,
+        1445,
+        832
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Veri yedekleme hizmeti 10 1.200,50 TL 12.005,00 TL",
+      "bbox": [
+        140,
+        870,
+        1445,
+        894
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 17,
+      "text": "Ara Toplam: 28.314,40 TL",
+      "bbox": [
+        934,
+        955,
+        1534,
+        980
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "KDV (%20): 5.662,88 TL",
+      "bbox": [
+        934,
+        1005,
+        1534,
+        1028
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "GENEL TOPLAM: 33.977,28 TL",
+      "bbox": [
+        934,
+        1056,
+        1534,
+        1082
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 20,
+      "text": "Ödeme vadesi fatura tarihinden itibaren 30 gündür. Bu belge BLACKGLASS projesi için üretilmiş kurgusal bir örnektir ve mali",
+      "bbox": [
+        120,
+        1171,
+        1492,
+        1196
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "değeri yoktur.",
+      "bbox": [
+        120,
+        1207,
+        276,
+        1230
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: invoice_005",
+      "bbox": [
+        100,
+        2249,
+        800,
+        2273
+      ],
+      "targets": []
+    }
+  ]
+}

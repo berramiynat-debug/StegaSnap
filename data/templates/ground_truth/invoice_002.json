@@ -1,0 +1,355 @@
+{
+  "template_id": "invoice_002",
+  "template_type": "invoice",
+  "kind": "paper",
+  "width": 1654,
+  "height": 2339,
+  "seed": 4204510940,
+  "base_seed": 42,
+  "generator_version": "1.0.0",
+  "fictional": true,
+  "coordinate_system": "pixels of the PNG; origin top-left; bbox = [x1, y1, x2, y2]",
+  "lines": [
+    {
+      "line_id": 0,
+      "text": "Kuzey Ufuk Yazılım A.Ş.",
+      "bbox": [
+        120,
+        108,
+        654,
+        147
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 1,
+      "text": "Kazımdirik Mah. Sedir Caddesi No: 93 D: 17 Etimesgut/Ankara",
+      "bbox": [
+        120,
+        165,
+        870,
+        188
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 2,
+      "text": "Vergi Dairesi: Örnek VD · VKN: 2575063864",
+      "bbox": [
+        120,
+        200,
+        647,
+        226
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 3,
+      "text": "info@kuzey.example.com",
+      "bbox": [
+        120,
+        241,
+        431,
+        264
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 4,
+      "text": "FATURA",
+      "bbox": [
+        1245,
+        113,
+        1534,
+        161
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 5,
+      "text": "Fatura No: FTR2026188055",
+      "bbox": [
+        1203,
+        195,
+        1534,
+        213
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 6,
+      "text": "Tarih: 18.10.2026",
+      "bbox": [
+        1318,
+        233,
+        1533,
+        251
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 7,
+      "text": "SAYIN",
+      "bbox": [
+        120,
+        346,
+        210,
+        365
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 8,
+      "text": "Şamiha Erdoğan",
+      "bbox": [
+        120,
+        395,
+        416,
+        427
+      ],
+      "targets": [
+        {
+          "field": "name",
+          "text": "Şamiha Erdoğan",
+          "bbox": [
+            120,
+            395,
+            416,
+            427
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 9,
+      "text": "Yeşilova Mah. Menekşe Sokak No: 114 D: 16 Ereğli/Zonguldak",
+      "bbox": [
+        119,
+        448,
+        926,
+        474
+      ],
+      "targets": [
+        {
+          "field": "address",
+          "text": "Yeşilova Mah. Menekşe Sokak No: 114 D: 16 Ereğli/Zonguldak",
+          "bbox": [
+            119,
+            448,
+            926,
+            474
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 10,
+      "text": "T.C. Kimlik No: 27600235533",
+      "bbox": [
+        120,
+        489,
+        535,
+        509
+      ],
+      "targets": [
+        {
+          "field": "tc_no",
+          "text": "27600235533",
+          "bbox": [
+            348,
+            490,
+            535,
+            509
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 11,
+      "text": "E-posta: samiha.erdogan57@example.com",
+      "bbox": [
+        120,
+        531,
+        699,
+        556
+      ],
+      "targets": [
+        {
+          "field": "email",
+          "text": "samiha.erdogan57@example.com",
+          "bbox": [
+            253,
+            531,
+            699,
+            556
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 12,
+      "text": "Telefon: 0 (541) 072 85 46",
+      "bbox": [
+        120,
+        573,
+        492,
+        596
+      ],
+      "targets": [
+        {
+          "field": "phone",
+          "text": "0 (541) 072 85 46",
+          "bbox": [
+            253,
+            573,
+            492,
+            596
+          ]
+        }
+      ]
+    },
+    {
+      "line_id": 13,
+      "text": "Açıklama Miktar Birim Fiyat Tutar",
+      "bbox": [
+        140,
+        682,
+        1360,
+        707
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 14,
+      "text": "Yazılım danışmanlık hizmeti 10 750,90 TL 7.509,00 TL",
+      "bbox": [
+        139,
+        746,
+        1429,
+        770
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 15,
+      "text": "Ağ altyapı kontrolü 10 480,00 TL 4.800,00 TL",
+      "bbox": [
+        140,
+        807,
+        1429,
+        832
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 16,
+      "text": "Bulut sunucu kiralama (aylık) 7 1.200,00 TL 8.400,00 TL",
+      "bbox": [
+        140,
+        870,
+        1429,
+        894
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 17,
+      "text": "Eğitim ve kurulum hizmeti 3 3.600,90 TL 10.802,70 TL",
+      "bbox": [
+        140,
+        931,
+        1445,
+        956
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 18,
+      "text": "Veri yedekleme hizmeti 7 250,50 TL 1.753,50 TL",
+      "bbox": [
+        140,
+        994,
+        1429,
+        1018
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 19,
+      "text": "Web sitesi bakım hizmeti 7 480,90 TL 3.366,30 TL",
+      "bbox": [
+        140,
+        1056,
+        1429,
+        1078
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 20,
+      "text": "Ara Toplam: 36.631,50 TL",
+      "bbox": [
+        934,
+        1141,
+        1534,
+        1166
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 21,
+      "text": "KDV (%20): 7.326,30 TL",
+      "bbox": [
+        934,
+        1191,
+        1534,
+        1214
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 22,
+      "text": "GENEL TOPLAM: 43.957,80 TL",
+      "bbox": [
+        934,
+        1242,
+        1534,
+        1268
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 23,
+      "text": "Ödeme vadesi fatura tarihinden itibaren 30 gündür. Bu belge BLACKGLASS projesi için üretilmiş kurgusal bir örnektir ve mali",
+      "bbox": [
+        120,
+        1357,
+        1492,
+        1382
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 24,
+      "text": "değeri yoktur.",
+      "bbox": [
+        120,
+        1393,
+        276,
+        1416
+      ],
+      "targets": []
+    },
+    {
+      "line_id": 25,
+      "text": "ÖRNEK · KURGUSAL VERİ · BLACKGLASS COMP 4360 · ID: invoice_002",
+      "bbox": [
+        100,
+        2249,
+        800,
+        2273
+      ],
+      "targets": []
+    }
+  ]
+}
