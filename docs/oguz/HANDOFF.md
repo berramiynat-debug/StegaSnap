@@ -76,6 +76,21 @@ template manifest are small and committed.
 | D3 | `pytest.ini` added at repo root (pythonpath + testpaths). | Repo had no test config. |
 | D4 | E4 `results/e4/**/figures/*.png` are **not** git-ignored. | Needed for the report/slides; small files. Change if the team prefers. |
 
+| D5 | Split freeze allocates groups **per template_type** by largest remainder of 70/15/15, then moves groups so every type with ≥ 3 groups has ≥ 1 val and ≥ 1 test group. Shuffle uses `random.Random(seed)` over sorted group ids, so it is independent of manifest row order. | SPEC §2.3 stratification. |
+| D6 | `--assign-new` maps a group to a split with `sha256(f"{group}:{seed}")` → [0,1) against the ratios (not stratified). Existing groups never move. | SPEC §2.3. |
+| D7 | A `data/raw/supplementary.csv` entry wins over file-name parsing for files it lists inside `data/raw/photos/`. A capture group with conflicting template types is an error at freeze. | Avoids double-counting / ambiguous strata. |
+
+## 5b. Data workflow (manifest + split)
+
+```powershell
+python -m blackglass.data.manifest build --strict      # rebuild after adding photos; split column is reset
+python -m blackglass.data.split freeze --version v1 --seed 42   # ONCE, when photo collection is complete (end of Week 2)
+python -m blackglass.data.split apply --version v1 --assign-new # after every later rebuild
+python -m blackglass.data.split check                  # leakage check
+```
+`manifest build` always writes an empty `split` column, so run `split apply` after every rebuild.
+`split_v1.json` is the frozen record; it is committed and never edited by hand.
+
 ## 6. Open items / blocked
 
 - No team photos yet → manifest/split are developed and tested on synthetic images and template
