@@ -82,6 +82,9 @@ template manifest are small and committed.
 | D8 | `fixtures build --kinds screenshot` and `--limit N` exist only for pipeline dry-runs before real photos exist. Any such run sets `dry_run=True` on every row of `manifests/e4_fixtures.csv` and prints "DRY-RUN (not reportable)". Real E4 fixtures: `--kinds photo` (default), no `--limit`. | SPEC §8 phase 2 asks for a dry run on template screenshots. |
 | D9 | `e4_fixtures.csv` has two extra columns beyond SPEC §3: `max_side` (so `verify` can rebuild the exact cover) and `dry_run`. `verify` also checks the PNG's sha256 against the manifest. | Re-verification from disk needs the cover recipe. |
 | D10 | `manifest build` warns when a photo's EXIF still holds GPS latitude/longitude (`--strict` makes it an error). The row is kept; remove the location before sharing photos. Team: set phone camera location to "Never" before shooting. | First team photos (iPhone) carried GPS; the project is about privacy. |
+| D11 | `e4 --split val` runs without a threshold if `configs/e4_threshold.json` is absent (scores, ROC-AUC, paired analysis, 3 figures). With a threshold it also writes confusion matrices + `near_threshold.png`. An explicitly passed `--threshold-file` that is missing is an error. | SPEC §5.1. |
+| D12 | E4 output is non-reportable (`reportable: false`, tag in scorer string and every figure title) if the scorer is `reference` **or** any scored fixture has `dry_run=True`. A threshold file may name the reference scorer as `reference`. | SPEC §5.2; prevents dry-run numbers reaching the report. |
+| D13 | Undefined metrics (e.g. recall with 0 stego fixtures, ROC-AUC with one class) are JSON `null`. Unverified / unavailable fixtures stay in `per_image_scores.csv` with empty score/prediction. | SPEC §5.1. |
 
 ## 5b. Data workflow (manifest + split)
 
@@ -98,5 +101,6 @@ python -m blackglass.data.split check                  # leakage check
 
 - No team photos yet → manifest/split are developed and tested on synthetic images and template
   screenshots only. No real numbers exist.
-- `blackglass/steganalysis/score.py` (Çağlar) not present → E4 final run blocked; dry-run only.
+- `blackglass/steganalysis/score.py` (Çağlar) not present → E4 final run blocked; `--scorer real` exits with a clear error. Dry-run only (`--scorer reference`).
+- Dry-run note: template screenshots are flat synthetic graphics, so clean and LSB scores separate perfectly there. Real photos are noisier; expect overlap, especially at 0.10.
 - Other members' pins missing from `requirements.txt` (see §1).
