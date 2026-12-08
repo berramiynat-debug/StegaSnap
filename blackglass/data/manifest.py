@@ -194,7 +194,11 @@ def _template_rows(
             }
 
 
-def _image_metadata(path: Path) -> tuple[int, int, str]:
+GPS_LATITUDE, GPS_LONGITUDE = 2, 4
+
+
+def _image_metadata(path: Path) -> tuple[int, int, str, bool]:
+    """Return EXIF-oriented size, sha256, and whether EXIF still holds GPS coordinates."""
     if path.suffix.lower() == ".heic":
         from pillow_heif import register_heif_opener
 
@@ -205,9 +209,12 @@ def _image_metadata(path: Path) -> tuple[int, int, str]:
         with Image.open(stream) as image:
             image.load()
             width, height = image.size
-            if image.getexif().get(ExifTags.Base.Orientation) in (5, 6, 7, 8):
+            exif = image.getexif()
+            if exif.get(ExifTags.Base.Orientation) in (5, 6, 7, 8):
                 width, height = height, width
-    return width, height, digest
+            gps = exif.get_ifd(ExifTags.IFD.GPSInfo)
+            has_gps = GPS_LATITUDE in gps or GPS_LONGITUDE in gps
+    return width, height, digest, has_gps
 
 
 def build_manifest(root: Path, strict: bool = False) -> tuple[list[Row], list[Issue]]:
@@ -223,13 +230,19 @@ def build_manifest(root: Path, strict: bool = False) -> tuple[list[Row], list[Is
     for row in sorted(candidates, key=lambda candidate: candidate["path"]):
         relative = row["path"]
         try:
-            width, height, digest = _image_metadata(root / relative)
+            width, height, digest, has_gps = _image_metadata(root / relative)
         except ImportError:
             issues.append(Issue(relative, "unsupported HEIC image (pillow-heif unavailable)", "warning"))
             continue
         except (OSError, ValueError, SyntaxError, RuntimeError, EOFError, Image.DecompressionBombError) as exc:
             issues.append(Issue(relative, f"unreadable image: {exc}"))
             continue
+        if has_gps:
+            issues.append(Issue(
+                relative,
+                "EXIF contains GPS location; remove it before sharing (turn off camera location)",
+                "warning",
+            ))
         if digest in seen:
             issues.append(Issue(relative, f"duplicate SHA256 (matches {seen[digest]})"))
         else:

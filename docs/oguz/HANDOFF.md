@@ -81,6 +81,7 @@ template manifest are small and committed.
 | D7 | A `data/raw/supplementary.csv` entry wins over file-name parsing for files it lists inside `data/raw/photos/`. A capture group with conflicting template types is an error at freeze. | Avoids double-counting / ambiguous strata. |
 | D8 | `fixtures build --kinds screenshot` and `--limit N` exist only for pipeline dry-runs before real photos exist. Any such run sets `dry_run=True` on every row of `manifests/e4_fixtures.csv` and prints "DRY-RUN (not reportable)". Real E4 fixtures: `--kinds photo` (default), no `--limit`. | SPEC §8 phase 2 asks for a dry run on template screenshots. |
 | D9 | `e4_fixtures.csv` has two extra columns beyond SPEC §3: `max_side` (so `verify` can rebuild the exact cover) and `dry_run`. `verify` also checks the PNG's sha256 against the manifest. | Re-verification from disk needs the cover recipe. |
+| D10 | `manifest build` warns when a photo's EXIF still holds GPS latitude/longitude (`--strict` makes it an error). The row is kept; remove the location before sharing photos. Team: set phone camera location to "Never" before shooting. | First team photos (iPhone) carried GPS; the project is about privacy. |
 
 ## 5b. Data workflow (manifest + split)
 

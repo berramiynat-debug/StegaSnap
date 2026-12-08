@@ -147,3 +147,30 @@ def test_build_reads_heic_with_pillow_heif(root: Path) -> None:
     assert len(rows) == 1
     assert rows[0]["gt_path"] == ""
     assert (rows[0]["width"], rows[0]["height"]) == ("8", "6")
+
+
+def _jpeg_with_gps(path: Path, with_coordinates: bool) -> None:
+    exif = Image.Exif()
+    gps = exif.get_ifd(0x8825)
+    gps[0] = b"\x02\x02\x00\x00"  # GPSVersionID only: not a location
+    if with_coordinates:
+        gps.update({1: "N", 2: (41.0, 0.0, 0.0), 3: "E", 4: (29.0, 0.0, 0.0)})
+    Image.new("RGB", (4, 3), (90, 120, 150)).save(path, exif=exif)
+
+
+def test_gps_location_is_warning_and_strict_error(
+    root: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    photos = root / "data/raw/photos"
+    _jpeg_with_gps(photos / "invoice_003__oguz__01.jpg", with_coordinates=True)
+    _jpeg_with_gps(photos / "invoice_003__oguz__02.jpg", with_coordinates=False)
+
+    rows, issues = build_manifest(root)
+    assert len(rows) == 2  # a warning never drops the row
+    gps_issues = [issue for issue in issues if "GPS" in issue.message]
+    assert [issue.path for issue in gps_issues] == ["data/raw/photos/invoice_003__oguz__01.jpg"]
+    assert gps_issues[0].severity == "warning"
+
+    assert main(["build", "--root", str(root)]) == 0
+    assert "GPS location" in capsys.readouterr().err
+    assert main(["build", "--root", str(root), "--strict"]) == 1
