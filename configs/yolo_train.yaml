@@ -1,0 +1,23 @@
+# YOLO11n fine-tuning configuration (Proposal §3.2)
+# Train on Colab GPU; run inference on laptop CPU.
+
+model: yolo11n.pt
+data: configs/yolo_dataset.yaml
+imgsz: 640
+epochs: 100
+patience: 20          # validation-based early stopping
+batch: 16
+seed: 42
+deterministic: true
+
+# Standard Ultralytics detection loss weights (CIoU, BCE, DFL)
+box: 7.5
+cls: 0.5
+dfl: 1.5
+
+# Inference defaults (confidence threshold selected on validation split)
+inference:
+  weights: weights/yolo11n_blackglass.pt
+  device: cpu
+  conf: 0.25
+  iou: 0.50
