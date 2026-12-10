@@ -169,7 +169,7 @@ make the command exit non-zero. Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4
 ## 6. Experiments
 
 ```powershell
-python -m blackglass.eval e1   # TODO(Cemre): options, inputs, outputs
+python -m blackglass.eval e1 --split test   # Classical vs YOLO11n (--labels-dir, --weights, --conf, --check-labels)
 python -m blackglass.eval e2   # TODO(Çağlar): options, inputs, outputs
 python -m blackglass.eval e3   # TODO(Berra): options, inputs, outputs
 python -m blackglass.eval e4 --split val  --scorer real
@@ -192,7 +192,7 @@ python -m blackglass.eval e4 --split test --scorer real --threshold-file configs
 
 TODO(Deniz): how to start the Gradio app, and the demo flow.
 
-TODO(Cemre): YOLO training configuration, weights or download link.
+YOLO11n training config: [`configs/yolo_train.yaml`](configs/yolo_train.yaml) and [`configs/yolo_dataset.yaml`](configs/yolo_dataset.yaml); Colab guide: [`docs/cemre/COLAB_TRAINING.md`](docs/cemre/COLAB_TRAINING.md) (weights `weights/yolo11n_blackglass.pt` to be added after Colab GPU training).
 
 ---
 
@@ -214,7 +214,7 @@ TODO(Cemre): YOLO training configuration, weights or download link.
 
 | Member | Technical deliverable | Code |
 |---|---|---|
-| Cemre | YOLO fine-tuning, annotation guide and QA, E1 | TODO(Cemre) |
+| Cemre | YOLO fine-tuning, annotation guide and QA, E1 | `blackglass/detection/`, `blackglass/eval/e1.py`, `docs/cemre/` |
 | Deniz | Classical detector, Gradio interface, PNG score preview | TODO(Deniz) |
 | Çağlar | Tesseract wrapper, preprocessing, E2; E4 score and threshold selection | `blackglass/steganalysis/` · TODO(Çağlar) |
 | Berra | Opaque masking, metadata-free PNG export, E3; report editing | TODO(Berra) |
