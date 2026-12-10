@@ -1,4 +1,5 @@
 # Python 3.11. Recreate: py -3.11 -m venv .venv ; .venv\Scripts\Activate.ps1 ; pip install -r requirements.txt
+# Exact tested environment (incl. transitive packages): requirements-lock.txt
 # --- Oguz: data, fixtures, E4, templates, tests ---
 numpy==2.4.6
 pillow==13.0.0

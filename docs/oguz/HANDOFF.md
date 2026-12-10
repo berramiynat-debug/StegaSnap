@@ -7,7 +7,8 @@ environment). Spec: `docs/oguz/SPEC.md`. Scope questions: `docs/BLACKGLASS_Proje
 
 - Shared repo `berramiynat-debug/StegaSnap` was **empty** (no commits) when Oğuz started, so the
   SPEC §1 layout is used as-is. Python package name: `blackglass` (repo name StegaSnap is kept).
-- Oğuz works on branch `feature/oguz-data-e4`. Nothing has been pushed yet.
+- Oğuz works on branch `feature/oguz-data-e4` (pushed). `main` is still empty; the team should decide who
+  initialises it.
 - Folders reserved for others and **not created by Oğuz**: `blackglass/steganalysis/` (Çağlar),
   detection / OCR / redaction / Gradio UI modules (Cemre, Deniz, Çağlar, Berra). Pick your own module
   names; `python -m blackglass.eval eN` looks for `blackglass/eval/eN.py` with `main(argv) -> int`.
