@@ -6,7 +6,7 @@
 | Contract | BG-C1/1, SHA-256 `ffca0d1a…10b5` (unchanged; `tests/test_contracts.py` passes) |
 | Branch | `feature/caglar-ocr-score` (package name). Base: `e687514` on `feature/oguz-data-e4`. **Not committed or pushed yet.** |
 | Instructor approval | Oğuz reported it on 2026-12-12 (D-G0-1). The written evidence is not in the repo yet, so it is still MANUAL_ACTION_REQUIRED for Oğuz. |
-| G0 sign-off | **Pending.** Çağlar must confirm the BG-C1 contract, the normalisation policy and the E2 tuning objective in `docs/decisions.md` personally. |
+| G0 sign-off | **Confirmed by Çağlar on 2026-12-13** in `docs/decisions.md` (BG-C1/1 + D-G0-1…13). Çağlar's OCR/CER/E2 policy is recorded as D-G0-14, pending the other members. |
 | Last audit | 2026-12-13 on Windows 11, Python 3.13.14 venv, Tesseract 5.4.0.20240606 (UB-Mannheim), CPU only |
 
 ## Gate readiness (each gate reported separately)

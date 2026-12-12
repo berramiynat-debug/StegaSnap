@@ -10,7 +10,7 @@ Nothing here is an approved change to Proposal V6 (rev. 6, 7 Dec 2026).
 |---|---|---|
 | Oğuz | confirmed (author) | this file, commit on `feature/oguz-data-e4` |
 | Cemre | pending | her handoff (`feature/cemre-yolo-e1`, `docs/handoffs/cemre.md`) already implements the same Box/Region/class map, but no explicit sign-off yet |
-| Çağlar | pending | – |
+| Çağlar | confirmed 2026-12-13 (BG-C1/1 + D-G0-1…13; proposes D-G0-14) | recorded by Claude on Çağlar's explicit instruction in Çağlar's working session; branch `feature/caglar-ocr-score`, base commit `5a87124` |
 | Berra | pending | – |
 | Deniz | pending | – |
 
@@ -124,6 +124,24 @@ hardware). Schema of `run_manifest.json`: `schemas/run_manifest.schema.json`.
 One shared `requirements.txt` (pins `==`) managed by Oğuz; owners send their tested versions
 (Ultralytics/torch/PyYAML – Cemre; OpenCV/pytesseract – Çağlar/Deniz; Gradio – Deniz). Versions are
 never guessed. Full freeze of a working environment: `requirements-lock.txt`.
+
+### D-G0-14 · OCR, CER normalisation and E2 tuning policy (proposed by Çağlar, confirm at G0)
+- **OCR:** Tesseract 5 (`--oem 1`), `lang=tur+eng` (templates contain Turkish; with `eng` alone a
+  fictional Turkish line lost every Turkish character, CER 0.222 vs 0.000). `psm 3` for regions,
+  `psm 7` for E2 line crops. Word confidence on Tesseract's 0..100 scale; `conf < 0`, NaN and empty
+  text excluded. Language data variant: `tessdata_fast`.
+- **Modes:** `raw`, `gray_scale2x`, `clahe`, `adaptive` (cumulative), as in BG-C1. Tiny-crop policy:
+  adaptive block = largest odd value <= shorter (upscaled) side, minimum 3; shorter side < 3 px skips
+  thresholding.
+- **Normalisation (E2 and E3):** Unicode NFC, case-sensitive, whitespace collapsed and trimmed,
+  punctuation kept (`blackglass/text_metrics.py`). Empty reference: excluded with reason. Empty
+  successful OCR: CER 1. OCR failure: unavailable, never CER 0.
+- **E2 comparison basis:** paired cohort (lines read successfully in all four modes); all-ok numbers and
+  coverage reported separately.
+- **E2 tuning (val only):** stage 1 CLAHE clip x tile by mean CER of `clahe`; stage 2 block x C by
+  mean CER of `adaptive`; tie-break median CER, then grid order. Frozen in
+  `configs/validation-selected/ocr_preprocessing.json` before test.
+- **Status:** confirmed by Çağlar; **pending** Berra (shares the normalisation for E3) and the others.
 
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.
