@@ -18,10 +18,21 @@ from typing import TextIO
 from PIL import ExifTags, Image
 
 MANIFEST_PATH = Path("manifests/dataset_manifest.csv")
+SCHEMA_VERSION = "bg-c1-manifest/2"
+# Legacy required columns (schema 1). Readers in other modules (e.g. blackglass.detection) require
+# exactly these, so they stay available; `path` and `member` are aliases of the BG-C1 names
+# `relative_path` and `owner` (docs/decisions.md D-G0-5).
 COLUMNS = (
     "image_id", "path", "kind", "template_id", "template_type", "capture_group",
     "member", "source", "licence", "width", "height", "sha256", "gt_path", "split",
 )
+# Full BG-C1 §4 manifest (schema 2): written by `manifest build` and every manifest rewrite.
+MANIFEST_COLUMNS = (
+    "schema_version", "image_id", "relative_path", "sha256", "source", "licence", "owner",
+    "template_id", "template_type", "capture_group", "split", "kind", "width", "height", "format",
+    "exif_orientation", "orientation_policy", "gt_path", "path", "member",
+)
+ORIENTATION_POLICY = "exif_transpose_once"  # width/height are after EXIF orientation
 MEMBERS = frozenset({"berra", "cemre", "caglar", "deniz", "oguz"})
 PHOTO_SUFFIXES = frozenset({".jpg", ".jpeg", ".png", ".heic"})
 SUPPLEMENTARY_COLUMNS = ("file", "capture_group", "source_url", "licence", "member")
@@ -85,11 +96,34 @@ def atomic_text_writer(path: Path) -> Iterator[TextIO]:
         temporary.unlink(missing_ok=True)
 
 
+def _schema_row(row: Row) -> Row:
+    """Return a full schema-2 row, filling BG-C1 names and legacy aliases from each other."""
+    relative = row.get("relative_path") or row.get("path", "")
+    owner = row.get("owner") or row.get("member", "")
+    full = {column: str(row.get(column, "") or "") for column in MANIFEST_COLUMNS}
+    full.update(
+        schema_version=SCHEMA_VERSION, relative_path=relative, path=relative, owner=owner,
+        member=owner, orientation_policy=ORIENTATION_POLICY,
+    )
+    return full
+
+
+def read_manifest(path: Path) -> list[Row]:
+    """Read a schema-1 or schema-2 manifest, keeping every known column (missing ones empty)."""
+    rows = read_csv(path, COLUMNS)
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        extras = [
+            {column: row.get(column) or "" for column in MANIFEST_COLUMNS if column not in COLUMNS}
+            for row in csv.DictReader(stream, strict=True)
+        ]
+    return [_schema_row(base | extra) for base, extra in zip(rows, extras, strict=True)]
+
+
 def write_manifest(path: Path, rows: Sequence[Row]) -> None:
     with atomic_text_writer(path) as stream:
-        writer = csv.DictWriter(stream, fieldnames=COLUMNS)
+        writer = csv.DictWriter(stream, fieldnames=MANIFEST_COLUMNS)
         writer.writeheader()
-        writer.writerows(rows)
+        writer.writerows(_schema_row(row) for row in rows)
 
 
 def _template_types(root: Path, issues: list[Issue]) -> dict[str, str]:
@@ -197,8 +231,8 @@ def _template_rows(
 GPS_LATITUDE, GPS_LONGITUDE = 2, 4
 
 
-def _image_metadata(path: Path) -> tuple[int, int, str, bool]:
-    """Return EXIF-oriented size, sha256, and whether EXIF still holds GPS coordinates."""
+def _image_metadata(path: Path) -> tuple[int, int, str, bool, str, str]:
+    """Return EXIF-oriented size, sha256, GPS presence (never coordinates), decoded format, orientation."""
     if path.suffix.lower() == ".heic":
         from pillow_heif import register_heif_opener
 
@@ -209,12 +243,15 @@ def _image_metadata(path: Path) -> tuple[int, int, str, bool]:
         with Image.open(stream) as image:
             image.load()
             width, height = image.size
+            # iPhone JPEGs open as MPO (multi-picture JPEG); the file is a JPEG (FFD8 magic).
+            image_format = {"MPO": "JPEG"}.get(image.format or "", image.format or "")
             exif = image.getexif()
-            if exif.get(ExifTags.Base.Orientation) in (5, 6, 7, 8):
+            orientation = exif.get(ExifTags.Base.Orientation)
+            if orientation in (5, 6, 7, 8):
                 width, height = height, width
             gps = exif.get_ifd(ExifTags.IFD.GPSInfo)
             has_gps = GPS_LATITUDE in gps or GPS_LONGITUDE in gps
-    return width, height, digest, has_gps
+    return width, height, digest, has_gps, image_format, str(orientation or "")
 
 
 def build_manifest(root: Path, strict: bool = False) -> tuple[list[Row], list[Issue]]:
@@ -230,7 +267,7 @@ def build_manifest(root: Path, strict: bool = False) -> tuple[list[Row], list[Is
     for row in sorted(candidates, key=lambda candidate: candidate["path"]):
         relative = row["path"]
         try:
-            width, height, digest, has_gps = _image_metadata(root / relative)
+            width, height, digest, has_gps, image_format, orientation = _image_metadata(root / relative)
         except ImportError:
             issues.append(Issue(relative, "unsupported HEIC image (pillow-heif unavailable)", "warning"))
             continue
@@ -250,6 +287,7 @@ def build_manifest(root: Path, strict: bool = False) -> tuple[list[Row], list[Is
         row.update(
             image_id=f"{row['kind']}_{digest[:12]}",
             width=str(width), height=str(height), sha256=digest, split="",
+            format=image_format, exif_orientation=orientation,
         )
         rows.append(row)
     if strict:

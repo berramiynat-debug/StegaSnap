@@ -52,10 +52,36 @@ python -m pytest
   packages). Use it to reproduce the exact environment: `pip install -r requirements-lock.txt`.
 - `pillow-heif` is optional. Without it, HEIC photos are reported as unsupported; nothing crashes.
 
-### Tesseract OCR
+### Tesseract OCR (needed for E2, E3 and the app; not for data/E4)
 
-TODO(Çağlar): Tesseract 5 install steps for Windows / macOS / Linux, the tested version
-(`tesseract --version`), and how pytesseract finds the binary.
+Tesseract 5 is a system program, not a pip package. Install it, then check the version and the
+language data:
+
+**Windows:** install the 64-bit Tesseract 5 build from the UB Mannheim project
+(<https://github.com/UB-Mannheim/tesseract/wiki>), default path
+`C:\Program Files\Tesseract-OCR\`. Add that folder to `PATH`, or set
+`$env:TESSERACT_CMD = "C:\Program Files\Tesseract-OCR\tesseract.exe"` (how the OCR module reads
+this is defined by Çağlar's OCR wrapper).
+
+**Linux (Debian/Ubuntu/Colab):** `sudo apt-get install -y tesseract-ocr tesseract-ocr-eng`
+
+Check (both platforms):
+
+```powershell
+tesseract --version          # must report 5.x
+tesseract --list-langs       # must include eng (and any language the OCR config selects)
+```
+
+Every experiment run records the detected Tesseract version in `run_manifest.json`
+(`null` if it is not installed). TODO(Çağlar): tested version, language, PSM/OEM settings.
+
+### Offline use and GPU training
+
+- After `pip install` and staging the model weights, every command runs **offline on a CPU**.
+  Nothing calls a remote service.
+- YOLO training runs on a Colab GPU (`docs/cemre/COLAB_TRAINING.md` on Cemre's branch); inference
+  and all experiments run on a laptop CPU. Retraining on a different GPU can change results
+  slightly; record the hardware (`run_manifest.json` does this automatically).
 
 ---
 
@@ -76,8 +102,8 @@ manifests/
   dataset_manifest.csv       every image: kind, template, capture group, member, size, sha256, split
   split_v1.json              frozen capture-group split
   e4_fixtures.csv            every E4 fixture: seed, rate, change counts, verification, sha256
-results/e<N>/<split>/        metrics.json, per-image CSVs, figures/
-configs/                     e.g. e4_threshold.json (selected on validation)
+outputs/e<N>/<split>/<run>/  metrics.json, per_sample.csv, run_manifest.json, figures/
+configs/validation-selected/ frozen, validation-selected settings (E4 recipe + threshold, ...)
 ```
 
 Images, fixtures and `.venv` are never committed. Manifests (CSV/JSON), ground truth and results are.
@@ -117,14 +143,20 @@ distance, lighting, reflections, background and device.
 
 ---
 
-## 4. Dataset manifest and split
+## 4. Photo QA, dataset manifest and split
 
 ```powershell
-# 1. Scan templates + photos, validate, write manifests/dataset_manifest.csv
+# 0. Read-only QA of uploaded photos against the official assignments (data/assignments.csv,
+#    48 templates x 4 conditions = 192 nominal photos). Never moves, renames or edits a photo.
+#    Writes outputs/qa/<UTC run>/qa_report.csv, qa_missing.csv, qa_summary.json, gps_quarantine.txt
+python -m blackglass.data.qa                      # add --strict to fail on warnings (e.g. GPS),
+                                                  # --require-complete to fail on missing photos
+
+# 1. Scan templates + photos, validate, write manifests/dataset_manifest.csv (schema bg-c1-manifest/2)
 python -m blackglass.data.manifest build --strict
 
 # 2. Freeze the split ONCE, when photo collection is complete (~70/15/15 by capture group,
-#    stratified by template type)
+#    stratified by template type). Also writes manifests/split_summary.json (actual counts).
 python -m blackglass.data.split freeze --version v1 --seed 42
 
 # 3. After every later manifest rebuild: re-apply the frozen split (new groups are added
@@ -133,18 +165,31 @@ python -m blackglass.data.split apply --version v1 --assign-new
 
 # 4. Leakage check: no capture group in two splits, no duplicate sha256, every row has a split
 python -m blackglass.data.split check
+
+# 5. Counts by split x kind x class / owner / group, with manifest + split file hashes
+python -m blackglass.data.split summary --version v1
+
+# 6. Val/test images each member must transcribe (manifests/transcription_assignments.csv)
+python -m blackglass.data.split export-assignments --splits val,test
 ```
 
 `manifest build` reports bad file names, unknown templates or members, exact duplicates,
-unreadable images and GPS metadata. Sizes are recorded after EXIF orientation. `split freeze`
-refuses to overwrite an existing `split_v1.json`; a new split needs an explicit `--version v2`.
+unreadable images and GPS metadata (yes/no only; coordinates are never written anywhere). Sizes
+are recorded after EXIF orientation. `split freeze` refuses to overwrite an existing
+`split_v1.json`; a new split needs an explicit `--version v2` and a recorded decision in
+`docs/decisions.md`. Schemas: `schemas/*.schema.json` (manifest row, target-line ground truth,
+E4 fixture row, E4 threshold, run manifest), with fictional examples in `schemas/examples/`.
 
 ---
 
 ## 5. E4 fixtures (synthetic LSB payloads)
 
 ```powershell
-python -m blackglass.stego.fixtures build --splits val,test --seed 42 --max-side 2048
+# Freeze the recipe once (before any test fixture exists)
+python -m blackglass.stego.fixtures freeze-recipe --seed 42 --max-side 2048
+# Build validation fixtures (for Çağlar's threshold selection), later the test fixtures
+python -m blackglass.stego.fixtures build --splits val
+python -m blackglass.stego.fixtures build --splits test       # refused without the frozen recipe
 python -m blackglass.stego.fixtures verify
 ```
 
@@ -157,9 +202,12 @@ For every photo in the validation and test splits, three 8-bit RGB PNGs are writ
 | `lsb010` | 0.10 | ≈ 0.05 |
 | `lsb050` | 0.50 | ≈ 0.25 |
 
-Each fixture has its own recorded seed. All PNGs use the same encoder settings and carry no
-metadata. Every fixture is verified against its seed right after writing; failures are listed and
-make the command exit non-zero. Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md).
+Selected count `k = floor(rate · H·W·3)`. Each fixture has its own recorded seed. All PNGs use
+the same encoder settings and carry only IHDR/IDAT/IEND chunks. Every fixture is verified
+(payload bits, untouched values, unchanged higher 7 bits, sha256) right after writing; failures
+are listed and make the command exit non-zero. Recipe: `configs/validation-selected/e4_fixture_recipe.json`.
+Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), decisions D-G0-9/10 in
+[`docs/decisions.md`](docs/decisions.md).
 
 `--kinds screenshot` and `--limit N` exist only for pipeline dry-runs; their output is marked
 `dry_run=True` and is not reportable.
@@ -169,25 +217,34 @@ make the command exit non-zero. Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4
 ## 6. Experiments
 
 ```powershell
-python -m blackglass.eval e1   # TODO(Cemre): options, inputs, outputs
+python -m blackglass.eval e1   # Cemre: see docs/handoffs/cemre.md
 python -m blackglass.eval e2   # TODO(Çağlar): options, inputs, outputs
 python -m blackglass.eval e3   # TODO(Berra): options, inputs, outputs
-python -m blackglass.eval e4 --split val  --scorer real
-python -m blackglass.eval e4 --split test --scorer real --threshold-file configs/e4_threshold.json
+python -m blackglass.eval e4 --split val
+python -m blackglass.eval e4 --split test --config configs/validation-selected/e4_threshold.json
 ```
+
+Shared conventions (BG-C1 §4): options `--manifest --split --config --out`; every run writes a
+**new** directory `outputs/<experiment>/<split>/<UTC time>_<git sha>/` with `metrics.json`,
+`per_sample.csv`, `run_manifest.json` (command, git commit + dirty flag, versions, Tesseract,
+hardware, input hashes) and `figures/`. Helpers: `blackglass/eval/_common.py`.
 
 ### E4
 
-- Scores every verified fixture with `blackglass.steganalysis.score:score_png` (Çağlar).
-- `--split val` runs without a threshold (score distributions, ROC-AUC, paired analysis) so the
-  threshold can be selected on validation.
-- `--split test` refuses to run unless `configs/e4_threshold.json` exists with `"selected_on": "val"`.
-- Prediction: stego if `score < threshold` (`"direction": "lower_is_stego"`).
-- Writes `results/e4/<split>/metrics.json`, `per_image_scores.csv` and `figures/`
-  (score distribution, paired scores, confusion matrices, example histograms, near-threshold cases).
-- `--scorer reference` uses a re-implementation of the proposal formula for pipeline dry-runs.
-  Its output is tagged `reference (dry-run, not reportable)` in metrics and every figure title.
-
+- Scores every verified fixture by passing its **original PNG bytes** to Çağlar's
+  `score_png(raw_bytes, threshold=...)` (`blackglass.steganalysis:score_png`, or
+  `blackglass.steganalysis.score:score_png`). Without that module the command stops with
+  `BLOCKED` – it never falls back to another scorer.
+- `--split val` runs without a threshold (score distributions, ROC-AUC, paired analysis).
+- `--split test` refuses to run unless `configs/validation-selected/e4_threshold.json` exists with
+  `"selected_on": "val"` and `"decision_rule": "score <= threshold"`.
+- Pooled comparison counts every clean fixture once; the per-rate comparisons use the same clean
+  controls. `unsupported`/`error` scores are reported separately (never as clean) and mark the run
+  incomplete with its coverage.
+- Figures: score distribution, paired scores, confusion matrices (pooled, 0.10, 0.50), example
+  histograms, near-threshold cases, rate comparison, observed changed fractions.
+- `--scorer reference` uses a development re-implementation of the proposal formula for pipeline
+  dry-runs. Its output is tagged `reference (dry-run, not reportable)` everywhere.
 ### Application
 
 TODO(Deniz): how to start the Gradio app, and the demo flow.

@@ -19,3 +19,23 @@ Thumbs.db
 .DS_Store
 .vscode/
 .idea/
+
+# Model weights / caches (share weights via a versioned link + sha256, see README)
+*.pt
+*.onnx
+weights/
+runs/
+data/yolo_dataset/
+.cache/
+
+# Secrets
+.env
+*.key
+*.pem
+credentials*.json
+
+# Raw camera data of any kind must never be committed
+*.jpg
+*.JPG
+*.jpeg
+*.JPEG

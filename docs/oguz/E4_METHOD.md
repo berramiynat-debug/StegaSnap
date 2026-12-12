@@ -2,7 +2,7 @@
 
 Draft text for the report's **Experimental setup** and **E4** sections. It describes what the code
 does; it contains no results. Every number in the results section must be copied from
-`results/e4/test/metrics.json` produced with `--scorer real`. Placeholders look like
+`outputs/e4/test/<run_id>/metrics.json` produced with `--scorer real`. Placeholders look like
 `[metrics: counts.clean.scored]` (the JSON path to copy from).
 
 Sources: proposal §3.5, §3.6, §4 and E4 (Rev. 6); `docs/oguz/SPEC.md` §3 and §5; code in
@@ -43,7 +43,7 @@ photo file is never modified. From each cover we write three PNG fixtures:
 - **lsb050** – LSB replacement at a rate of 0.50.
 
 The rate is the share of the cover's N = H·W·3 channel values that are selected for embedding.
-For a rate r we select k = round(r·N) positions uniformly at random without replacement and replace
+For a rate r we select k = ⌊r·N⌋ (floor) positions uniformly at random without replacement and replace
 the least significant bit of each selected value with a payload bit:
 `value ← (value AND 0xFE) OR bit`. All other values are unchanged. Payload bits are pseudo-random,
 which models an encrypted message. Positions and bits come from a per-fixture seed derived from the
@@ -83,8 +83,8 @@ other and lowers the score. A **lower** score therefore indicates an LSB-like im
 uses decoded pixel values only. Inputs that are not 8-bit RGB PNGs are reported as unavailable.
 
 A single threshold t was selected on the validation fixtures by maximising balanced accuracy
-(Çağlar, `configs/e4_threshold.json`) and frozen before the test run. An image is flagged as
-"LSB signal" if its score < t.
+(Çağlar, `configs/validation-selected/e4_threshold.json`) and frozen before the test run. An image is flagged as
+"LSB signal" if its score ≤ t (equality flags; ties in threshold selection resolve to the lowest threshold).
 
 ## 4. Evaluation protocol (E4)
 
@@ -114,17 +114,17 @@ hash, git commit, Python and package versions, timestamp.
 
 | Comparison | Clean | Embedded | TN | FP | FN | TP | Bal. acc. | Clean FPR | Recall | ROC-AUC |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Pooled | [pooled.n_clean] | [pooled.n_stego] | [pooled.TN] | [pooled.FP] | [pooled.FN] | [pooled.TP] | [pooled.balanced_accuracy] | [pooled.clean_false_positive_rate] | [pooled.recall] | [pooled.roc_auc] |
+| Pooled | [pooled.n_clean] | [pooled.n_embedded] | [pooled.TN] | [pooled.FP] | [pooled.FN] | [pooled.TP] | [pooled.balanced_accuracy] | [pooled.clean_false_positive_rate] | [pooled.recall] | [pooled.roc_auc] |
 | 0.10 | [per_rate.lsb010.*] | | | | | | | | | |
 | 0.50 | [per_rate.lsb050.*] | | | | | | | | | |
 
 Threshold: [threshold.value], selected on [threshold.selected_on] by [threshold.criterion].
-Test covers: [n_covers]. Unavailable scores per condition: [counts.<condition>.unavailable].
+Test covers: [n_covers]. Usable/expected per condition: [counts.<condition>.usable]/[counts.<condition>.expected]; invalid scores: [counts.<condition>.invalid_by_reason]. Fixture check: [fixture_check.verified]/[fixture_check.expected] verified. Run complete: [complete], coverage [coverage]. Observed changed fraction: [changed_fractions.<condition>].
 Paired: score dropped for [paired.lsb010.share_dropped] / [paired.lsb050.share_dropped] of covers.
 
-Figures: `results/e4/test/figures/score_distribution.png`, `paired_scores.png`,
+Figures: `outputs/e4/test/<run_id>/figures/score_distribution.png`, `paired_scores.png`,
 `confusion_pooled.png`, `confusion_lsb010.png`, `confusion_lsb050.png`, `example_histograms.png`,
-`near_threshold.png`.
+`near_threshold.png`, `rate_comparison.png`, `changed_fractions.png`. Provenance: `run_manifest.json` in the same run directory.
 
 ## 6. Scope and limitations (for the discussion)
 

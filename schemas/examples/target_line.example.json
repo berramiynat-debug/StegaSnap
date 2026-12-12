@@ -1,0 +1,16 @@
+{
+  "schema_version": "bg-c1-target-line/1",
+  "image_id": "photo_0123456789ab",
+  "target_id": "invoice_003/t03",
+  "box_xyxy": [
+    412,
+    1180,
+    1630,
+    1262
+  ],
+  "reference_text": "IBAN: TR00 0000 0000 0000 0000 0000 00",
+  "region_id": null,
+  "status": "verified",
+  "annotator": "deniz",
+  "verified_by": "cemre"
+}

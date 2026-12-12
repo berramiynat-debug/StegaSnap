@@ -1,0 +1,27 @@
+{
+  "experiment": "e4",
+  "split": "test",
+  "contract_version": "BG-C1/1",
+  "command": "python -m blackglass.eval e4 --split test",
+  "seed": 42,
+  "created_utc": "2026-12-20T12:00:00+00:00",
+  "git": {
+    "commit": "abc1234",
+    "dirty": false
+  },
+  "python": "3.11.9",
+  "packages": {
+    "numpy": "2.4.6"
+  },
+  "tesseract": null,
+  "hardware": {
+    "machine": "AMD64"
+  },
+  "inputs": {
+    "fixture_manifest": {
+      "path": "manifests/e4_fixtures.csv",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "config": {}
+}

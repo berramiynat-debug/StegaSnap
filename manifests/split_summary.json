@@ -1,0 +1,191 @@
+{
+  "manifest_sha256": "8a49c0063463eb272e1601951a40e7a6972d904565eeee3634b82897d5be37d1",
+  "split_version": null,
+  "split_file_sha256": null,
+  "created_utc": "2026-12-12T14:13:44.206124+00:00",
+  "n_images": 29,
+  "n_groups": 24,
+  "images_by_split": {
+    "(none)": 29
+  },
+  "image_ratio_by_split": {
+    "(none)": 1.0
+  },
+  "groups_by_split": {
+    "(none)": 24
+  },
+  "by_split_kind_class": [
+    {
+      "split": "(none)",
+      "kind": "photo",
+      "class": "screen",
+      "count": 5
+    },
+    {
+      "split": "(none)",
+      "kind": "screenshot",
+      "class": "screen",
+      "count": 24
+    }
+  ],
+  "by_split_kind_template_type": [
+    {
+      "split": "(none)",
+      "kind": "photo",
+      "template_type": "email_view",
+      "count": 5
+    },
+    {
+      "split": "(none)",
+      "kind": "screenshot",
+      "template_type": "email_view",
+      "count": 8
+    },
+    {
+      "split": "(none)",
+      "kind": "screenshot",
+      "template_type": "hr_table",
+      "count": 8
+    },
+    {
+      "split": "(none)",
+      "kind": "screenshot",
+      "template_type": "profile_settings",
+      "count": 8
+    }
+  ],
+  "by_split_owner": [
+    {
+      "split": "(none)",
+      "owner": "generator",
+      "count": 24
+    },
+    {
+      "split": "(none)",
+      "owner": "oguz",
+      "count": 5
+    }
+  ],
+  "by_split_capture_group": [
+    {
+      "split": "(none)",
+      "capture_group": "email_view_001",
+      "count": 6
+    },
+    {
+      "split": "(none)",
+      "capture_group": "email_view_002",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "email_view_003",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "email_view_004",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "email_view_005",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "email_view_006",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "email_view_007",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "email_view_008",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "hr_table_001",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "hr_table_002",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "hr_table_003",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "hr_table_004",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "hr_table_005",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "hr_table_006",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "hr_table_007",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "hr_table_008",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "profile_settings_001",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "profile_settings_002",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "profile_settings_003",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "profile_settings_004",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "profile_settings_005",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "profile_settings_006",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "profile_settings_007",
+      "count": 1
+    },
+    {
+      "split": "(none)",
+      "capture_group": "profile_settings_008",
+      "count": 1
+    }
+  ]
+}

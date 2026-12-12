@@ -1,0 +1,18 @@
+{
+  "threshold": 0.0123,
+  "selected_on": "val",
+  "decision_rule": "score <= threshold",
+  "criterion": "balanced_accuracy",
+  "tie_rule": "lowest threshold among tied balanced accuracy",
+  "scorer": "blackglass.steganalysis:score_png",
+  "scorer_version": "0.1.0",
+  "validation_fixture_manifest_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "validation_counts": {
+    "clean": 10,
+    "lsb010": 10,
+    "lsb050": 10
+  },
+  "validation_balanced_accuracy": 0.9,
+  "code_revision": "abc1234",
+  "created_utc": "2026-12-20T12:00:00+00:00"
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": "bg-c1-manifest/2",
+  "image_id": "photo_0123456789ab",
+  "relative_path": "data/raw/photos/invoice_003__deniz__02.jpg",
+  "sha256": "0123456789ab0000000000000000000000000000000000000000000000000000",
+  "source": "team-own",
+  "licence": "team-own",
+  "owner": "deniz",
+  "template_id": "invoice_003",
+  "template_type": "invoice",
+  "capture_group": "invoice_003",
+  "split": "test",
+  "kind": "photo",
+  "width": "3024",
+  "height": "4032",
+  "format": "JPEG",
+  "exif_orientation": "6",
+  "orientation_policy": "exif_transpose_once",
+  "gt_path": "data/templates/ground_truth/invoice_003.json",
+  "path": "data/raw/photos/invoice_003__deniz__02.jpg",
+  "member": "deniz"
+}

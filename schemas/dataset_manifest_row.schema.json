@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BG-C1 dataset manifest row (manifests/dataset_manifest.csv, schema bg-c1-manifest/2)",
+  "description": "CSV: all values are strings; numeric fields hold decimal integers. path/member are legacy aliases of relative_path/owner.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "image_id",
+    "relative_path",
+    "sha256",
+    "source",
+    "licence",
+    "owner",
+    "template_id",
+    "template_type",
+    "capture_group",
+    "split",
+    "kind",
+    "width",
+    "height",
+    "format",
+    "exif_orientation",
+    "orientation_policy",
+    "gt_path",
+    "path",
+    "member"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "bg-c1-manifest/2"
+    },
+    "image_id": {
+      "type": "string",
+      "pattern": "^(photo|screenshot)_[0-9a-f]{12}$"
+    },
+    "relative_path": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)[^\\\\:]+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source": {
+      "enum": [
+        "team-own",
+        "generated",
+        "supplementary"
+      ]
+    },
+    "licence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner": {
+      "enum": [
+        "berra",
+        "cemre",
+        "caglar",
+        "deniz",
+        "oguz",
+        "generator"
+      ]
+    },
+    "template_id": {
+      "type": "string"
+    },
+    "template_type": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capture_group": {
+      "type": "string",
+      "minLength": 1
+    },
+    "split": {
+      "enum": [
+        "",
+        "train",
+        "val",
+        "test"
+      ]
+    },
+    "kind": {
+      "enum": [
+        "photo",
+        "screenshot"
+      ]
+    },
+    "width": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "height": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "format": {
+      "enum": [
+        "JPEG",
+        "PNG",
+        "HEIF"
+      ]
+    },
+    "exif_orientation": {
+      "type": "string",
+      "pattern": "^[1-8]?$"
+    },
+    "orientation_policy": {
+      "const": "exif_transpose_once"
+    },
+    "gt_path": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "member": {
+      "type": "string"
+    }
+  }
+}

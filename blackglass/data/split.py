@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from blackglass.data.manifest import (
-    COLUMNS, MANIFEST_PATH, Row, atomic_text_writer, read_csv, write_manifest,
+    COLUMNS, MANIFEST_PATH, Row, atomic_text_writer, read_csv, read_manifest, write_manifest,
 )
 
 SPLITS = ("train", "val", "test")
@@ -202,9 +202,104 @@ def _print_summary(rows: Sequence[Row]) -> None:
     print(f"Image-level ratios: {ratios}")
 
 
+SCREEN_TYPES = frozenset({"email_view", "hr_table", "profile_settings"})
+PAPER_TYPES = frozenset({"student_form", "invoice", "employee_badge"})
+SUMMARY_PATH = Path("manifests/split_summary.json")
+ASSIGNMENTS_PATH = Path("manifests/transcription_assignments.csv")
+ASSIGNMENT_COLUMNS = (
+    "image_id", "relative_path", "owner", "template_id", "capture_group", "kind", "split", "gt_path",
+)
+
+
+def detection_class(template_type: str) -> str:
+    """Class of the template's region (BG-C1 class map); 'unknown' for supplementary images."""
+    if template_type in SCREEN_TYPES:
+        return "screen"
+    if template_type in PAPER_TYPES:
+        return "paper_document"
+    return "unknown"
+
+
+def _sha256(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def split_summary(rows: Sequence[Row]) -> dict[str, object]:
+    """Actual counts by split x kind x class / owner / template type, plus group counts."""
+    def table(*keys: str) -> list[dict[str, object]]:
+        counts = Counter(tuple(row[key] or "(none)" for key in keys) for row in rows)
+        return [dict(zip(keys, key), count=count) for key, count in sorted(counts.items())]
+
+    enriched = [dict(row, **{"class": detection_class(row["template_type"])}) for row in rows]
+    groups: dict[str, set[str]] = {}
+    for row in rows:
+        groups.setdefault(row["split"] or "(none)", set()).add(row["capture_group"])
+    total = len(rows)
+    by_split = Counter(row["split"] or "(none)" for row in rows)
+    return {
+        "n_images": total,
+        "n_groups": len({row["capture_group"] for row in rows}),
+        "images_by_split": dict(sorted(by_split.items())),
+        "image_ratio_by_split": {key: value / total for key, value in sorted(by_split.items())} if total else {},
+        "groups_by_split": {key: len(value) for key, value in sorted(groups.items())},
+        "by_split_kind_class": [
+            dict(zip(("split", "kind", "class"), key), count=count)
+            for key, count in sorted(Counter(
+                (row["split"] or "(none)", row["kind"], row["class"]) for row in enriched
+            ).items())
+        ],
+        "by_split_kind_template_type": table("split", "kind", "template_type"),
+        "by_split_owner": table("split", "owner"),
+        "by_split_capture_group": table("split", "capture_group"),
+    }
+
+
+def _write_summary(root: Path, rows: Sequence[Row], version: str | None) -> Path:
+    manifest = root / MANIFEST_PATH
+    split_file = manifest.with_name(f"split_{version}.json") if version else None
+    summary = {
+        "manifest_sha256": _sha256(manifest),
+        "split_version": version,
+        "split_file_sha256": _sha256(split_file) if split_file else None,
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+        **split_summary(rows),
+    }
+    path = root / SUMMARY_PATH
+    with atomic_text_writer(path) as stream:
+        json.dump(summary, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
+    return path
+
+
+def _export_assignments(root: Path, rows: Sequence[Row], splits: Sequence[str]) -> Path:
+    if any(not row["split"] for row in rows):
+        raise ValueError("manifest has rows without a split; apply the frozen split first")
+    selected = sorted(
+        (row for row in rows if row["split"] in splits),
+        key=lambda row: (row["owner"], row["split"], row["relative_path"]),
+    )
+    path = root / ASSIGNMENTS_PATH
+    with atomic_text_writer(path) as stream:
+        writer = csv.DictWriter(stream, fieldnames=ASSIGNMENT_COLUMNS)
+        writer.writeheader()
+        writer.writerows({column: row[column] for column in ASSIGNMENT_COLUMNS} for row in selected)
+    return path
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    summary = commands.add_parser("summary", help="write manifests/split_summary.json (actual counts)")
+    summary.add_argument("--version", help="frozen split version whose file hash is recorded")
+    summary.add_argument("--root", type=Path, default=Path("."))
+    export = commands.add_parser(
+        "export-assignments", help="list val/test images each member must transcribe",
+    )
+    export.add_argument("--splits", default="val,test")
+    export.add_argument("--root", type=Path, default=Path("."))
     freeze = commands.add_parser("freeze", help="create a new version and apply it")
     freeze.add_argument("--seed", type=int, required=True)
     freeze.add_argument("--ratios", type=_parse_ratios, default=DEFAULT_RATIOS)
@@ -218,6 +313,23 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     manifest_path = args.root / MANIFEST_PATH
 
+    if args.command in ("summary", "export-assignments"):
+        try:
+            rows = read_manifest(manifest_path)
+            if args.command == "summary":
+                path = _write_summary(args.root, rows, args.version)
+            else:
+                splits = tuple(value.strip() for value in args.splits.split(","))
+                if not splits or any(value not in SPLITS for value in splits):
+                    raise ValueError("--splits expects a comma-separated list of train, val, test")
+                path = _export_assignments(args.root, rows, splits)
+        except (OSError, ValueError, csv.Error) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        _print_summary(rows)
+        print(f"Wrote {path}")
+        return 0
+
     try:
         if args.command != "check":
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", args.version):
@@ -225,7 +337,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             split_path = manifest_path.with_name(f"split_{args.version}.json")
             if args.command == "freeze" and split_path.exists():
                 raise ValueError(f"frozen split already exists: {split_path}. Specify a new --version.")
-        rows = read_csv(manifest_path, COLUMNS)
+        rows = read_manifest(manifest_path)
         if args.command == "check":
             problems = check_leakage(rows)
         else:
@@ -242,6 +354,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.command == "freeze" or new_groups:
                     _write_frozen(split_path, frozen, new=args.command == "freeze")
                 write_manifest(manifest_path, rows)
+                print(f"Wrote {_write_summary(args.root, rows, args.version)}")
     except (OSError, ValueError, csv.Error) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
