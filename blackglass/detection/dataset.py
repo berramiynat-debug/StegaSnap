@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
 from pathlib import Path
 
-from blackglass.data.manifest import COLUMNS, read_csv
+from blackglass.data.manifest import COLUMNS, atomic_text_writer, read_csv
 from blackglass.detection.labels import validate_yolo_label_file
+from blackglass.detection.types import CLASSES
+from blackglass.detection.yolo import compute_sha256
 
 SPLITS = ("train", "val", "test")
 
@@ -78,6 +81,16 @@ def prepare_yolo_dataset(
     if missing or label_errors:
         details = "\n".join(missing + label_errors)
         raise ValueError(f"Dataset preparation failed:\n{details}")
+
+    info = {
+        "manifest_path": str(manifest),
+        "manifest_sha256": compute_sha256(manifest),
+        "classes": {str(idx): name for idx, name in enumerate(CLASSES)},
+        "counts": counts,
+    }
+    with atomic_text_writer(dest / "dataset_info.json") as stream:
+        json.dump(info, stream, indent=2)
+        stream.write("\n")
 
     return counts
 
