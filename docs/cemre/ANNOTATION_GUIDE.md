@@ -17,18 +17,29 @@ Screenshots (`kind=screenshot`) are treated as a single full-image `screen` regi
 
 ---
 
-## 2. Bounding-Box Rules
+## 2. Bounding-Box Rules (BG-C1 Canonical Geometry)
 
 1. **Tight enclosure:** Draw the axis-aligned bounding box tightly around the entire visible **screen display/bezel** (for `screen`) or the entire **paper sheet / badge** (for `paper_document`).
-2. **Perspective / angled shots (30–45°):** Because YOLO uses axis-aligned boxes `[x1, y1, x2, y2]`, enclose all four corners of the tilted screen or sheet tightly without cutting off corners.
-3. **Curled or partially occluded paper/screens:** Include the full visible extent of the document/screen. If a corner is slightly curled, cover the outermost visible paper boundary.
-4. **Distant shots (~1/3 of frame):** Still annotate tightly around the screen or paper only—do **not** include surrounding desk, keyboard, or carpet.
-5. **Reflections / low light:** Annotate the full screen or paper boundary even if part of the surface has glare or dim lighting.
-6. **Multiple objects:** If more than one screen or paper template is visible in the frame, annotate each visible target object separately with its corresponding class.
-7. **Coordinate & format standard (YOLO `.txt`):**
-   - One `.txt` file per image, matching the image stem (e.g. `invoice_006__cemre__02.txt`).
-   - One object per line: `<class_id> <x_center> <y_center> <width> <height>`, normalized to `[0.0, 1.0]` relative to EXIF-transposed image width and height.
-   - Images with no visible `screen` or `paper_document` (if any) have an empty `.txt` file.
+2. **Canonical integer coordinates:** After conversion from normalized YOLO `(cx, cy, w, h)` to pixel space on the EXIF-transposed image (`W, H`), lower edges `(x1, y1)` use `floor`, upper edges `(x2, y2)` use `ceil`, clipped once to `[0, W] x [0, H]` with half-open bounds `0 <= x1 < x2 <= W` and `0 <= y1 < y2 <= H`.
+3. **Perspective / angled shots (30–45°):** Enclose all four corners of the tilted screen or sheet tightly without cutting off corners.
+4. **Curled or partially occluded paper/screens:** Include the full visible extent of the target. If a corner is slightly curled, cover the outermost visible paper boundary. If occluded by a hand/object, cover the full visible silhouette without guessing hidden areas.
+5. **Cropped / partially cut-off objects:** If a screen or sheet accidentally touches the frame edge (to be avoided during capture), annotate only the visible portion clipped to `[0, W] x [0, H]`.
+6. **Distant shots (~1/3 of frame):** Annotate tightly around the screen or paper only—do **not** include surrounding desk, keyboard, or carpet.
+7. **Reflections / low light:** Annotate the full screen or paper boundary even if part of the surface has glare or dim lighting.
+8. **Nested displays (e.g., phone screen inside a laptop photo):** Annotate each clearly visible target screen separately with `screen` (`0`); do **not** invent labels for UI elements inside a screenshot.
+9. **Multiple objects:** Annotate each visible screen or paper template separately with its corresponding class.
+10. **Coordinate & format standard (YOLO `.txt`):**
+    - One `.txt` file per image, matching the image stem (e.g. `invoice_006__cemre__02.txt`).
+    - One object per line: `<class_id> <x_center> <y_center> <width> <height>`, normalized to `[0.0, 1.0]` relative to EXIF-transposed image width and height.
+    - Empty `.txt` files are permitted **only** if intentionally verified to contain no target `screen` or `paper_document`.
+
+### Automated QA Command
+```powershell
+python -m blackglass.detection.labels --labels-dir data/labels --photos-dir data/raw/photos --manifest manifests/dataset_manifest.csv
+# or via E1 CLI:
+python -m blackglass.eval e1 --check-labels --labels-dir data/labels --manifest manifests/dataset_manifest.csv
+```
+Checks: missing labels, invalid class IDs, malformed/non-finite coordinates, out-of-range or degenerate boxes, duplicate boxes, image↔label mismatch, manifest duplicate `sha256`, and capture-group leakage across splits.
 
 ---
 
