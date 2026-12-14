@@ -61,9 +61,9 @@ def test_run_manifest_contents(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_tesseract_version_probe_handles_missing_executable_and_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(_common.shutil, "which", lambda name: None)
+    monkeypatch.setattr(_common, "tesseract_executable", lambda: None)
     assert _common.tesseract_version() is None
-    monkeypatch.setattr(_common.shutil, "which", lambda name: "tesseract")
+    monkeypatch.setattr(_common, "tesseract_executable", lambda: "tesseract")
 
     def timeout(args: list[str], **options: object) -> None:
         assert args == ["tesseract", "--version"] and options["timeout"] == 5
@@ -71,3 +71,28 @@ def test_tesseract_version_probe_handles_missing_executable_and_timeout(monkeypa
 
     monkeypatch.setattr(_common.subprocess, "run", timeout)
     assert _common.tesseract_version() is None
+
+
+def test_tesseract_executable_falls_back_to_env_then_windows_default(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    import builtins
+    real_import = builtins.__import__
+
+    def no_ocr(name: str, *args: object, **kwargs: object) -> object:
+        if name == "blackglass.ocr":
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", no_ocr)
+    monkeypatch.setenv("TESSERACT_CMD", "custom-tesseract")
+    assert _common.tesseract_executable() == "custom-tesseract"
+    monkeypatch.delenv("TESSERACT_CMD")
+    monkeypatch.setattr(_common.shutil, "which", lambda name: None)
+    fake = tmp_path / "tesseract.exe"
+    fake.write_bytes(b"")
+    monkeypatch.setattr(_common, "_WINDOWS_TESSERACT", fake)
+    monkeypatch.setattr(_common.os, "name", "nt")
+    assert _common.tesseract_executable() == str(fake)
+    monkeypatch.setattr(_common, "_WINDOWS_TESSERACT", tmp_path / "missing.exe")
+    assert _common.tesseract_executable() is None
