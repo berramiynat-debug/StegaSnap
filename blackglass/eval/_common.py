@@ -63,9 +63,31 @@ def package_versions(names: Iterable[str]) -> dict[str, str | None]:
     return versions
 
 
+_WINDOWS_TESSERACT = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+
+
+def tesseract_executable() -> str | None:
+    """Locate Tesseract like blackglass.ocr.tesseract_cmd: $TESSERACT_CMD, PATH, Windows default."""
+    try:
+        from blackglass.ocr import tesseract_cmd  # Çağlar's OCR module, when present
+    except ImportError:
+        tesseract_cmd = None
+    if tesseract_cmd is not None:
+        return tesseract_cmd()
+    explicit = os.environ.get("TESSERACT_CMD")
+    if explicit:
+        return explicit
+    found = shutil.which("tesseract")
+    if found:
+        return found
+    if os.name == "nt" and _WINDOWS_TESSERACT.is_file():
+        return str(_WINDOWS_TESSERACT)
+    return None
+
+
 def tesseract_version() -> str | None:
     try:
-        executable = shutil.which("tesseract")
+        executable = tesseract_executable()
         if executable is None:
             return None
         result = subprocess.run(
