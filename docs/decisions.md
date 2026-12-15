@@ -8,7 +8,7 @@ Nothing here is an approved change to Proposal V6 (rev. 6, 7 Dec 2026).
 
 | Member | BG-C1/1 contract + decisions D-G0-1…12 | Evidence |
 |---|---|---|
-| Oğuz | confirmed (author) | this file, commit on `feature/oguz-data-e4` |
+| Oğuz | confirmed (author); **D-G0-14 confirmed 2026-12-16** as written on `feature/caglar-ocr-score` @ `62e0941` | this file, commit on `feature/oguz-data-e4` |
 | Cemre | pending | her handoff (`feature/cemre-yolo-e1`, `docs/handoffs/cemre.md`) already implements the same Box/Region/class map, but no explicit sign-off yet |
 | Çağlar | pending | – |
 | Berra | pending | – |

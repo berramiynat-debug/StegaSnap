@@ -20,7 +20,7 @@ from blackglass.contracts import CONTRACT_VERSION
 from blackglass.data.manifest import atomic_text_writer
 
 PACKAGES = (
-    "numpy", "pillow", "pandas", "matplotlib", "scikit-learn", "opencv-python",
+    "numpy", "pillow", "pandas", "matplotlib", "scikit-learn", "opencv-python-headless", "opencv-python",
     "pytesseract", "ultralytics", "gradio", "torch",
 )
 

@@ -439,6 +439,8 @@ def _verify(root: Path) -> int:
                 raise ValueError("fixture cover identity, SHA256, split or capture group differs from the manifest")
             cover, _ = prepare(root / source["relative_path"], int(row["max_side"]), source["sha256"])
             path = _local_output(root, _recorded_path(row))
+            if row["condition"] not in CONDITIONS:
+                raise ValueError(f"unknown fixture condition {row['condition']!r}")
             rate = float(row["rate"])
             if rate != CONDITIONS[row["condition"]] or rate != float(row["expected_rate"]):
                 raise ValueError("fixture rate does not match its condition")
@@ -446,7 +448,7 @@ def _verify(root: Path) -> int:
             if seed != fixture_seed(int(row["base_seed"]), row["cover_id"], row["condition"]):
                 raise ValueError("fixture seed does not match its cover and condition")
             ok, error, _ = _inspect_png(path, cover, rate, seed, row["sha256"])
-        except IMAGE_ERRORS as exc:
+        except (*IMAGE_ERRORS, KeyError, TypeError) as exc:
             ok, error = False, str(exc)
         row.update(verified=str(ok), verify_error=error)
         if not ok:

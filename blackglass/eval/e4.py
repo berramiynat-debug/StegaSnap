@@ -8,6 +8,7 @@ import hashlib
 import importlib
 import json
 import math
+import re
 import sys
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
@@ -22,7 +23,7 @@ from numpy.typing import NDArray
 from PIL import Image
 
 from blackglass.contracts import ScoreStatus, is_flagged
-from blackglass.data.manifest import Row, atomic_text_writer, read_csv
+from blackglass.data.manifest import MANIFEST_PATH, Row, atomic_text_writer, read_csv, read_manifest
 from blackglass.eval import _common, _reference_score
 from blackglass.stego.fixtures import (
     CONDITIONS, FIXTURE_COLUMNS, FIXTURE_MANIFEST, IMAGE_ERRORS, RECIPE_PATH, SPLITS,
@@ -38,6 +39,7 @@ REFERENCE_SCORER = "blackglass.eval._reference_score:score_png"
 DEFAULT_THRESHOLD = Path("configs/validation-selected/e4_threshold.json")
 DEFAULT_OUT = Path("outputs/e4")
 DECISION_RULE = "score <= threshold"
+CRITERION = "balanced_accuracy"
 DRY_RUN = "dry-run, not reportable"
 RATES = ("lsb010", "lsb050")
 SCORE_COLUMNS = (
@@ -75,12 +77,20 @@ class ThresholdConfig:
             raise ValueError("threshold file requires selected_on == 'val'")
         if config.get("decision_rule") != DECISION_RULE:
             raise ValueError(f"threshold file requires decision_rule == {DECISION_RULE!r}")
+        # schemas/e4_threshold.schema.json: criterion and scorer are required (cross-review O-3).
+        if config.get("criterion") != CRITERION:
+            raise ValueError(f"threshold file requires criterion == {CRITERION!r}")
+        if not isinstance(config.get("scorer"), str) or not config["scorer"]:
+            raise ValueError("threshold file requires a non-empty string scorer")
         fields = (
             "criterion", "scorer", "scorer_version", "validation_fixture_manifest_sha256", "created_utc",
         )
         for field in fields:
             if field in config and not isinstance(config[field], str):
                 raise ValueError(f"threshold {field} must be a string")
+        fixture_hash = config.get("validation_fixture_manifest_sha256")
+        if fixture_hash is not None and not re.fullmatch(r"[0-9a-f]{64}", fixture_hash):
+            raise ValueError("threshold validation_fixture_manifest_sha256 must be 64 lowercase hex digits")
         settings = {key: config[key] for key in ("selected_on", "decision_rule", *fields) if key in config}
         return cls(value, settings, path, hashlib.sha256(data).hexdigest())
 
@@ -546,7 +556,33 @@ def _split_rows(manifest: Path, split: str) -> list[Row]:
     return rows
 
 
-def _fixture_paths(root: Path, rows: Sequence[Row]) -> tuple[dict[str, Path], dict[str, str]]:
+def _dataset_covers(root: Path, split: str) -> dict[str, Row] | None:
+    """Covers from the dataset manifest, to re-check fixture inheritance (cross-review O-6).
+
+    Test runs are BLOCKED without the dataset manifest; validation runs only warn.
+    """
+    path = root / MANIFEST_PATH
+    if not path.is_file():
+        if split == "test":
+            raise ValueError(f"BLOCKED: dataset manifest is missing: {path}")
+        print(f"warning: {path} is missing; fixture inheritance not re-checked", file=sys.stderr)
+        return None
+    return {row["image_id"]: row for row in read_manifest(path)}
+
+
+def _check_inheritance(row: Row, covers: Mapping[str, Row]) -> None:
+    source = covers.get(row["cover_id"])
+    if source is None or row["image_id"] != source["image_id"]:
+        raise ValueError(f"cover {row['cover_id']!r} is missing from the dataset manifest")
+    if row["cover_sha256"] != source["sha256"] or any(
+        row[column] != source[column] for column in ("split", "capture_group")
+    ):
+        raise ValueError("fixture cover SHA256, split or capture group differs from the dataset manifest")
+
+
+def _fixture_paths(
+    root: Path, rows: Sequence[Row], covers: Mapping[str, Row] | None = None,
+) -> tuple[dict[str, Path], dict[str, str]]:
     paths: dict[str, Path] = {}
     failures: dict[str, str] = {}
     for row in rows:
@@ -554,6 +590,8 @@ def _fixture_paths(root: Path, rows: Sequence[Row]) -> tuple[dict[str, Path], di
         try:
             if row["verified"] != "True":
                 raise ValueError(row["verify_error"] or "fixture is marked unverified")
+            if covers is not None:
+                _check_inheritance(row, covers)
             relative = Path(row["path"])
             path = (root / relative).resolve()
             if relative.is_absolute() or not path.is_relative_to(root):
@@ -584,7 +622,7 @@ def run(
     root = root.resolve()
     manifest = root / manifest
     rows = _split_rows(manifest, split)
-    paths, failures = _fixture_paths(root, rows)
+    paths, failures = _fixture_paths(root, rows, _dataset_covers(root, split))
     results = {
         fixture_id: SampleScore("fixture_check_failed", reason=reason)
         for fixture_id, reason in failures.items()
