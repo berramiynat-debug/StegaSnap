@@ -7,7 +7,7 @@
 | Branch | `feature/caglar-ocr-score` (package name). Pushed. Includes `feature/oguz-data-e4` up to `59947b9`. |
 | Instructor approval | Oğuz reported it on 2026-12-12 (D-G0-1). The written evidence is not in the repo yet, so it is still MANUAL_ACTION_REQUIRED for Oğuz. |
 | G0 sign-off | **Confirmed by Çağlar on 2026-12-13** in `docs/decisions.md` (BG-C1/1 + D-G0-1…13). Çağlar's OCR/CER/E2 policy is recorded as D-G0-14, confirmed by Berra on 2026-12-15 (on Berra's branch); Oğuz, Cemre and Deniz pending. |
-| Last audit | 2026-12-15 (tests, Berra cross-review, draft labels); full audit 2026-12-13 on Windows 11, Python 3.13.14 venv, Tesseract 5.4.0.20240606 (UB-Mannheim), CPU only |
+| Last audit | 2026-12-15 (tests, Berra cross-review, labels); full audit 2026-12-13 on Windows 11, Python 3.13.14 venv, Tesseract 5.4.0.20240606 (UB-Mannheim), CPU only |
 
 ## Gate readiness (each gate reported separately)
 
@@ -22,7 +22,7 @@
 | G2 real CPU smoke on a verified val clean/embedded pair | **BLOCKED** | Same fixtures (A4) |
 | G3 official E2 | **BLOCKED** | Frozen parameters plus `targets_test.jsonl` |
 | A1 36 photos | **COMPLETE** | 36/36 in Drive Photos with canonical names (listing checked 2026-12-15), original HEIC files. One photo checked on the phone shows no location; Oğuz's QA must confirm GPS for all |
-| A1 box labels | **MANUAL_ACTION_REQUIRED** (Çağlar) | 16 `paper_document` labels were redrawn at full resolution, approved by Çağlar on 2026-12-15 and moved to `data/labels/`. 20 `screen` labels are still drafts in `data/labels_draft/caglar/` until Çağlar confirms them. All 36 pass Cemre's format check |
+| A1 box labels | **COMPLETE** | 36 files in `data/labels/` (20 `screen`, 16 `paper_document`), proposed by Claude and approved by Çağlar on 2026-12-15; Cemre's format check passes. Boxes were drawn on 960×1280 / 1200×1600 copies with the same framing as the Drive originals. Screen boxes cover the lid with bezel, without the keyboard. In five dark photos the bezel is invisible, so the box follows the lit panel (`email_view_004__02`, `hr_table_001__01`, `hr_table_006__01`, `profile_settings_003__01`, `profile_settings_008__01`); to be confirmed with Cemre |
 | A1 val/test line transcription | **BLOCKED** | Needs Oğuz's frozen split to know which of the nine templates are val/test |
 
 ## Changed files
@@ -214,7 +214,7 @@ This justifies `lang=tur+eng`: without `tur`, every Turkish character is lost.
 
 | Source | Requirement | Implementation | Test / evidence | Status |
 |---|---|---|---|---|
-| A1 | 36 real photos, annotations, val/test transcriptions | photos on Drive; `data/labels/` (16 paper); `data/labels_draft/caglar/` (20 screen) | Drive listing 36/36; paper labels approved, screen labels unverified; transcription waits for the split | MANUAL_ACTION_REQUIRED |
+| A1 | 36 real photos, annotations, val/test transcriptions | photos on Drive; `data/labels/` | Drive listing 36/36; 36/36 labels approved by Çağlar; transcription waits for the split | MANUAL_ACTION_REQUIRED |
 | A2 | Tesseract 5 local CPU, version and language validation, options recorded | `tesseract_info`, `readiness` | `test_readiness_reports_missing_language`; real 5.4.0 with `tur`, `eng` detected | COMPLETE |
 | A2 | Timeout and error handling, no external service | `timeout_s`, structured `ocr_failed` | `test_tesseract_failure_is_structured_error`, `test_missing_binary_is_error` | COMPLETE |
 | A2 | Words with confidence, lines by block/par/line, original boxes, stable IDs | `_parse_data`, `_map_box` | `test_line_grouping_*`, `test_boxes_map_back_*`, `test_multiple_regions_ids_and_determinism` | COMPLETE |
