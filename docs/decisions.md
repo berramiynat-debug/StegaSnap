@@ -12,7 +12,7 @@ Nothing here is an approved change to Proposal V6 (rev. 6, 7 Dec 2026).
 | Cemre | pending | her handoff (`feature/cemre-yolo-e1`, `docs/handoffs/cemre.md`) already implements the same Box/Region/class map, but no explicit sign-off yet |
 | Çağlar | pending | – |
 | Berra | pending | – |
-| Deniz | pending | – |
+| Deniz | confirmed 2026-12-15 (BG-C1/1 + D-G0-1…13; also confirms D-G0-14 as written on `feature/caglar-ocr-score`) | Recorded by Codex for Deniz on her instruction in Deniz's working session; implementation reference `feature/deniz-dip-ui` (commit with classical/UI/loader code and handoff `docs/handoffs/deniz.md`). |
 
 To sign off: add your name, date and commit hash in the row above (via PR), or reply in the team
 chat and Oğuz records the message date here.
@@ -124,6 +124,33 @@ hardware). Schema of `run_manifest.json`: `schemas/run_manifest.schema.json`.
 One shared `requirements.txt` (pins `==`) managed by Oğuz; owners send their tested versions
 (Ultralytics/torch/PyYAML – Cemre; OpenCV/pytesseract – Çağlar/Deniz; Gradio – Deniz). Versions are
 never guessed. Full freeze of a working environment: `requirements-lock.txt`.
+
+### D-G0-16 · Shared canonical visible loader, classical detector interface and UI boundary (Deniz, 2026-12-15)
+- **Status:** Proposed by Deniz; implementation reference `blackglass/imaging.py`,
+  `blackglass/detection/classical.py`, `blackglass/app.py`. Pending team confirmation; not an
+  approved change to Proposal V6.
+- **Canonical visible loader (`blackglass/imaging.py`):** public `load_visible(raw_bytes)` accepts
+  PNG/JPEG only (Pillow `MPO` recorded as `JPEG`), applies `ImageOps.exif_transpose` once (original
+  tag recorded in `ImageInfo.exif_orientation`), composites alpha on opaque white `(255,255,255)`
+  (same policy as E2 loader), rejects animated PNG, corrupt/unsupported data with explicit
+  `ImageLoadError`/`UnsupportedImageError`. `load_visible_file(..., allow_heif=True)` is the
+  dataset/photo-path adapter for raw team HEIC photos (team review C-1); UI upload remains
+  PNG/JPEG. The PNG score branch never uses this loader (it inspects original stored PNG bytes).
+- **Classical detector:** `blackglass.detection.classical:detect(image_rgb, *, backend="classical",
+  config=None) -> list[Region]` takes canonical RGB arrays (a `str|Path` adapter exists for
+  current E1 `Callable[[Path], list[Region]]` compatibility; Cemre's C-2 migration to array calls
+  is still recommended). `Region.confidence=None`; deterministic dedup/order/IDs; HSV rule on
+  OpenCV uint8 scales H 0..179/S 0..255/V 0..255. Validation-only `tune` writes
+  `configs/validation-selected/classical_detection.json` (`schema_version
+  bg-c1-classical-config/1`) using E1 matching and macro-F1 objective with deterministic tie
+  rule; test split refused; existing file never overwritten. Untuned defaults in code are not
+  validation-frozen.
+- **UI boundary:** `blackglass/app.py` keeps original upload bytes for the score branch, decodes
+  visible branch once through the shared loader, keeps canonical RGB read-only, validates
+  selection tokens against the current run id, uses owners' modules through injectable
+  `Components`, labels uncalibrated/unsupported/error score states explicitly, and only exposes
+  exact export bytes from the owner PNG encoder for download. Local loopback bind, no share, no
+  analytics, no remote calls.
 
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.

@@ -1030,7 +1030,10 @@ def build_app(components: Components | None = None, settings: AppSettings | None
             "on supported original 8-bit RGB PNG bytes only; it is not a generic hidden-data "
             "detector or a privacy guarantee. Nothing is sent to remote services."
         )
-        session_state = gr.State(None)
+        session_state = gr.State(
+            None,
+            delete_callback=lambda value: value.cleanup() if isinstance(value, ReviewSession) else None,
+        )
 
         with gr.Row():
             with gr.Column(scale=1):
@@ -1062,11 +1065,11 @@ def build_app(components: Components | None = None, settings: AppSettings | None
         with gr.Row():
             overlay_img = gr.Image(
                 label="Original + detection/OCR overlay", type="numpy",
-                interactive=False, buttons=[],
+                format="png", interactive=False, buttons=[],
             )
             redacted_img = gr.Image(
                 label="Redacted preview (opaque mask)", type="numpy",
-                interactive=False, buttons=[],
+                format="png", interactive=False, buttons=[],
             )
 
         with gr.Row():
