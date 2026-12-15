@@ -15,3 +15,7 @@ pillow-heif==1.9.0
 opencv-python-headless==5.1.0.95
 pytesseract==0.3.13
 # system dependency, not pip: Tesseract 5 with 'tur' and 'eng' language data (see docs/handoffs/caglar.md)
+# --- Deniz: classical detector + Gradio app (headers-only OpenCV also used by Caglar's OCR) ---
+opencv-python-headless==5.1.0.95
+pytesseract==0.3.13
+gradio==6.33.0
