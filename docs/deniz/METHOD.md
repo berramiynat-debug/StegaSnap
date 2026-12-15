@@ -169,8 +169,12 @@ page is built.
    of 4 px), and `export_png` produces the exact download bytes. The app verifies those bytes
    decode to the masked RGB pixels, stores them under a neutral per-session filename, and calls
    Berra's `verify_redaction` on the decoded export with the selected targets. Verification
-   status/warnings/readable flags are shown explicitly; unavailable/failed OCR verification is
-   never presented as proof of privacy. Preview images display the masked RGB output; the
+   status/warnings/readable flags are shown explicitly, including matched tokens and the
+   repeated-token flag; unavailable/failed OCR verification is never presented as proof of
+   privacy. The warning explains Berra's current readability rule (masked-crop CER <= 0.2 OR a
+   target token anywhere in full-image OCR, so a common label like `No:` on another line can
+   trigger it) and distinguishes a match elsewhere on the page from residual masked text; update
+   that wording if the owner's rule changes. Preview images display the masked RGB output; the
    download is the encoder's exact bytes.
 7. **Session isolation and cleanup** — each Gradio session receives its own `ReviewSession` with
    a unique run id and per-session temporary directory; export files are removed on new

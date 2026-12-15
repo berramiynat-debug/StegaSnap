@@ -52,6 +52,11 @@ from blackglass.imaging import load_visible, raw_bytes_are_supported_upload
 
 MASK_COLOR_RGB = (0, 0, 0)
 DEFAULT_MARGIN_PX = 4
+READABILITY_RULE_NOTE = (
+    "The current verification rule flags a target when its masked crop has CER <= 0.2 OR any "
+    "token of its reference text (for example a common label such as `No:`) appears anywhere "
+    "in the full-image OCR output, including on another line."
+)
 SESSION_ROOT = Path(tempfile.gettempdir()) / "blackglass_sessions"
 _ACTIVE_TEMP_DIRS: set[Path] = set()
 
@@ -397,6 +402,15 @@ def format_verification(result: VerificationResult | None, error: str = "") -> s
                 extras.append(f"reason={row['reason']}")
             if row.get("cer") is not None:
                 extras.append(f"cer={row['cer']}")
+            matched = row.get("matched_tokens")
+            if matched:
+                if isinstance(matched, (list, tuple, set)):
+                    matched_text = ", ".join(str(token) for token in matched)
+                else:
+                    matched_text = str(matched)
+                extras.append(f"matched_tokens={matched_text}")
+            if row.get("repeated") is True:
+                extras.append("repeated=true")
             extra_text = f" ({', '.join(extras)})" if extras else ""
             parts.append(f"- `{row.get('id', '?')}`: readable={readable_text}{extra_text}")
     positives = [r for r in result.per_target if r.get("readable") is True]
@@ -405,11 +419,14 @@ def format_verification(result: VerificationResult | None, error: str = "") -> s
         parts.append("No remaining target detected by these OCR checks.")
     elif positives:
         parts.append(
-            "**Warning:** OCR still reads at least one selected target line; review the "
-            "masked pixels and consider a larger selection/margin."
+            "**Warning:** re-OCR still reads or matches at least one selected target. "
+            "A match elsewhere on the page is not residual text inside the mask; review the "
+            "per-target evidence and masked pixels, and consider a larger selection/margin if "
+            "the masked crop itself is still read."
         )
     else:
         parts.append("Verification is incomplete; do not treat this as confirmed.")
+    parts.append(READABILITY_RULE_NOTE)
     parts.append(
         "Re-OCR is an OCR proxy for the selected targets; a negative observation cannot "
         "prove that no other text remains or establish privacy."
@@ -948,12 +965,19 @@ class ReviewSession:
             unknowns = [r for r in verification.per_target if r.get("readable") is None]
             if positives:
                 status = "partial"
-                notes.append("OCR still reads at least one selected target; review the masked result.")
+                notes.append(
+                    "Re-OCR still reads or matches at least one selected target under the "
+                    "current rule (masked-crop CER <= 0.2 or any target token in full-image "
+                    "OCR, including another line); review the masked result and per-target "
+                    "evidence."
+                )
             elif unknowns:
                 status = "partial"
                 notes.append("Some target checks are unknown; verification is incomplete.")
             else:
-                notes.append("Re-OCR found no remaining selected target text.")
+                notes.append(
+                    "Re-OCR did not flag any selected target as readable under the current rule."
+                )
         return StepResult(
             True, status, " ".join(notes),
             {
@@ -1097,10 +1121,12 @@ def build_app(components: Components | None = None, settings: AppSettings | None
 
         reocr_md = gr.Markdown("")
         gr.Markdown(
-            "**Interpretation limits:** re-OCR is an OCR check on the exact exported bytes; a "
-            "negative reading cannot prove that all sensitive content is gone. PNG score labels "
-            "apply only to the tested synthetic LSB protocol and only to the original upload; "
-            "unsupported/error/uncalibrated scores are never reported as clean."
+            "**Interpretation limits:** re-OCR is an OCR check on the exact exported bytes. "
+            f"{READABILITY_RULE_NOTE} A warning can therefore come from the same word (such as "
+            "`No:`) appearing on another unmasked line. A negative reading cannot prove that "
+            "all sensitive content is gone. PNG score labels apply only to the tested synthetic "
+            "LSB protocol and only to the original upload; unsupported/error/uncalibrated "
+            "scores are never reported as clean."
         )
 
         ALL_OUTPUTS = [

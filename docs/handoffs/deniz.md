@@ -257,6 +257,12 @@ regions: list[Region] = detect(image_rgb, backend="classical", config=None)
    `requirements.txt`.
 7. **Gradio 6.33.0** is pinned and tested; any downgrade/upgrade needs re-run of UI tests
    (`delete_callback`, `gr.update`, `.change` wiring, DownloadButton behavior).
+8. **Re-OCR warning wording follows Berra's current rule (review B-1):** `verify_redaction`
+   marks a target readable when its masked crop has CER <= 0.2 **or** any reference token
+   appears anywhere in full-image OCR (for example `No:` on another unmasked line). The UI
+   warning, per-target rows (`matched_tokens`, `repeated`) and interpretation note state this
+   rule explicitly; if Berra changes the rule, update `READABILITY_RULE_NOTE` and the warning
+   text in `blackglass/app.py` together with the tests.
 
 ## 5. Blocker matrix — who must deliver what and how to resume
 

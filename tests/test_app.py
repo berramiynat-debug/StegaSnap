@@ -533,10 +533,49 @@ def test_score_and_verification_formatting_labels():
     )
     md_pos = format_verification(VerificationResult("ok", rows, ()))
     assert "Warning" in md_pos and "still reads" in md_pos
+    assert "another line" in md_pos
+    rows_collision = (
+        {
+            "id": "t1", "mode": "raw", "readable": True, "cer": 1.0,
+            "matched_tokens": ["No:"], "repeated": True, "reason": "",
+        },
+    )
+    md_collision = format_verification(VerificationResult("ok", rows_collision, ()))
+    assert "matched_tokens=No:" in md_collision
+    assert "repeated=true" in md_collision
+    assert "elsewhere on the page" in md_collision
+    assert "full-image OCR output, including on another line" in md_collision
     rows_unknown = ({"id": "t1", "mode": "raw", "readable": None, "reason": "ocr_error"},)
     md_unk = format_verification(VerificationResult("partial", rows_unknown, ("ocr_error",)))
     assert "incomplete" in md_unk.lower()
     assert "No remaining target" not in md_unk
+
+
+def test_collision_warning_describes_full_image_token_rule():
+    session, comps = _session()
+    session.upload_bytes(_png_bytes(_sample_rgb()))
+
+    def _verify_collision(original_rgb, exported_png, targets, *, config):
+        self_rows = tuple(
+            {
+                "id": target.id, "mode": "raw", "readable": True, "cer": 1.0,
+                "matched_tokens": ["No:"], "repeated": True, "reason": "",
+            }
+            for target in targets
+        )
+        return VerificationResult("ok", self_rows, ())
+
+    comps.verify_redaction = _verify_collision  # type: ignore[assignment]
+    result = session.redact_and_verify(manual_box=(10, 10, 40, 40))
+    assert result.ok and result.status == "partial"
+    assert "still reads or matches" in result.message
+    assert "including another line" in result.message
+    verification_md = format_verification(
+        session.state.verification, session.state.verification_error
+    )
+    assert "matched_tokens=No:" in verification_md
+    assert "another line" in verification_md
+    session.cleanup()
 
 
 def test_ui_stub_flow_with_real_classical_detector_and_shared_loader():
