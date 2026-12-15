@@ -11,6 +11,10 @@ pytest==9.2.0
 # optional: HEIC photo support in the manifest (unsupported HEIC is reported, never crashes)
 pillow-heif==1.9.0
 # --- Other members: add your pins below (OpenCV, Ultralytics, pytesseract, Gradio, ...) ---
+# --- Caglar: OCR/preprocessing, E2, E4 score (tested 2026-12-13 on Python 3.13.14, Windows 11) ---
+opencv-python-headless==5.1.0.95
+pytesseract==0.3.13
+# system dependency, not pip: Tesseract 5 with 'tur' and 'eng' language data (see docs/handoffs/caglar.md)
 # --- Deniz: classical detector + Gradio app (headers-only OpenCV also used by Caglar's OCR) ---
 opencv-python-headless==5.1.0.95
 pytesseract==0.3.13
