@@ -4,10 +4,10 @@
 |---|---|
 | Work package | `BLACKGLASS_Caglar_Work_Package` (A1–A5) + BG-C1 common contract |
 | Contract | BG-C1/1, SHA-256 `ffca0d1a…10b5` (unchanged; `tests/test_contracts.py` passes) |
-| Branch | `feature/caglar-ocr-score` (package name). Base: `e687514` on `feature/oguz-data-e4`. **Not committed or pushed yet.** |
+| Branch | `feature/caglar-ocr-score` (package name). Pushed. Includes `feature/oguz-data-e4` up to `59947b9`. |
 | Instructor approval | Oğuz reported it on 2026-12-12 (D-G0-1). The written evidence is not in the repo yet, so it is still MANUAL_ACTION_REQUIRED for Oğuz. |
-| G0 sign-off | **Confirmed by Çağlar on 2026-12-13** in `docs/decisions.md` (BG-C1/1 + D-G0-1…13). Çağlar's OCR/CER/E2 policy is recorded as D-G0-14, pending the other members. |
-| Last audit | 2026-12-13 on Windows 11, Python 3.13.14 venv, Tesseract 5.4.0.20240606 (UB-Mannheim), CPU only |
+| G0 sign-off | **Confirmed by Çağlar on 2026-12-13** in `docs/decisions.md` (BG-C1/1 + D-G0-1…13). Çağlar's OCR/CER/E2 policy is recorded as D-G0-14, confirmed by Berra on 2026-12-15 (on Berra's branch); Oğuz, Cemre and Deniz pending. |
+| Last audit | 2026-12-15 (tests, Berra cross-review, draft labels); full audit 2026-12-13 on Windows 11, Python 3.13.14 venv, Tesseract 5.4.0.20240606 (UB-Mannheim), CPU only |
 
 ## Gate readiness (each gate reported separately)
 
@@ -21,7 +21,9 @@
 | G2 frozen E4 threshold | **BLOCKED** | Needs Oğuz's verified non-dry-run val fixtures `manifests/e4_fixtures.csv`; `steganalysis select` → `BLOCKED: … e4_fixtures.csv` |
 | G2 real CPU smoke on a verified val clean/embedded pair | **BLOCKED** | Same fixtures (A4) |
 | G3 official E2 | **BLOCKED** | Frozen parameters plus `targets_test.jsonl` |
-| A1 36 photos, annotation, transcription | **MANUAL_ACTION_REQUIRED** (Çağlar) | Human work; cannot and must not be generated |
+| A1 36 photos | **COMPLETE** | 36/36 in Drive Photos with canonical names (listing checked 2026-12-15), original HEIC files. One photo checked on the phone shows no location; Oğuz's QA must confirm GPS for all |
+| A1 box labels | **MANUAL_ACTION_REQUIRED** (Çağlar) | Drafts in `data/labels_draft/caglar/` pass Cemre's format check; Çağlar must verify each box before they move to `data/labels/` |
+| A1 val/test line transcription | **BLOCKED** | Needs Oğuz's frozen split to know which of the nine templates are val/test |
 
 ## Changed files
 
@@ -141,6 +143,7 @@ python -m blackglass.eval e2 --split val|test       # test refuses without the f
 
 ```
 python -m pytest -q                         -> 150 passed in 10.39s   (87 pre-existing + 63 new, 0 skipped)
+                                            -> 2026-12-15, after merging 59947b9: 151 passed in 8.58s (Python 3.13.14, 0 skipped)
 tesseract --version                         -> tesseract v5.4.0.20240606, leptonica-1.84.1
 python -m blackglass.eval e2 --split val    -> before tur: BLOCKED: Tesseract language data missing: tur (exit 1)
                                             -> after tur:  BLOCKED: no verified target-line ground truth at data/annotations/targets_val.jsonl (exit 1)
@@ -182,7 +185,7 @@ This justifies `lang=tur+eng`: without `tur`, every Turkish character is lost.
    - `python -m pytest -q` gives 150 passed on **Python 3.11.14** (fresh venv from `miniconda3/envs/py311`, `pip install -r requirements.txt`, real Tesseract with `TESSDATA_PREFIX` set).
    - Same result on Python 3.13.14.
 4. **OpenCV variant:** the pin is `opencv-python-headless`. Agree with Deniz on one OpenCV package; the two variants cannot coexist.
-5. **`_common.tesseract_version()` (Oğuz's file)** only looks on `PATH`, and the installer did not add Tesseract to `PATH`. The run manifest records `null` there, but E2 writes the version in `extra.tesseract_version`. Suggestion for Oğuz: reuse `blackglass.ocr.tesseract_cmd()`.
+5. **`_common.tesseract_version()`: resolved** by Oğuz in `59947b9`, merged here. It now reuses `blackglass.ocr.tesseract_cmd()`.
 6. **Branch renamed** from `feature/caglar-ocr-e2-score` to `feature/caglar-ocr-score` to match the package. Nothing had been pushed under the old name.
 
 ## Dependencies: who must deliver what, and how to resume
@@ -211,8 +214,8 @@ This justifies `lang=tur+eng`: without `tur`, every Turkish character is lost.
 
 | Source | Requirement | Implementation | Test / evidence | Status |
 |---|---|---|---|---|
-| A1 | 36 real photos, annotations, val/test transcriptions | — (human work) | — | MANUAL_ACTION_REQUIRED |
-| A2 | Tesseract 5 local CPU, version and language validation, options recorded | `tesseract_info`, `readiness` | `test_readiness_reports_missing_language`; real 5.4.0 detected | COMPLETE (`tur` missing) |
+| A1 | 36 real photos, annotations, val/test transcriptions | photos on Drive; `data/labels_draft/caglar/` | Drive listing 36/36; drafts unverified; transcription waits for the split | MANUAL_ACTION_REQUIRED |
+| A2 | Tesseract 5 local CPU, version and language validation, options recorded | `tesseract_info`, `readiness` | `test_readiness_reports_missing_language`; real 5.4.0 with `tur`, `eng` detected | COMPLETE |
 | A2 | Timeout and error handling, no external service | `timeout_s`, structured `ocr_failed` | `test_tesseract_failure_is_structured_error`, `test_missing_binary_is_error` | COMPLETE |
 | A2 | Words with confidence, lines by block/par/line, original boxes, stable IDs | `_parse_data`, `_map_box` | `test_line_grouping_*`, `test_boxes_map_back_*`, `test_multiple_regions_ids_and_determinism` | COMPLETE |
 | A2 | Full-image region for screenshots | `full_image_region` | `test_full_image_region` | COMPLETE |
@@ -228,7 +231,7 @@ This justifies `lang=tur+eng`: without `tur`, every Turkish character is lost.
 | A3 | CER > 1, empty reference excluded, empty output = 1, failures unavailable, coverage | `text_metrics.cer`, `summarize` | `test_ocr_failures_are_unavailable_not_zero` | COMPLETE |
 | A3 | Mean/median per mode, numerator/count, comparable cohort, per-line paired change, char-weighted separately | `summarize`, `paired_cohort`, `add_deltas` | `test_per_line_delta_vs_raw` | COMPLETE |
 | A3 | Qualitative before/after and regressions | `write_figures`, `regressions` | figures written in mock run | IMPLEMENTED (needs data) |
-| A3 | CLI, metrics, CSV, charts, run metadata, no test tuning | `eval/e2.py` | `test_e2_*`; real run BLOCKED (`tur`, ground truth) | BLOCKED |
+| A3 | CLI, metrics, CSV, charts, run metadata, no test tuning | `eval/e2.py` | `test_e2_*`; real run BLOCKED (ground truth) | BLOCKED |
 | A4 | Only original 8-bit RGB PNG; unsupported otherwise | `check_png_header`, `decode_png_rgb` | `test_unsupported_inputs_are_never_clean`, `test_corrupt_png_*` | COMPLETE |
 | A4 | Exact formula, int64 signed, count validation, [0, 1] | `score_array` | `test_score_array_hand_computed`, `test_balanced_counts_score_zero_and_constant_score_one`, `test_channel_averaging_and_signed_arithmetic`, matches reference scorer | COMPLETE |
 | A4 | `not_calibrated` with score; `flagged` None until calibrated | `score_png` | `test_status_rules` | COMPLETE |
@@ -238,7 +241,8 @@ This justifies `lang=tur+eng`: without `tur`, every Turkish character is lost.
 | A4 | Deterministic score | — | `test_score_is_deterministic` | COMPLETE |
 | A4 | Real smoke on Oğuz's verified val pair; frozen threshold | CLI `score` / `select` | needs fixtures | BLOCKED |
 | A5 | Report method, limitations, citations | `docs/caglar/METHOD.md` | draft, placeholders only | IMPLEMENTED (results pending) |
-| A5 | Cross-review of Berra; backup for OCR/redaction; review E4 with Oğuz | — | Berra's branch not published yet | BLOCKED |
+| A5 | Cross-review of Berra | [review](../reviews/2026-12-15_berra_cross_review.md) | 182 tests on Berra's branch, 191 with Cemre merged | COMPLETE |
+| A5 | Backup for OCR/redaction; review E4 with Oğuz | [integration review](../reviews/2026-12-13_integration_review.md) | E4 code path reviewed; real run needs fixtures | IMPLEMENTED (needs data) |
 
 ## Proposed commit and PR description
 
@@ -250,4 +254,4 @@ BG-C1 G1 (caglar): OCR wrapper + cumulative preprocessing, shared CER, E2 runner
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ```
 
-PR description: the scope and gate table above. 150 tests pass, including real Tesseract 5.4.0 smoke tests. The official E2 and E4 threshold runs are BLOCKED on `tur` language data, target-line ground truth and val fixtures. No measured results are included.
+PR description: the scope and gate table above. 150 tests pass, including real Tesseract 5.4.0 smoke tests. The official E2 and E4 threshold runs are BLOCKED on target-line ground truth and val fixtures. No measured results are included.
