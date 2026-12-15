@@ -11,7 +11,7 @@ Nothing here is an approved change to Proposal V6 (rev. 6, 7 Dec 2026).
 | Oğuz | confirmed (author) | this file, commit on `feature/oguz-data-e4` |
 | Cemre | pending | her handoff (`feature/cemre-yolo-e1`, `docs/handoffs/cemre.md`) already implements the same Box/Region/class map, but no explicit sign-off yet |
 | Çağlar | confirmed 2026-12-13 (BG-C1/1 + D-G0-1…13; proposes D-G0-14) | recorded by Claude on Çağlar's explicit instruction in Çağlar's working session; branch `feature/caglar-ocr-score`, base commit `5a87124` |
-| Berra | pending | – |
+| Berra | confirmed 2026-12-15 (BG-C1/1 and D-G0-1…14) | Technical sign-off recorded by Codex for Berra on her instruction to complete the outstanding review actions. See `feature/berra-redaction-e3` at `107ea66` and the [acceptance evidence](handoffs/berra.md). |
 | Deniz | pending | – |
 
 To sign off: add your name, date and commit hash in the row above (via PR), or reply in the team
@@ -141,7 +141,7 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 - **E2 tuning (val only):** stage 1 CLAHE clip x tile by mean CER of `clahe`; stage 2 block x C by
   mean CER of `adaptive`; tie-break median CER, then grid order. Frozen in
   `configs/validation-selected/ocr_preprocessing.json` before test.
-- **Status:** confirmed by Çağlar; **pending** Berra (shares the normalisation for E3) and the others.
+- **Status:** Çağlar and Berra confirmed. Other confirmations remain pending. Berra's E3 uses the shared `text_metrics` implementation, tested in `107ea66`.
 
 ### D-G0-15 · E3 proposal for team review (Berra, 2026-12-15)
 

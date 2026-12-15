@@ -25,7 +25,7 @@ Raw archive preserved. GPS was removed from separate copies without changing dec
 
 From the repository root, `python -m blackglass.data.qa --photos ../BLACKGLASS_Berra_40_GPS_Temiz --out ../Berra_QA --strict` exited 0. Local `../Berra_QA/20261214T143016Z/qa_summary.json` (`bg-photo-qa/1`) reports Berra 40 expected, 40 present, zero missing or extra, zero errors or warnings and an empty GPS quarantine. The subset excludes the other owners. This is not the official manifest.
 
-The shared Photos listing showed 32 expected filenames plus `email_view_002__berra__01 (1).jpg` alongside the canonical 01. Browser access ended before the eight student_form entries could be checked. No duplicate upload or remote deletion was attempted. Oğuz should compare hashes on ingestion, check the two student_form groups, quarantine any duplicate and verify GPS again on the actual shared copies. The visible filenames do not establish byte equality.
+On 15 December the shared Photos listing showed all 40 expected filenames across two checks, including the eight student_form entries. It also showed `email_view_002__berra__01 (1).jpg` alongside the canonical 01. No additional upload or deletion was needed for the 40 names. Oğuz should compare both files to the local canonical SHA-256 `d3c3cc60f7637fb82f6927d3c214f78bca2df0c57f3129af3053e86a48a57631`, quarantine any duplicate and verify GPS again on ingestion. The visible filenames do not establish byte equality.
 
 Cemre supplies the reviewed class map and labeling workflow. Berra must review each canonical photo in CVAT/Label Studio, mark visible regions, export one normalized YOLO label file per accepted photo and submit for review. After Oğuz freezes groups, Berra and a second reviewer verify assigned validation/test line boxes and fictional transcriptions per D-G0-8. Mark illegible lines with empty text and status `illegible`. No generated photos or inferred labels were substituted.
 
@@ -73,6 +73,8 @@ Windows, Python 3.11.9, CPU. From the repository root, create a clean environmen
 $env:PYTHONUTF8='1'
 $env:OPENBLAS_NUM_THREADS='1'
 $env:OMP_NUM_THREADS='1'
+$env:OMP_THREAD_LIMIT='1'
+$env:PYTHONDONTWRITEBYTECODE='1'
 $env:TESSDATA_PREFIX='.venv/tessdata'
 $env:MPLCONFIGDIR=Join-Path (Resolve-Path .venv).Path 'mplconfig'
 $env:TESSERACT_CMD='D:\BLACKGLASS_Berra_OCR_5_4\tesseract.exe'
@@ -84,13 +86,17 @@ $env:PYTHONPATH='.'
 .\.venv\Scripts\python.exe -m blackglass.eval e3 --split test
 ```
 
-Replace the local Tesseract path for other machines. This run used a system-site-packages venv. The full requirements installation failed with errno 28 (disk space). Verified available versions were NumPy 2.4.6, Pillow 13.0.0, pillow-heif 1.9.0, pytesseract 0.3.13, pytest 9.2.0, opencv-python-headless 4.10.0.84, matplotlib 3.10.8, pandas 3.0.2 and scikit-learn 1.9.0. The last four differ from the pins and Faker distribution metadata was unavailable. Tesseract 5.4.0.20240606 reported ready for tur+eng, OEM 1 and PSM 3. No system installation is needed for this portable setup. Oğuz must verify the clean pinned environment before the official run. No new dependencies requested. Tesseract and pytesseract use Apache-2.0, Pillow uses the HPND licence and NumPy uses BSD-3-Clause. Keep dependency notices with any redistributed binaries.
+Replace the local Tesseract path for other machines. Tesseract 5.4.0.20240606 reported ready for tur+eng, OEM 1 and PSM 3. No system installation is needed for this portable setup. Tesseract and pytesseract use Apache-2.0, Pillow uses the HPND licence and NumPy uses BSD-3-Clause. Keep dependency notices with any redistributed binaries.
+
+After a disk-space failure, packages were installed in smaller batches. This workstation uses a system-site-packages venv with a project-only `blackglass_berra_local.pth` pointing at `D:\BLACKGLASS_Berra_Python311_v1\packages` and `D:\BLACKGLASS_Berra_Python311_v1\locked`. The active interpreter matched all 35 entries across requirements.txt and requirements-lock.txt, including overlaps, via importlib.metadata. It imported OpenCV, pandas, matplotlib, scikit-learn and Faker. Oğuz still owns independent clean-environment verification. No shared pins changed.
+
+The initial run used some older packages and passed 182 tests. After pin alignment, a concurrent full run recorded 181 passed and 1 failed in 115.74s (`test_real_four_conditions_on_fictional_screen`). One concurrent demo returned partial for manual/raw. This is an unknown observation. The cause was not established. With the commands run sequentially and OMP_THREAD_LIMIT=1, the failing test passed alone in 13.43s and all three demo cases completed. No thresholds, assertions or OCR logic changed. Use serial execution for reproduction on this machine.
 
 | Execution | Observed output | Interpretation |
 |---|---|---|
-| Owned tests | 31 passed, 1 warning in 44.85s | Both real CPU tests and HEIC decoding executed. No skips. |
-| Whole branch | 182 passed, 1 warning in 145.05s | Includes the 31 above. Both pytest runs emitted the same AnyIO CallSpec2 deprecation warning. |
-| Offline demo | `line`, `region`, `manual` each returned `ok` and readable False for raw and adaptive | Fictional “DEMO 42816”, illustrative 2 px only. Export and side-by-side files in `outputs/berra-demo/fictional/`. Subsequent runs use new numbered folders. |
+| Owned tests with pinned versions | 31 passed, 1 warning in 62.59s | Both real CPU tests and HEIC decoding executed. No skips. |
+| Whole branch with pinned versions, serial | 182 passed, 1 warning in 75.95s | Includes the 31 above. Both pytest runs emitted the same AnyIO CallSpec2 deprecation warning. |
+| Offline demo | `line`, `region`, `manual` each returned `ok` and readable False for raw and adaptive | Fictional “DEMO 42816”, illustrative 2 px only. Serial export and comparison files in `outputs/berra-demo/fictional-2/`. Subsequent runs use new numbered folders. |
 | E3 val tuning and test preflight | Both stopped with `BLOCKED: missing .../manifests/split_v1.json` | No validation choice, test access, official plots, rates or failure analysis. Do not repeat test before G3. |
 | Shared QA | 40/40 local names, no errors or warnings | Subset evidence only, see B1. |
 
@@ -99,9 +105,11 @@ Replace the local Tesseract path for other machines. This run used a system-site
 | Source | Implementation | Test or other evidence | Status |
 |---|---|---|---|
 | BG-C1 §§1, 5 and proposal p.9 | D-G0-1 and sign-off board | Oğuz reports approval, document and all-member freeze outstanding | MANUAL_ACTION_REQUIRED |
+| BG-C1 §§3–4, D-G0-14 | Berra's technical sign-off | Shared normalization, matching and failure behavior checked at `107ea66`. See decisions.md. D-G0-15 remains a proposal. | COMPLETE |
 | BG-C1 §§2–3 | Shared types, branch and package layout | Contract digest, `tests/test_contracts.py`, full regression | COMPLETE |
 | B1, guide pp.1–4 | Separate GPS-clean camera copies and shared QA | 40 present locally, original pixels preserved | COMPLETE |
-| B1, BG-C1 §7 | Printed media and shared upload consistency | Check actual media, remote copies and additional filename with Oğuz and Cemre | MANUAL_ACTION_REQUIRED |
+| B1, BG-C1 §7 | Shared folder filename check | 40 of 40 canonical names visible, one extra name flagged for ingestion QA | COMPLETE |
+| B1, BG-C1 §7 | Printed media and shared file contents | Confirm media disposition, remote hashes and additional file with Oğuz and Cemre | MANUAL_ACTION_REQUIRED |
 | B1, D-G0-6/8 | Physical-region labels and paired line GT | Human review, transcription and second check still required | MANUAL_ACTION_REQUIRED |
 | B2, V6 §§3.1, 3.7 | `map_box`, `resolve_selections` | `test_current_run_and_geometry`, `test_invalid_before_margin` cover stale ID, padding, offset, scaling, malformed and outside boxes | COMPLETE |
 | B2, V6 §§3.4, 3.8 | `redact`, `expand_box`, `union_mask` | `test_union_clip_rgb_and_immutability`, `test_invalid_options` verify exact inside and outside, original, overlap, clipping, no-op and RGB | COMPLETE |
@@ -117,7 +125,8 @@ Replace the local Tesseract path for other machines. This run used a system-site
 | B5, BG-C1 §6 | Handoff, method, references, CPU fallback and slide text | This document, METHOD.md and executed offline_demo.py | COMPLETE |
 | B5, D-G0-12 | Review of Cemre and integration guidance | Findings below. Çağlar's review of this branch still due | IMPLEMENTED_INTEGRATION_PENDING |
 | B5, G4 | Joint abstract, discussion, full report consistency review and rehearsal | Need E1–E4 evidence, team draft, confirmed IDs, deck and integrated UI | BLOCKED |
-| D-G0-13 | Clean pinned installation | Local installation failed for lack of disk space. Working environment described above | FAILED |
+| D-G0-13 | Berra workstation dependency versions | 35 version entries checked, zero mismatches. No changes to Oğuz's files | COMPLETE |
+| G4 | Clean archive reproduction | Separate machine or clean environment required for Oğuz's release check | BLOCKED |
 
 ## Cross-review and proposed PR
 
