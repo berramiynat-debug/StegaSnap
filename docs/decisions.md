@@ -143,6 +143,23 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   `configs/validation-selected/ocr_preprocessing.json` before test.
 - **Status:** confirmed by Çağlar; **pending** Berra (shares the normalisation for E3) and the others.
 
+### D-G0-15 · E3 proposal for team review (Berra, 2026-12-15)
+
+- **Status** Proposed, pending team confirmation before validation. No primary backend,
+  detector settings or margin have been frozen. Implementation reference `107ea66`.
+- **Policy** `bg-c1-e3/1`. Agree one detector with its owner. Select all OCR lines
+  from its regions, independently per raw/adaptive mode, without using annotations.
+  Designated screenshots use the full screen. Evaluate the same references in both
+  strategies, including selection misses. Keep secondary backends separate.
+- **Readability** Use D-G0-14 normalization. Crop CER ≤ 0.2 OR an exact nonempty
+  whitespace token from the reference in full-image OCR. Retain punctuation and
+  repeated tokens, flag collisions. Use the same expanded GT crop on each side of
+  the export. Any unavailable reading is unknown. Report counts and bounds.
+- **Validation only** Proposed margins 0, 2, 4 and 8 original pixels. Minimize mean
+  residual fraction over four complete conditions, then total extra union area,
+  then margin. No selection with a missing denominator. Record the decision and
+  backend before supplying `configs/e3_policy.json`. See [Berra's handoff](handoffs/berra.md).
+
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.
 D-G0-9 supersedes D1 (wording) and the `round` rule used before.
