@@ -7,11 +7,14 @@ import json
 import shutil
 import sys
 from pathlib import Path
+from tempfile import mkdtemp
+
+from PIL import Image
 
 from blackglass.data.manifest import COLUMNS, atomic_text_writer, read_csv
 from blackglass.detection.labels import validate_yolo_label_file
 from blackglass.detection.types import CLASSES
-from blackglass.detection.yolo import compute_sha256
+from blackglass.detection.yolo import HEIF_SUFFIXES, compute_sha256, load_canonical_rgb
 
 SPLITS = ("train", "val", "test")
 
@@ -33,13 +36,34 @@ def prepare_yolo_dataset(
     labels = labels_dir or (root / "data" / "labels")
     dest = out_dir or (root / "data" / "yolo_dataset")
 
-    if dest.exists():
-        if not overwrite:
-            raise FileExistsError(
-                f"Output directory already exists: {dest}. Pass --overwrite to rebuild."
-            )
-        shutil.rmtree(dest)
+    if dest.exists() and not overwrite:
+        raise FileExistsError(f"Output directory already exists: {dest}. Pass --overwrite to rebuild.")
 
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(mkdtemp(dir=dest.parent))
+    prepared = staging / "dataset"
+    backup = staging / "previous"
+    installed = False
+    try:
+        counts = _prepare_dataset(root, manifest, labels, prepared)
+        if dest.exists():
+            if not overwrite:
+                raise FileExistsError(f"Output directory already exists: {dest}.")
+            dest.rename(backup)
+        try:
+            prepared.rename(dest)
+        except OSError:
+            if backup.exists():
+                backup.rename(dest)
+            raise
+        installed = True
+    finally:
+        if installed or not backup.exists():
+            shutil.rmtree(staging)
+    return counts
+
+
+def _prepare_dataset(root: Path, manifest: Path, labels: Path, dest: Path) -> dict[str, int]:
     for split in SPLITS:
         (dest / "images" / split).mkdir(parents=True, exist_ok=True)
         (dest / "labels" / split).mkdir(parents=True, exist_ok=True)
@@ -48,6 +72,8 @@ def prepare_yolo_dataset(
     counts = {split: 0 for split in SPLITS}
     missing: list[str] = []
     label_errors: list[str] = []
+    derived_images = []
+    stems: set[tuple[str, str]] = set()
 
     for row in rows:
         if row.get("kind") != "photo":
@@ -74,7 +100,21 @@ def prepare_yolo_dataset(
 
         img_dst = dest / "images" / split / img_src.name
         lbl_dst = dest / "labels" / split / lbl_src.name
-        shutil.copy2(img_src, img_dst)
+        key = split, stem.casefold()
+        if key in stems:
+            raise ValueError(f"Duplicate photo stem in {split}: {stem}")
+        stems.add(key)
+        if img_src.suffix.lower() in HEIF_SUFFIXES:
+            img_dst = img_dst.with_suffix(".png")
+            Image.fromarray(load_canonical_rgb(img_src)).save(img_dst)
+            derived_images.append({
+                "source_path": row["path"],
+                "source_sha256": compute_sha256(img_src),
+                "derived_path": img_dst.relative_to(dest).as_posix(),
+                "derived_sha256": compute_sha256(img_dst),
+            })
+        else:
+            shutil.copy2(img_src, img_dst)
         shutil.copy2(lbl_src, lbl_dst)
         counts[split] += 1
 
@@ -87,6 +127,7 @@ def prepare_yolo_dataset(
         "manifest_sha256": compute_sha256(manifest),
         "classes": {str(idx): name for idx, name in enumerate(CLASSES)},
         "counts": counts,
+        "derived_images": derived_images,
     }
     with atomic_text_writer(dest / "dataset_info.json") as stream:
         json.dump(info, stream, indent=2)
@@ -112,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
             out_dir=args.out,
             overwrite=args.overwrite,
         )
-    except (FileExistsError, FileNotFoundError, ValueError) as exc:
+    except (OSError, ImportError, ValueError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 2
 

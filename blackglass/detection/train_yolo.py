@@ -15,12 +15,12 @@ from typing import Any
 from blackglass.data.manifest import atomic_text_writer
 from blackglass.detection.types import CLASSES, Region
 from blackglass.detection.yolo import YoloDetector, _import_ultralytics, compute_sha256
-from blackglass.eval.e1 import IOU_THRESHOLD, _load_records, evaluate_detector
+from blackglass.eval.e1 import DEFAULT_YOLO_CONFIG, IOU_THRESHOLD, _load_records, evaluate_detector
 
 DEFAULT_TRAIN_CFG = Path("configs/yolo_train.yaml")
-DEFAULT_THRESHOLD_OUT = Path("configs/yolo_threshold.json")
+DEFAULT_THRESHOLD_OUT = DEFAULT_YOLO_CONFIG
 CANDIDATE_CONFS = (0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70)
-TRACKED_PACKAGES = ("numpy", "pillow", "ultralytics", "torch", "pyyaml")
+TRACKED_PACKAGES = ("numpy", "pillow", "ultralytics", "ultralytics-opencv-headless", "torch", "pyyaml")
 
 
 def _f1(precision: float | None, recall: float | None) -> float | None:

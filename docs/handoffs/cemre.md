@@ -11,6 +11,24 @@
 
 ---
 
+## 16 December 2026 review follow-up
+
+- The E1 branch includes Oğuz's `9f4e863`, with split v1 and the frozen manifest hashes intact.
+- The canonical loader supports HEIC for detection and label overlays. YOLO dataset preparation
+  writes oriented RGB PNG derivatives and records each pair of SHA-256 hashes in `dataset_info.json`.
+- E1 passes canonical RGB to YOLO and Deniz's classical detector. Each enabled backend needs a
+  validation-selected config for the test split. E1 uses the shared run directory and manifest helpers.
+- Cemre's BG-C1/1 and D-G0-14 approvals are in [the decision record](../decisions.md).
+  The [current commands and dependency pins](../cemre/COLAB_TRAINING.md) supersede the initial
+  handoff commands below. Official E1 still needs the raw photos, verified labels, trained weights,
+  Deniz's module on the integration branch, and both validation-selected config files.
+- On Windows with Python 3.13, the branch passed all 107 tests including the oriented HEIC fixture.
+  A separate CPU check ran both Deniz's `a4fdc25` detector and Ultralytics 8.4.240 through E1 on a
+  fictional HEIC photo with temporary model weights. The test preflight blocked missing validation
+  settings. This check produced no official E1 measurements.
+
+---
+
 ## 1. Scope & Ownership Boundaries
 
 **Owned and modified by Cemre:**

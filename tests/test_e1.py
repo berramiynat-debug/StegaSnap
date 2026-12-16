@@ -17,12 +17,13 @@ from blackglass.detection.labels import (
     canonical_box_to_yolo,
     load_yolo_boxes,
     qa_annotations,
+    render_label_overlay,
     validate_yolo_label_file,
     yolo_to_canonical_box,
 )
 from blackglass.detection.train_yolo import select_confidence_threshold
 from blackglass.detection.types import Region, canonicalize_box, validate_canonical_box
-from blackglass.detection.yolo import YoloDetector, detect, load_canonical_rgb, parse_ultralytics_results
+from blackglass.detection.yolo import YoloDetector, compute_sha256, detect, load_canonical_rgb, parse_ultralytics_results
 from blackglass.eval import e1
 
 
@@ -152,7 +153,7 @@ def test_label_qa_checks_all_c1_rules(tmp_path: Path) -> None:
     assert "duplicate sha256" in joined
 
 
-def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path) -> None:
+def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path, monkeypatch) -> None:
     photos_dir = tmp_path / "data" / "raw" / "photos"
     screens_dir = tmp_path / "data" / "templates" / "screens"
     labels_dir = tmp_path / "data" / "labels"
@@ -182,15 +183,38 @@ def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path) -> None:
             "sha256": "b" * 64, "gt_path": "", "split": "test",
         })
 
-    def mock_classical(_path: Path) -> list[Region]:
+    detector_inputs = []
+
+    def mock_classical(rgb: np.ndarray, *, backend: str, config: dict) -> list[Region]:
+        assert rgb.shape == (300, 400, 3) and rgb.dtype == np.uint8
+        assert backend == "classical" and config == {"marker": "frozen"}
+        detector_inputs.append(rgb)
         raise RuntimeError("simulated detector failure")
 
-    def mock_yolo(_path: Path) -> list[Region]:
+    def mock_yolo(detector: YoloDetector, rgb: np.ndarray) -> list[Region]:
+        assert detector.conf == 0.3
+        detector_inputs.append(rgb)
         return [
             Region(id="yolo_000", box=(100, 75, 300, 225), label="paper_document", confidence=0.92),
         ]
 
-    summary = e1.run_e1(root=tmp_path, split="test", classical_fn=mock_classical, yolo_fn=mock_yolo)
+    monkeypatch.setattr(e1, "_load_callable", lambda spec: mock_classical)
+    monkeypatch.setattr(YoloDetector, "predict_regions", mock_yolo)
+    config_dir = tmp_path / "configs" / "validation-selected"
+    config_dir.mkdir(parents=True)
+    yolo_config = tmp_path / e1.DEFAULT_YOLO_CONFIG
+    classical_config = tmp_path / e1.DEFAULT_CLASSICAL_CONFIG
+    classical_config.write_text(json.dumps({"selected_on": "val", "params": {"marker": "frozen"}}))
+    with pytest.raises(ValueError, match="Missing detector config"):
+        e1.run_e1(root=tmp_path, split="test")
+    yolo_config.write_text(json.dumps({"selected_on": "test", "conf": 0.3}))
+    with pytest.raises(ValueError, match="selected_on='val'"):
+        e1.run_e1(root=tmp_path, split="test")
+    yolo_config.write_text(json.dumps({"selected_on": "val", "conf": 0.3}))
+    weights = tmp_path / "fixture.pt"
+    weights.write_bytes(b"mocked predictor")
+    summary = e1.run_e1(root=tmp_path, split="test", weights_path=weights)
+    assert len(detector_inputs) == 2 and detector_inputs[0] is detector_inputs[1]
     assert summary["n_photos"] == 1
     assert summary["incomplete"] is True
     assert summary["detectors"]["classical"]["n_errors"] == 1
@@ -200,11 +224,16 @@ def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path) -> None:
     assert summary["detectors"]["yolo"]["overall"]["recall"] == 1.0
 
     out_dir = Path(summary["output_dir"])
+    assert out_dir.parent == tmp_path / "outputs" / "e1" / "test"
     for fname in ("metrics.json", "per_sample.csv", "per_class.csv", "matches.csv", "run_manifest.json"):
         assert (out_dir / fname).exists()
     manifest_json = json.loads((out_dir / "run_manifest.json").read_text(encoding="utf-8"))
-    assert manifest_json["contract_version"] == "BG-C1"
-    assert manifest_json["incomplete"] is True
+    assert manifest_json["contract_version"] == "BG-C1/1"
+    assert manifest_json["extra"]["incomplete"] is True
+    assert manifest_json["inputs"]["yolo_config"]["sha256"] == compute_sha256(yolo_config)
+    assert manifest_json["inputs"]["classical_config"]["sha256"] == compute_sha256(classical_config)
+    assert "hardware" in manifest_json and "tesseract" in manifest_json
+    assert "simulated detector failure" in (out_dir / "per_sample.csv").read_text()
 
 
 def test_prepare_yolo_dataset_and_macro_f1_threshold(tmp_path: Path) -> None:
@@ -260,3 +289,41 @@ def test_prepare_yolo_dataset_and_macro_f1_threshold(tmp_path: Path) -> None:
     # Tie between 0.40 and 0.60 -> higher conf (0.60) wins deterministically
     assert res["conf"] == 0.60
     assert res["val_metrics"]["macro_f1"] == pytest.approx(1.0)
+
+
+def test_heic_dataset_uses_canonical_png_and_preserves_original(tmp_path: Path) -> None:
+    heif = pytest.importorskip("pillow_heif")
+    source = tmp_path / "photo.HEIC"
+    image = Image.new("RGB", (24, 16), (40, 90, 170))
+    exif = Image.Exif()
+    exif[274] = 6
+    heif.from_pillow(image).save(source, exif=exif.tobytes())
+    original = source.read_bytes()
+    rgb = load_canonical_rgb(source)
+    assert rgb.shape == (24, 16, 3)
+
+    labels = tmp_path / "labels"
+    labels.mkdir()
+    label = labels / "photo.txt"
+    label.write_text("0 0.5 0.5 0.5 0.5\n")
+    manifest = tmp_path / "manifest.csv"
+    with manifest.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerow({"image_id": "photo_1", "path": source.name, "kind": "photo", "split": "val"})
+
+    dest = tmp_path / "dataset"
+    assert prepare_yolo_dataset(root=tmp_path, manifest_path=manifest, labels_dir=labels,
+                                out_dir=dest) == {"train": 0, "val": 1, "test": 0}
+    derived = dest / "images" / "val" / "photo.png"
+    assert np.array_equal(load_canonical_rgb(derived), rgb)
+    assert (dest / "labels" / "val" / label.name).read_bytes() == label.read_bytes()
+    assert source.read_bytes() == original
+    info = json.loads((dest / "dataset_info.json").read_text())
+    assert info["derived_images"] == [{
+        "source_path": source.name, "source_sha256": compute_sha256(source),
+        "derived_path": "images/val/photo.png", "derived_sha256": compute_sha256(derived),
+    }]
+    overlay = tmp_path / "overlay.png"
+    render_label_overlay(source, [], overlay)
+    assert Image.open(overlay).size == (16, 24)

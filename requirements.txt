@@ -1,5 +1,5 @@
 # Python 3.11. Recreate: py -3.11 -m venv .venv ; .venv\Scripts\Activate.ps1 ; pip install -r requirements.txt
-# Exact tested environment (incl. transitive packages): requirements-lock.txt
+# Shared baseline lock (incl. transitive packages): requirements-lock.txt
 # --- Oguz: data, fixtures, E4, templates, tests ---
 numpy==2.4.6
 pillow==13.0.0
@@ -11,3 +11,7 @@ pytest==9.2.0
 # optional: HEIC photo support in the manifest (unsupported HEIC is reported, never crashes)
 pillow-heif==1.9.0
 # --- Other members: add your pins below (OpenCV, Ultralytics, pytesseract, Gradio, ...) ---
+# --- Cemre: YOLO11n uses the Ultralytics distribution for the team's headless OpenCV ---
+opencv-python-headless==5.1.0.95
+ultralytics-opencv-headless==8.4.240
+PyYAML==6.0.3

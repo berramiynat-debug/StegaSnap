@@ -11,10 +11,11 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw
 
 from blackglass.data.manifest import COLUMNS, read_csv
 from blackglass.detection.types import CLASSES, Box, Region, canonicalize_box, validate_canonical_box
+from blackglass.detection.yolo import HEIF_SUFFIXES, load_canonical_rgb
 
 
 def yolo_to_canonical_box(
@@ -169,7 +170,7 @@ def qa_annotations(
                     class_counts[CLASSES[cid]] += 1
 
     if photos_dir is not None and photos_dir.exists():
-        photo_exts = {".jpg", ".jpeg", ".png", ".heic"}
+        photo_exts = {".jpg", ".jpeg", ".png"} | HEIF_SUFFIXES
         photo_stems = {
             p.stem for p in photos_dir.iterdir() if p.is_file() and p.suffix.lower() in photo_exts
         }
@@ -212,8 +213,7 @@ def qa_annotations(
 
 def render_label_overlay(image_path: Path, regions: Sequence[Region], out_path: Path) -> None:
     """Render GT regions onto an EXIF-oriented copy for visual QA review."""
-    with Image.open(image_path) as img:
-        canvas = ImageOps.exif_transpose(img).convert("RGB")
+    canvas = Image.fromarray(load_canonical_rgb(image_path))
     draw = ImageDraw.Draw(canvas)
     for reg in regions:
         color = (46, 204, 113) if reg.label == "screen" else (52, 152, 219)

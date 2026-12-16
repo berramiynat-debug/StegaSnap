@@ -4,32 +4,33 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import importlib
-import platform
-import subprocess
+import json
 import sys
 from collections.abc import Callable, Sequence
 from datetime import datetime, timezone
-from importlib import metadata
 from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw
 
+from blackglass.contracts import CONTRACT_VERSION, RGBImage
 from blackglass.data.manifest import COLUMNS, atomic_text_writer, read_csv
 from blackglass.detection.labels import load_yolo_boxes, qa_annotations
-from blackglass.detection.types import CLASSES, CONTRACT_VERSION, Box, Region
-from blackglass.detection.yolo import DEFAULT_CONF, DEFAULT_WEIGHTS, YoloDetector, compute_sha256
+from blackglass.detection.types import CLASSES, Box, Region
+from blackglass.detection.yolo import DEFAULT_CONF, DEFAULT_WEIGHTS, YoloDetector, compute_sha256, load_canonical_rgb
+from blackglass.eval import _common
 
 IOU_THRESHOLD = 0.5
 MATCHING_RULE = "highest_iou_greedy_tie_by_pred_id_gt_id"
 OVERLAY_SELECTION_RULE = "failure_cases_first_then_image_id_asc"
 DEFAULT_MANIFEST = Path("manifests/dataset_manifest.csv")
 DEFAULT_LABELS_DIR = Path("data/labels")
+DEFAULT_OUT = Path("outputs/e1")
+DEFAULT_YOLO_CONFIG = Path("configs/validation-selected/yolo_threshold.json")
+DEFAULT_CLASSICAL_CONFIG = Path("configs/validation-selected/classical_detection.json")
 DEFAULT_CLASSICAL_SPEC = "blackglass.detection.classical:detect"
-TRACKED_PACKAGES = ("numpy", "pillow", "matplotlib", "ultralytics")
 
 DetectorFn = Callable[[Path], list[Region]]
 
@@ -253,8 +254,7 @@ def render_overlay(
     out_path: Path,
 ) -> None:
     """Save qualitative overlay comparing GT (green), Classical (orange), and YOLO (blue)."""
-    with Image.open(image_path) as img:
-        canvas = ImageOps.exif_transpose(img).convert("RGB")
+    canvas = Image.fromarray(load_canonical_rgb(image_path))
     draw = ImageDraw.Draw(canvas)
 
     def _draw_boxes(boxes: Sequence[Region], color: tuple[int, int, int], tag: str) -> None:
@@ -311,7 +311,7 @@ def _plot_comparison(summary: dict[str, Any], out_path: Path) -> None:
     plt.close(fig)
 
 
-def _load_callable(spec: str) -> DetectorFn:
+def _load_callable(spec: str) -> Callable[..., list[Region]]:
     if ":" not in spec:
         raise ValueError(f"Detector spec must be 'module:func', got {spec!r}")
     mod_name, func_name = spec.split(":", 1)
@@ -327,6 +327,8 @@ def _load_records(
     manifest_path: Path,
     labels_dir: Path,
     split: str,
+    *,
+    load_labels: bool = True,
 ) -> list[dict[str, Any]]:
     rows = read_csv(manifest_path, COLUMNS)
     records: list[dict[str, Any]] = []
@@ -344,88 +346,37 @@ def _load_records(
             raise FileNotFoundError(
                 f"YOLO label missing for {row['path']}: expected {label_path}"
             )
-        with Image.open(img_path) as img:
-            transposed = ImageOps.exif_transpose(img)
-            w, h = transposed.size
-        gt_boxes = load_yolo_boxes(label_path, w, h)
-        records.append(
-            {
-                "image_id": row["image_id"],
-                "rel_path": row["path"],
-                "image_path": img_path,
-                "gt_boxes": gt_boxes,
-            }
-        )
+        record: dict[str, Any] = {
+            "image_id": row["image_id"], "rel_path": row["path"],
+            "image_path": img_path, "label_path": label_path,
+        }
+        if load_labels:
+            h, w = load_canonical_rgb(img_path).shape[:2]
+            record["gt_boxes"] = load_yolo_boxes(label_path, w, h)
+        records.append(record)
     records.sort(key=lambda r: r["image_id"])
     return records
 
 
-def _git_info() -> dict[str, Any]:
-    try:
-        commit = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
-        ).strip()
-        dirty = bool(
-            subprocess.check_output(
-                ["git", "status", "--porcelain"], text=True, stderr=subprocess.DEVNULL
-            ).strip()
-        )
-        return {"commit": commit, "dirty": dirty}
-    except Exception:
-        return {"commit": None, "dirty": None}
+def _read_config(path: Path | None, default: Path, split: str) -> tuple[Path | None, dict[str, Any]]:
+    if path is None and (split == "test" or default.is_file()):
+        path = default
+    if path is None:
+        return None, {}
+    if not path.is_file():
+        raise ValueError(f"Missing detector config: {path}. Select settings on val before test.")
+    config = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(config, dict):
+        raise ValueError(f"Detector config must be a JSON object: {path}")
+    if split == "test" and config.get("selected_on") != "val":
+        raise ValueError(f"Test requires a detector config with selected_on='val': {path}")
+    return path, config
 
 
-def _resolve_output_dir(base_dir: Path, allow_overwrite: bool) -> Path:
-    if allow_overwrite or not base_dir.exists():
-        return base_dir
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    candidate = base_dir.parent / f"{base_dir.name}_{stamp}"
-    idx = 1
-    while candidate.exists():
-        candidate = base_dir.parent / f"{base_dir.name}_{stamp}_{idx}"
-        idx += 1
-    return candidate
-
-
-def _collect_run_manifest(
-    *,
-    split: str,
-    manifest_path: Path,
-    weights_path: Path | None,
-    conf: float,
-    detector_mode: str,
-    incomplete: bool,
-    config_path: Path | None,
-    command: list[str] | None,
-) -> dict[str, Any]:
-    versions: dict[str, str | None] = {}
-    for pkg in TRACKED_PACKAGES:
-        try:
-            versions[pkg] = metadata.version(pkg)
-        except metadata.PackageNotFoundError:
-            versions[pkg] = None
-    return {
-        "contract_version": CONTRACT_VERSION,
-        "experiment": "e1",
-        "split": split,
-        "matching_rule": MATCHING_RULE,
-        "iou_threshold": IOU_THRESHOLD,
-        "overlay_selection_rule": OVERLAY_SELECTION_RULE,
-        "detector_mode": detector_mode,
-        "yolo_conf": conf,
-        "config_path": str(config_path) if config_path else None,
-        "manifest_path": str(manifest_path),
-        "manifest_sha256": compute_sha256(manifest_path) if manifest_path.exists() else None,
-        "weights_path": str(weights_path) if weights_path else None,
-        "weights_sha256": compute_sha256(weights_path) if weights_path and weights_path.exists() else None,
-        "incomplete": incomplete,
-        "git": _git_info(),
-        "python": platform.python_version(),
-        "platform": platform.platform(),
-        "packages": versions,
-        "created_utc": datetime.now(timezone.utc).isoformat(),
-        "command": command if command is not None else sys.argv,
-    }
+def _check_config_hash(config: dict[str, Any], key: str, path: Path) -> None:
+    expected = config.get(key)
+    if expected is not None and compute_sha256(path) != expected:
+        raise ValueError(f"Validation config {key} disagrees with {path}")
 
 
 def check_labels(labels_dir: Path, photos_dir: Path | None = None, manifest_path: Path | None = None) -> int:
@@ -443,8 +394,9 @@ def run_e1(
     labels_dir: Path | None = None,
     weights_path: Path | None = None,
     config_path: Path | None = None,
+    classical_config_path: Path | None = None,
     out_dir: Path | None = None,
-    conf: float = DEFAULT_CONF,
+    conf: float | None = None,
     classical_spec: str | None = DEFAULT_CLASSICAL_SPEC,
     classical_fn: DetectorFn | None = None,
     yolo_fn: DetectorFn | None = None,
@@ -458,23 +410,61 @@ def run_e1(
     labels = labels_dir or (root / DEFAULT_LABELS_DIR)
     weights = weights_path or (root / DEFAULT_WEIGHTS)
 
-    if config_path is not None and config_path.exists():
-        cfg_data = json.loads(config_path.read_text(encoding="utf-8-sig"))
-        if "conf" in cfg_data:
-            conf = float(cfg_data["conf"])
+    if detector_mode not in ("both", "classical", "yolo"):
+        raise ValueError(f"Unknown detector mode: {detector_mode}")
+    detectors: dict[str, Callable[[Path, RGBImage], list[Region]]] = {}
+    classical_config = None
+    yolo_conf = None
+    if detector_mode in ("both", "classical"):
+        classical_config_path, classical_record = _read_config(
+            classical_config_path, root / DEFAULT_CLASSICAL_CONFIG, split
+        )
+        classical_config = classical_record.get("params", classical_record)
+        if not isinstance(classical_config, dict) or (split == "test" and "params" not in classical_record):
+            raise ValueError("Invalid classical config: expected a params object")
+        _check_config_hash(classical_record, "manifest_sha256", manifest)
+        if classical_fn is not None:
+            detectors["classical"] = lambda path, rgb: classical_fn(path)
+        elif classical_spec:
+            detect = _load_callable(classical_spec)
+            detectors["classical"] = lambda path, rgb: detect(rgb, backend="classical", config=classical_config)
 
-    records = _load_records(root, manifest, labels, split)
+    if detector_mode in ("both", "yolo"):
+        if split == "test" and conf is not None:
+            raise ValueError("--conf is for development runs. Use a val-selected config for test.")
+        config_path, yolo_record = _read_config(config_path, root / DEFAULT_YOLO_CONFIG, split)
+        yolo_conf = yolo_record.get("conf") if config_path else DEFAULT_CONF
+        if conf is not None:
+            yolo_conf = conf
+        if type(yolo_conf) not in (int, float) or not 0 <= yolo_conf <= 1:
+            raise ValueError("Expected a YOLO confidence threshold between 0 and 1")
+        _check_config_hash(yolo_record, "manifest_sha256", manifest)
+        _check_config_hash(yolo_record, "weights_sha256", weights)
+        if yolo_fn is not None:
+            detectors["yolo"] = lambda path, rgb: yolo_fn(path)
+        else:
+            if not weights.is_file():
+                raise FileNotFoundError(f"Missing YOLO weights: {weights}")
+            yolo = YoloDetector(weights, conf=yolo_conf)
+            detectors["yolo"] = lambda path, rgb: yolo.predict_regions(rgb)
+
+    if not detectors:
+        raise ValueError("No detectors selected")
+    records = _load_records(root, manifest, labels, split, load_labels=False)
     if not records:
         raise ValueError(f"No annotated photos found for split={split!r} in {manifest}")
 
-    detectors: dict[str, DetectorFn] = {}
-    if detector_mode in ("both", "classical"):
-        if classical_fn is not None:
-            detectors["classical"] = classical_fn
-        elif classical_spec:
-            detectors["classical"] = _load_callable(classical_spec)
-    if detector_mode in ("both", "yolo"):
-        detectors["yolo"] = yolo_fn if yolo_fn is not None else YoloDetector(weights, conf=conf).predict
+    predictions: dict[str, dict[Path, list[Region] | Exception]] = {name: {} for name in detectors}
+    for record in records:
+        path = record["image_path"]
+        rgb = load_canonical_rgb(path)
+        h, w = rgb.shape[:2]
+        record["gt_boxes"] = load_yolo_boxes(record["label_path"], w, h)
+        for name, detector in detectors.items():
+            try:
+                predictions[name][path] = detector(path, rgb)
+            except Exception as exc:
+                predictions[name][path] = exc.with_traceback(None)
 
     summary: dict[str, Any] = {
         "contract_version": CONTRACT_VERSION,
@@ -490,9 +480,15 @@ def run_e1(
     all_matches: list[dict[str, Any]] = []
     any_incomplete = False
 
-    for det_name, det_fn in detectors.items():
+    for det_name, results in predictions.items():
+        def get_predictions(path: Path) -> list[Region]:
+            result = results[path]
+            if isinstance(result, Exception):
+                raise result
+            return result
+
         det_summary, det_rows, det_matches = evaluate_detector(
-            records, det_fn, detector_name=det_name, iou_threshold=IOU_THRESHOLD
+            records, get_predictions, detector_name=det_name, iou_threshold=IOU_THRESHOLD
         )
         summary["detectors"][det_name] = det_summary
         per_sample_by_det[det_name] = det_rows
@@ -502,9 +498,12 @@ def run_e1(
 
     summary["incomplete"] = any_incomplete
 
-    base_out = out_dir or (root / "results" / "e1" / split)
-    final_out = _resolve_output_dir(base_out, allow_overwrite=allow_overwrite)
-    final_out.mkdir(parents=True, exist_ok=True)
+    base_out = out_dir or (root / DEFAULT_OUT)
+    if allow_overwrite:
+        final_out = out_dir or (base_out / split)
+        final_out.mkdir(parents=True, exist_ok=True)
+    else:
+        final_out = _common.unique_run_dir(base_out, split)
     summary["output_dir"] = str(final_out)
 
     with atomic_text_writer(final_out / "metrics.json") as stream:
@@ -538,21 +537,27 @@ def run_e1(
         for row in all_matches:
             writer.writerow(row)
 
-    run_manifest = _collect_run_manifest(
-        split=split,
-        manifest_path=manifest,
-        weights_path=weights if "yolo" in detectors else None,
-        conf=conf,
-        detector_mode=detector_mode,
-        incomplete=any_incomplete,
-        config_path=config_path,
-        command=command,
+    split_file = root / "manifests/split_v1.json"
+    _common.write_run_manifest(
+        final_out, experiment="e1", split=split, argv=command[4:] if command else (), seed=None,
+        inputs={
+            "manifest": manifest,
+            "split": split_file if split_file.is_file() else None,
+            "weights": weights if "yolo" in detectors and weights.is_file() else None,
+            "yolo_config": config_path if "yolo" in detectors else None,
+            "classical_config": classical_config_path if "classical" in detectors else None,
+            **{f"label/{record['image_id']}": record["label_path"] for record in records},
+        },
+        config={"detector_mode": detector_mode, "yolo_conf": yolo_conf,
+                "classical_spec": classical_spec, "classical_params": classical_config,
+                "iou_threshold": IOU_THRESHOLD, "max_overlays": max_overlays},
+        extra={"incomplete": any_incomplete, "matching_rule": MATCHING_RULE,
+               "overlay_selection_rule": OVERLAY_SELECTION_RULE,
+               "packages": _common.package_versions(["ultralytics-opencv-headless", "pillow-heif"])},
     )
-    with atomic_text_writer(final_out / "run_manifest.json") as stream:
-        json.dump(run_manifest, stream, indent=2)
-        stream.write("\n")
 
     fig_dir = final_out / "figures"
+    fig_dir.mkdir(exist_ok=True)
     _plot_comparison(summary, fig_dir / "detector_comparison.png")
 
     overlays_dir = fig_dir / "overlays"
@@ -590,10 +595,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", type=Path, default=None)
     parser.add_argument("--split", default="test", choices=("train", "val", "test", "all"))
     parser.add_argument("--config", type=Path, default=None, help="Validation-frozen JSON threshold config")
-    parser.add_argument("--out", type=Path, default=None, help="Output directory (creates unique dir if exists)")
+    parser.add_argument("--classical-config", type=Path, help="Validation-frozen classical detector config")
+    parser.add_argument("--out", type=Path, help="Base output directory for split-specific runs")
     parser.add_argument("--labels-dir", type=Path, default=None)
     parser.add_argument("--weights", type=Path, default=None)
-    parser.add_argument("--conf", type=float, default=DEFAULT_CONF)
+    parser.add_argument("--conf", type=float, help="YOLO confidence override for development runs")
     parser.add_argument("--classical", default=DEFAULT_CLASSICAL_SPEC, help="module:func for classical detector")
     parser.add_argument("--detector", default="both", choices=("both", "yolo", "classical"))
     parser.add_argument("--allow-overwrite", action="store_true")
@@ -603,7 +609,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.check_labels:
         return check_labels(
             args.labels_dir or (args.root / DEFAULT_LABELS_DIR),
-            manifest_path=args.manifest,
+            manifest_path=args.manifest or (args.root / DEFAULT_MANIFEST),
         )
 
     try:
@@ -614,6 +620,7 @@ def main(argv: list[str] | None = None) -> int:
             labels_dir=args.labels_dir,
             weights_path=args.weights,
             config_path=args.config,
+            classical_config_path=args.classical_config,
             out_dir=args.out,
             conf=args.conf,
             classical_spec=args.classical,
@@ -621,8 +628,8 @@ def main(argv: list[str] | None = None) -> int:
             allow_overwrite=args.allow_overwrite,
             command=["python", "-m", "blackglass.eval", "e1", *(argv if argv is not None else sys.argv[1:])],
         )
-    except (FileNotFoundError, ImportError, ValueError) as exc:
-        print(f"E1 error: {exc}", file=sys.stderr)
+    except (OSError, ImportError, ValueError) as exc:
+        print(f"E1 BLOCKED: {exc}", file=sys.stderr)
         return 2
 
     print(json.dumps(summary, indent=2))

@@ -13,6 +13,7 @@ from blackglass.detection.types import CLASSES, Region, canonicalize_box
 
 DEFAULT_WEIGHTS = Path("weights/yolo11n_blackglass.pt")
 DEFAULT_CONF = 0.25
+HEIF_SUFFIXES = {".heic", ".heif"}
 
 
 def compute_sha256(path: Path) -> str:
@@ -30,7 +31,7 @@ def _import_ultralytics() -> Any:
     except ImportError as exc:
         raise ImportError(
             "ultralytics is required for YOLO11n inference/training. "
-            "Install it in your environment (see configs/yolo_train.yaml)."
+            "Install ultralytics-opencv-headless from requirements.txt."
         ) from exc
     return YOLO
 
@@ -52,16 +53,12 @@ def load_canonical_rgb(image_or_path: str | Path | Image.Image | np.ndarray) -> 
         path = Path(image_or_path)
         if not path.exists():
             raise FileNotFoundError(f"Image not found: {path}")
-        with Image.open(path) as img:
-            transposed = ImageOps.exif_transpose(img)
-            if transposed.mode not in ("RGB", "L"):
-                if transposed.mode in ("RGBA", "LA", "P"):
-                    raise ValueError(
-                        f"Unsupported alpha/palette image mode {transposed.mode!r} for {path}; "
-                        "convert explicitly before calling detector."
-                    )
-            rgb = transposed.convert("RGB")
-            return np.asarray(rgb, dtype=np.uint8)
+        if path.suffix.lower() in HEIF_SUFFIXES:
+            from pillow_heif import register_heif_opener
+
+            register_heif_opener()
+        with Image.open(path) as image:
+            return load_canonical_rgb(image)
 
     if isinstance(image_or_path, Image.Image):
         transposed = ImageOps.exif_transpose(image_or_path)
