@@ -1,0 +1,48 @@
+{
+  "per_owner": {
+    "berra": {
+      "expected": 40,
+      "present": 0,
+      "missing": 40,
+      "extra": 0
+    },
+    "caglar": {
+      "expected": 36,
+      "present": 0,
+      "missing": 36,
+      "extra": 0
+    },
+    "cemre": {
+      "expected": 40,
+      "present": 0,
+      "missing": 40,
+      "extra": 0
+    },
+    "deniz": {
+      "expected": 36,
+      "present": 0,
+      "missing": 36,
+      "extra": 0
+    },
+    "oguz": {
+      "expected": 40,
+      "present": 4,
+      "missing": 36,
+      "extra": 1
+    }
+  },
+  "totals": {
+    "expected": 192,
+    "present": 4,
+    "missing": 188,
+    "extra": 1
+  },
+  "nominal": 192,
+  "error_count": 0,
+  "warning_count": 1,
+  "effective_error_count": 0,
+  "gps_quarantine": [],
+  "tool_version": "bg-photo-qa/1",
+  "assignments_sha256": "893629f856481e4dac13dfad41e7d650baa4b7499e812e8ca553a950eb215003",
+  "created_utc": "2026-12-12T14:17:18Z"
+}

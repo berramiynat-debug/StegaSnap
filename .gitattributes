@@ -1,0 +1,6 @@
+# The BG-C1 contract text is hashed byte-for-byte (SHA-256); never convert its line endings.
+docs/contracts/*.md -text
+# Frozen data files are recorded by SHA-256 in docs/decisions.md (D-G2-1); keep their bytes as written.
+manifests/*.csv -text
+manifests/*.json -text
+configs/validation-selected/* -text

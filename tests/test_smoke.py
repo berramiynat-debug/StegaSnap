@@ -1,6 +1,7 @@
 """Phase 0 smoke tests: package imports and the eval dispatcher behaves."""
 
 import blackglass
+from blackglass.eval import __main__ as dispatcher
 from blackglass.eval.__main__ import main as eval_main
 
 
@@ -19,7 +20,7 @@ def test_dispatcher_help_and_unknown(capsys):
     assert eval_main(["e9"]) == 2
 
 
-def test_dispatcher_missing_experiment_is_reported(capsys):
-    # e1-e3 are owned by other members and do not exist yet.
-    assert eval_main(["e1"]) == 2
-    assert "Cemre" in capsys.readouterr().err
+def test_dispatcher_missing_experiment_is_reported(capsys, monkeypatch):
+    monkeypatch.setitem(dispatcher.EXPERIMENTS, "missing_experiment_for_test", "Example owner")
+    assert eval_main(["missing_experiment_for_test"]) == 2
+    assert "Example owner" in capsys.readouterr().err

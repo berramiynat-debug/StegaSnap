@@ -1,0 +1,537 @@
+{
+  "manifest_sha256": "284e7cdaaf0de6bbb8f1074d41d8a679030a8871b534cc21fb5d0fe141c3f8d2",
+  "split_version": "v1",
+  "split_file_sha256": "d9879d248cc5d40c7f362b0343735088224bc1bc93f83ea42c4700d1811af0f6",
+  "created_utc": "2026-12-15T22:41:05.920545+00:00",
+  "n_images": 196,
+  "n_groups": 43,
+  "images_by_split": {
+    "test": 27,
+    "train": 142,
+    "val": 27
+  },
+  "image_ratio_by_split": {
+    "test": 0.1377551020408163,
+    "train": 0.7244897959183674,
+    "val": 0.1377551020408163
+  },
+  "groups_by_split": {
+    "test": 6,
+    "train": 31,
+    "val": 6
+  },
+  "by_split_kind_class": [
+    {
+      "split": "test",
+      "kind": "photo",
+      "class": "paper_document",
+      "count": 12
+    },
+    {
+      "split": "test",
+      "kind": "photo",
+      "class": "screen",
+      "count": 12
+    },
+    {
+      "split": "test",
+      "kind": "screenshot",
+      "class": "screen",
+      "count": 3
+    },
+    {
+      "split": "train",
+      "kind": "photo",
+      "class": "paper_document",
+      "count": 52
+    },
+    {
+      "split": "train",
+      "kind": "photo",
+      "class": "screen",
+      "count": 72
+    },
+    {
+      "split": "train",
+      "kind": "screenshot",
+      "class": "screen",
+      "count": 18
+    },
+    {
+      "split": "val",
+      "kind": "photo",
+      "class": "paper_document",
+      "count": 12
+    },
+    {
+      "split": "val",
+      "kind": "photo",
+      "class": "screen",
+      "count": 12
+    },
+    {
+      "split": "val",
+      "kind": "screenshot",
+      "class": "screen",
+      "count": 3
+    }
+  ],
+  "by_split_kind_template_type": [
+    {
+      "split": "test",
+      "kind": "photo",
+      "template_type": "email_view",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "kind": "photo",
+      "template_type": "employee_badge",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "kind": "photo",
+      "template_type": "hr_table",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "kind": "photo",
+      "template_type": "invoice",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "kind": "photo",
+      "template_type": "profile_settings",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "kind": "photo",
+      "template_type": "student_form",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "kind": "screenshot",
+      "template_type": "email_view",
+      "count": 1
+    },
+    {
+      "split": "test",
+      "kind": "screenshot",
+      "template_type": "hr_table",
+      "count": 1
+    },
+    {
+      "split": "test",
+      "kind": "screenshot",
+      "template_type": "profile_settings",
+      "count": 1
+    },
+    {
+      "split": "train",
+      "kind": "photo",
+      "template_type": "email_view",
+      "count": 24
+    },
+    {
+      "split": "train",
+      "kind": "photo",
+      "template_type": "employee_badge",
+      "count": 16
+    },
+    {
+      "split": "train",
+      "kind": "photo",
+      "template_type": "hr_table",
+      "count": 24
+    },
+    {
+      "split": "train",
+      "kind": "photo",
+      "template_type": "invoice",
+      "count": 20
+    },
+    {
+      "split": "train",
+      "kind": "photo",
+      "template_type": "profile_settings",
+      "count": 24
+    },
+    {
+      "split": "train",
+      "kind": "photo",
+      "template_type": "student_form",
+      "count": 16
+    },
+    {
+      "split": "train",
+      "kind": "screenshot",
+      "template_type": "email_view",
+      "count": 6
+    },
+    {
+      "split": "train",
+      "kind": "screenshot",
+      "template_type": "hr_table",
+      "count": 6
+    },
+    {
+      "split": "train",
+      "kind": "screenshot",
+      "template_type": "profile_settings",
+      "count": 6
+    },
+    {
+      "split": "val",
+      "kind": "photo",
+      "template_type": "email_view",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "kind": "photo",
+      "template_type": "employee_badge",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "kind": "photo",
+      "template_type": "hr_table",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "kind": "photo",
+      "template_type": "invoice",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "kind": "photo",
+      "template_type": "profile_settings",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "kind": "photo",
+      "template_type": "student_form",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "kind": "screenshot",
+      "template_type": "email_view",
+      "count": 1
+    },
+    {
+      "split": "val",
+      "kind": "screenshot",
+      "template_type": "hr_table",
+      "count": 1
+    },
+    {
+      "split": "val",
+      "kind": "screenshot",
+      "template_type": "profile_settings",
+      "count": 1
+    }
+  ],
+  "by_split_owner": [
+    {
+      "split": "test",
+      "owner": "berra",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "owner": "caglar",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "owner": "cemre",
+      "count": 8
+    },
+    {
+      "split": "test",
+      "owner": "generator",
+      "count": 3
+    },
+    {
+      "split": "test",
+      "owner": "oguz",
+      "count": 8
+    },
+    {
+      "split": "train",
+      "owner": "berra",
+      "count": 16
+    },
+    {
+      "split": "train",
+      "owner": "caglar",
+      "count": 28
+    },
+    {
+      "split": "train",
+      "owner": "cemre",
+      "count": 28
+    },
+    {
+      "split": "train",
+      "owner": "deniz",
+      "count": 36
+    },
+    {
+      "split": "train",
+      "owner": "generator",
+      "count": 18
+    },
+    {
+      "split": "train",
+      "owner": "oguz",
+      "count": 16
+    },
+    {
+      "split": "val",
+      "owner": "caglar",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "owner": "cemre",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "owner": "generator",
+      "count": 3
+    },
+    {
+      "split": "val",
+      "owner": "oguz",
+      "count": 16
+    }
+  ],
+  "by_split_capture_group": [
+    {
+      "split": "test",
+      "capture_group": "email_view_002",
+      "count": 5
+    },
+    {
+      "split": "test",
+      "capture_group": "employee_badge_008",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "capture_group": "hr_table_001",
+      "count": 5
+    },
+    {
+      "split": "test",
+      "capture_group": "invoice_006",
+      "count": 4
+    },
+    {
+      "split": "test",
+      "capture_group": "profile_settings_005",
+      "count": 5
+    },
+    {
+      "split": "test",
+      "capture_group": "student_form_002",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "email_view_003",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "email_view_004",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "email_view_005",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "email_view_006",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "email_view_007",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "email_view_008",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "employee_badge_003",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "employee_badge_004",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "employee_badge_005",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "employee_badge_006",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "hr_table_002",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "hr_table_003",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "hr_table_004",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "hr_table_005",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "hr_table_006",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "hr_table_007",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "invoice_001",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "invoice_003",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "invoice_004",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "invoice_007",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "invoice_008",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "profile_settings_001",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "profile_settings_002",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "profile_settings_003",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "profile_settings_004",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "profile_settings_006",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "profile_settings_008",
+      "count": 5
+    },
+    {
+      "split": "train",
+      "capture_group": "student_form_001",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "student_form_004",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "student_form_005",
+      "count": 4
+    },
+    {
+      "split": "train",
+      "capture_group": "student_form_006",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "capture_group": "email_view_001",
+      "count": 5
+    },
+    {
+      "split": "val",
+      "capture_group": "employee_badge_001",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "capture_group": "hr_table_008",
+      "count": 5
+    },
+    {
+      "split": "val",
+      "capture_group": "invoice_002",
+      "count": 4
+    },
+    {
+      "split": "val",
+      "capture_group": "profile_settings_007",
+      "count": 5
+    },
+    {
+      "split": "val",
+      "capture_group": "student_form_007",
+      "count": 4
+    }
+  ]
+}

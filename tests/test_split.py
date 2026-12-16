@@ -135,3 +135,28 @@ def test_apply_assign_new_keeps_frozen_groups(root: Path, capsys: pytest.Capture
     assert main(args) == 0
     assert split.read_bytes() == updated_split
     assert manifest.read_bytes() == updated_manifest
+
+
+def test_summary_and_transcription_assignments(root: Path) -> None:
+    from blackglass.data.split import detection_class
+
+    assert main(["export-assignments", "--root", str(root)]) == 1  # no split yet
+    assert _freeze(root) == 0
+    summary = json.loads((root / "manifests/split_summary.json").read_text(encoding="utf-8"))
+    assert summary["n_images"] == 12 and summary["n_groups"] == 11
+    assert sum(summary["images_by_split"].values()) == 12
+    assert summary["split_file_sha256"] == hashlib.sha256(
+        (root / "manifests/split_v1.json").read_bytes()
+    ).hexdigest()
+    assert summary["manifest_sha256"] == hashlib.sha256((root / MANIFEST_PATH).read_bytes()).hexdigest()
+    owners = {(r["split"], r["owner"]) for r in summary["by_split_owner"]}
+    assert any(owner == "cemre" for _, owner in owners)
+
+    assert main(["export-assignments", "--root", str(root), "--splits", "val,test"]) == 0
+    exported = read_csv(root / "manifests/transcription_assignments.csv", ("image_id", "split", "owner"))
+    rows = read_csv(root / MANIFEST_PATH, COLUMNS)
+    assert {r["image_id"] for r in exported} == {r["image_id"] for r in rows if r["split"] in ("val", "test")}
+    assert main(["export-assignments", "--root", str(root), "--splits", "bogus"]) == 1
+    assert detection_class("invoice") == "paper_document"
+    assert detection_class("hr_table") == "screen"
+    assert detection_class("supplementary") == "unknown"

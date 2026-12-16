@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from blackglass.data.manifest import COLUMNS, build_manifest, main, parse_photo_name
+from blackglass.data.manifest import COLUMNS, MANIFEST_COLUMNS, build_manifest, main, parse_photo_name
 
 
 @pytest.fixture
@@ -87,7 +87,7 @@ def test_manifest_csv_with_exif_and_supplementary(root: Path) -> None:
     assert main(["build", "--root", str(root), "--strict", "--out", "custom.csv"]) == 0
     with (root / "custom.csv").open(encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
-        assert reader.fieldnames == list(COLUMNS)
+        assert reader.fieldnames == list(MANIFEST_COLUMNS)
         team, supplementary, screenshot = list(reader)
 
     digest = hashlib.sha256(photo.read_bytes()).hexdigest()
@@ -106,7 +106,15 @@ def test_manifest_csv_with_exif_and_supplementary(root: Path) -> None:
         "sha256": digest,
         "gt_path": "data/templates/ground_truth/email_view_001.json",
         "split": "",
+        # BG-C1 schema 2 fields and aliases
+        "schema_version": "bg-c1-manifest/2",
+        "relative_path": "data/raw/photos/email_view_001__berra__01.JPEG",
+        "owner": "berra",
+        "format": "JPEG",
+        "exif_orientation": "6",
+        "orientation_policy": "exif_transpose_once",
     }
+    assert screenshot["format"] == "PNG" and screenshot["exif_orientation"] == ""
     assert supplementary["path"] == "data/raw/photos/open image.png"
     assert supplementary["kind"] == "photo"
     assert supplementary["template_id"] == supplementary["gt_path"] == ""

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Frozen E4 threshold (configs/validation-selected/e4_threshold.json), written by Caglar's validation selection",
+  "type": "object",
+  "required": [
+    "threshold",
+    "selected_on",
+    "decision_rule",
+    "criterion",
+    "scorer"
+  ],
+  "properties": {
+    "threshold": {
+      "type": "number"
+    },
+    "selected_on": {
+      "const": "val"
+    },
+    "decision_rule": {
+      "const": "score <= threshold"
+    },
+    "criterion": {
+      "const": "balanced_accuracy"
+    },
+    "tie_rule": {
+      "type": "string"
+    },
+    "scorer": {
+      "type": "string"
+    },
+    "scorer_version": {
+      "type": "string"
+    },
+    "validation_fixture_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "validation_counts": {
+      "type": "object"
+    },
+    "validation_balanced_accuracy": {
+      "type": "number"
+    },
+    "code_revision": {
+      "type": "string"
+    },
+    "created_utc": {
+      "type": "string"
+    }
+  }
+}

@@ -1,3 +1,5 @@
+> **Superseded (12 Dec 2026).** The current handoff is [docs/handoffs/oguz.md](../handoffs/oguz.md) and the shared decisions are in [docs/decisions.md](../decisions.md). In particular the E4 scorer interface in section 2 below (`score_png(path) -> float | None`, `score < threshold`, `configs/e4_threshold.json`) is replaced by BG-C1 `score_png(raw_bytes, *, threshold) -> ScoreResult`, `score <= threshold` and `configs/validation-selected/e4_threshold.json`. Decisions D1-D13 below remain as history.
+
 # HANDOFF – Oğuz ↔ team
 
 Notes, interface contracts and open decisions from Oğuz's work package (data, fixtures, E4, README,

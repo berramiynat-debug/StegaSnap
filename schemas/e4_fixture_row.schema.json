@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BG-C1 E4 fixture manifest row (manifests/e4_fixtures.csv); CSV strings",
+  "type": "object",
+  "required": [
+    "fixture_id",
+    "cover_id",
+    "image_id",
+    "cover_sha256",
+    "capture_group",
+    "split",
+    "condition",
+    "expected_rate",
+    "seed",
+    "selected_fraction",
+    "changed_fraction",
+    "verified",
+    "sha256",
+    "path",
+    "recipe_sha256"
+  ],
+  "properties": {
+    "condition": {
+      "enum": [
+        "clean",
+        "lsb010",
+        "lsb050"
+      ]
+    },
+    "split": {
+      "enum": [
+        "val",
+        "test"
+      ]
+    },
+    "expected_rate": {
+      "enum": [
+        "0.0",
+        "0.1",
+        "0.5"
+      ]
+    },
+    "verified": {
+      "enum": [
+        "True",
+        "False"
+      ]
+    },
+    "sha256": {
+      "type": "string"
+    },
+    "cover_sha256": {
+      "type": "string"
+    }
+  }
+}

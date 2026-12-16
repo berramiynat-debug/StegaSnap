@@ -1,0 +1,17 @@
+{
+  "fixture_id": "photo_0123456789ab__lsb010",
+  "cover_id": "photo_0123456789ab",
+  "image_id": "photo_0123456789ab",
+  "cover_sha256": "0123456789ab0000000000000000000000000000000000000000000000000000",
+  "capture_group": "invoice_003",
+  "split": "test",
+  "condition": "lsb010",
+  "expected_rate": "0.1",
+  "seed": "1234567890123456789",
+  "selected_fraction": "0.09999999",
+  "changed_fraction": "0.0500123",
+  "verified": "True",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "path": "data/fixtures/e4/test/photo_0123456789ab__lsb010.png",
+  "recipe_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+}

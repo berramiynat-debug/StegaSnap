@@ -1,0 +1,6 @@
+file,owner,template_id,sequence,format_magic,extension_ok,decodable,width,height,exif_orientation,gps_present,sha256,duplicate_of,near_duplicates,manual_confirmation_required,severity,reasons
+email_view_001__oguz__01.JPG,oguz,email_view_001,01,JPEG,True,True,3024,4032,6,False,fb62e68277d4a22f29cdb4517363ff3f2e5f406684898d74e8c5d24627283ec1,,,False,ok,
+email_view_001__oguz__02.JPG,oguz,email_view_001,02,JPEG,True,True,3024,4032,6,False,4135635c34d99e5ef7eed42a2d288074df008d712076fe55e5029dae1683b297,,,False,ok,
+email_view_001__oguz__03.JPG,oguz,email_view_001,03,JPEG,True,True,3024,4032,6,False,52175aa6c6333c970b1ce2fdcf793f39701463f9a62fceb50a5ba134852e77be,,,False,ok,
+email_view_001__oguz__04.JPG,oguz,email_view_001,04,JPEG,True,True,3024,4032,6,False,21d173915736890752d6668323bf7bf760178aeeb3523455310e93990c30c5a1,,,False,ok,
+email_view_001__oguz__05.JPG,oguz,email_view_001,05,JPEG,True,True,3024,4032,6,False,8f737c114afd22d5cab3624e7f89a0d933fb9bbba9680804de5b0c4ed5719270,,,False,warning,extra_sequence

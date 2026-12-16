@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BG-C1 per-run provenance (run_manifest.json) written by every python -m blackglass.eval eN",
+  "type": "object",
+  "required": [
+    "experiment",
+    "split",
+    "contract_version",
+    "command",
+    "created_utc",
+    "git",
+    "python",
+    "packages",
+    "hardware",
+    "inputs"
+  ],
+  "properties": {
+    "experiment": {
+      "enum": [
+        "e1",
+        "e2",
+        "e3",
+        "e4"
+      ]
+    },
+    "split": {
+      "enum": [
+        "val",
+        "test"
+      ]
+    },
+    "contract_version": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "git": {
+      "type": "object",
+      "required": [
+        "commit",
+        "dirty"
+      ]
+    },
+    "python": {
+      "type": "string"
+    },
+    "packages": {
+      "type": "object"
+    },
+    "tesseract": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "hardware": {
+      "type": "object"
+    },
+    "inputs": {
+      "type": "object",
+      "description": "name -> {path, sha256}"
+    },
+    "config": {
+      "type": "object"
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BG-C1 val/test target-line ground truth (one JSON object per line, JSONL)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "image_id",
+    "target_id",
+    "box_xyxy",
+    "reference_text",
+    "region_id",
+    "status"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "bg-c1-target-line/1"
+    },
+    "image_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "box_xyxy": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Canonical half-open xyxy in EXIF-oriented original pixels; x1<x2, y1<y2"
+    },
+    "reference_text": {
+      "type": "string"
+    },
+    "region_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "verified",
+        "illegible"
+      ],
+      "description": "illegible: documented, reference_text must be empty, excluded from CER"
+    },
+    "annotator": {
+      "type": "string"
+    },
+    "verified_by": {
+      "type": "string"
+    }
+  }
+}
