@@ -7,7 +7,7 @@
 | Branch | `feature/caglar-ocr-score` (package name). Pushed. Includes `feature/oguz-data-e4` up to `59947b9`. |
 | Instructor approval | Oğuz reported it on 2026-12-12 (D-G0-1). The written evidence is not in the repo yet, so it is still MANUAL_ACTION_REQUIRED for Oğuz. |
 | G0 sign-off | **Confirmed by Çağlar on 2026-12-13** in `docs/decisions.md` (BG-C1/1 + D-G0-1…13). Çağlar's OCR/CER/E2 policy is recorded as D-G0-14, confirmed by Berra on 2026-12-15 (on Berra's branch); Oğuz, Cemre and Deniz pending. |
-| Last audit | 2026-12-15 (tests, Berra cross-review, labels); full audit 2026-12-13 on Windows 11, Python 3.13.14 venv, Tesseract 5.4.0.20240606 (UB-Mannheim), CPU only |
+\g<1>2026-12-18 (Cemre's 17 Dec review fixed, 200 tests; merged Oğuz's split v1); 2026-12-15 (Berra cross-review, labels); full audit 2026-12-13 on Windows 11, Python 3.13.14 venv, Tesseract 5.4.0.20240606 (UB-Mannheim), CPU only |
 
 ## Gate readiness (each gate reported separately)
 
@@ -184,8 +184,14 @@ This justifies `lang=tur+eng`: without `tur`, every Turkish character is lost.
 3. **Python version: checked.**
    - `python -m pytest -q` gives 150 passed on **Python 3.11.14** (fresh venv from `miniconda3/envs/py311`, `pip install -r requirements.txt`, real Tesseract with `TESSDATA_PREFIX` set).
    - Same result on Python 3.13.14.
-4. **OpenCV variant:** the pin is `opencv-python-headless`. Agree with Deniz on one OpenCV package; the two variants cannot coexist.
-5. **`_common.tesseract_version()`: resolved** by Oğuz in `59947b9`, merged here. It now reuses `blackglass.ocr.tesseract_cmd()`.
+4. **OpenCV variant:** the pin is `opencv-python-headless`. Agree with Deniz on one OpenCV package; the two variants cannot coexist.\g<1>
+6. **Cemre's review of 17 Dec 2026: resolved** in this branch. E2 checks the whole split cohort
+   (every val/test photo and designated screenshot needs target records; missing images are listed in
+   `metrics.json`, never `complete`, and `--tune`/`--split test` refuse them) with one target rule set
+   (`read_targets` + `check_cohort`, shared with E3). The frozen `crop_pad_px` is reused on every later
+   run and a different `--pad` is refused. E4 `select` requires one clean/lsb010/lsb050 fixture per val
+   cover and Oğuz's fixture checks; `load_threshold` uses E4's `ThresholdConfig.read`. Merged with all
+   branches: 281 tests, 280 passed (the remaining UI test needs `gradio`, not installed here).
 6. **Branch renamed** from `feature/caglar-ocr-e2-score` to `feature/caglar-ocr-score` to match the package. Nothing had been pushed under the old name.
 
 ## Dependencies: who must deliver what, and how to resume
