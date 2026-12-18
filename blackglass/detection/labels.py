@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import math
-import sys
 from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
@@ -13,7 +13,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw
 
-from blackglass.data.manifest import COLUMNS, read_csv
+from blackglass.data.manifest import read_manifest
 from blackglass.detection.types import CLASSES, Box, Region, canonicalize_box, validate_canonical_box
 from blackglass.detection.yolo import HEIF_SUFFIXES, load_canonical_rgb
 
@@ -129,32 +129,88 @@ def qa_annotations(
     *,
     photos_dir: Path | None = None,
     manifest_path: Path | None = None,
+    member: str | None = None,
 ) -> dict[str, Any]:
-    """Run full C1 QA checks across YOLO label files, optional photos dir, and manifest."""
+    """Check photo coverage by stem. Manifest integrity is always checked globally."""
     errors: list[str] = []
     warnings: list[str] = []
-    n_files = 0
     n_empty = 0
     class_counts: dict[str, int] = {cls: 0 for cls in CLASSES}
 
-    if not labels_dir.exists():
-        return {
-            "status": "error",
-            "n_label_files": 0,
-            "n_empty": 0,
-            "class_counts": class_counts,
-            "errors": [f"labels directory not found: {labels_dir}"],
-            "warnings": warnings,
-        }
+    expected: set[str] = set()
+    excluded: set[str] = set()
+    if manifest_path is not None:
+        try:
+            rows = read_manifest(manifest_path)
+        except (OSError, ValueError, csv.Error) as exc:
+            rows = []
+            errors.append(f"Cannot read manifest {manifest_path}: {exc}")
+        group_splits: dict[str, set[str]] = defaultdict(set)
+        seen_hashes: dict[str, str] = {}
+        seen_stems: set[str] = set()
+        for row in rows:
+            stem = Path(row["path"]).stem
+            if row["kind"] == "photo":
+                if not stem or stem in seen_stems:
+                    errors.append(f"empty or duplicate photo stem in manifest: {row['path']}")
+                seen_stems.add(stem)
+                if member is None or row["member"] == member:
+                    expected.add(stem)
+            else:
+                excluded.add(stem)
+            sha = row["sha256"]
+            if sha:
+                if sha in seen_hashes:
+                    errors.append(
+                        f"duplicate sha256 in manifest: {row['path']} matches {seen_hashes[sha]}"
+                    )
+                seen_hashes[sha] = row["path"]
+            split, group = row["split"], row["capture_group"]
+            if split and group:
+                group_splits[group].add(split)
+        for group, splits in sorted(group_splits.items()):
+            if len(splits) > 1:
+                errors.append(f"capture_group leakage: {group!r} appears in splits {sorted(splits)}")
+        if member is not None and not expected:
+            errors.append(f"No manifest photos for member {member!r}")
+    elif member is not None:
+        errors.append("Member QA requires a manifest")
 
-    txt_files = sorted(labels_dir.glob("*.txt"))
-    n_files = len(txt_files)
+    if not labels_dir.is_dir():
+        errors.append(f"labels directory not found: {labels_dir}")
+    txt_files = sorted(p for p in labels_dir.glob("*.txt") if p.is_file())
+    if member is not None:
+        txt_files = [p for p in txt_files if p.stem in expected]
     label_stems = {p.stem for p in txt_files}
+    if photos_dir is not None:
+        if not photos_dir.is_dir():
+            errors.append(f"photos directory not found: {photos_dir}")
+        else:
+            photo_exts = {".jpg", ".jpeg", ".png"} | HEIF_SUFFIXES
+            on_disk = {
+                p.stem for p in photos_dir.iterdir() if p.is_file() and p.suffix.lower() in photo_exts
+            } - (excluded - expected)
+            if manifest_path is None:
+                expected = on_disk
+            else:
+                for stem in sorted(expected - on_disk):
+                    errors.append(f"manifest photo missing on disk: {stem}")
+                if member is None:
+                    for stem in sorted(on_disk - expected - label_stems):
+                        errors.append(f"missing label for photo stem: {stem} (outside manifest)")
+
+    missing = sorted(expected - label_stems)
+    orphans = sorted(label_stems - expected) if manifest_path or photos_dir else []
+    errors.extend(f"missing label for photo stem: {stem}" for stem in missing)
+    errors.extend(f"orphan label without matching photo: {stem}.txt" for stem in orphans)
 
     for path in txt_files:
-        file_errs = validate_yolo_label_file(path)
-        errors.extend(file_errs)
-        lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        try:
+            errors.extend(validate_yolo_label_file(path))
+            lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"Cannot read label {path}: {exc}")
+            continue
         if not lines:
             n_empty += 1
             warnings.append(f"{path}: empty annotation file (verify intentional)")
@@ -169,41 +225,18 @@ def qa_annotations(
                 if cid in range(len(CLASSES)):
                     class_counts[CLASSES[cid]] += 1
 
-    if photos_dir is not None and photos_dir.exists():
-        photo_exts = {".jpg", ".jpeg", ".png"} | HEIF_SUFFIXES
-        photo_stems = {
-            p.stem for p in photos_dir.iterdir() if p.is_file() and p.suffix.lower() in photo_exts
-        }
-        missing_labels = sorted(photo_stems - label_stems)
-        orphan_labels = sorted(label_stems - photo_stems)
-        for stem in missing_labels:
-            errors.append(f"missing label for photo stem: {stem}")
-        for stem in orphan_labels:
-            warnings.append(f"orphan label without matching photo: {stem}.txt")
-
-    if manifest_path is not None and manifest_path.exists():
-        rows = read_csv(manifest_path, COLUMNS)
-        group_splits: dict[str, set[str]] = defaultdict(set)
-        seen_hashes: dict[str, str] = {}
-        for row in rows:
-            sha = row.get("sha256", "")
-            if sha:
-                if sha in seen_hashes:
-                    errors.append(
-                        f"duplicate sha256 in manifest: {row['path']} matches {seen_hashes[sha]}"
-                    )
-                seen_hashes[sha] = row["path"]
-            split = row.get("split", "")
-            group = row.get("capture_group", "")
-            if split and group:
-                group_splits[group].add(split)
-        for group, splits in sorted(group_splits.items()):
-            if len(splits) > 1:
-                errors.append(f"capture_group leakage: {group!r} appears in splits {sorted(splits)}")
-
     return {
         "status": "passed" if not errors else "failed",
-        "n_label_files": n_files,
+        "scope": "member" if member is not None else (
+            "manifest" if manifest_path else "photos" if photos_dir else "syntax"
+        ),
+        "member": member,
+        "n_expected": len(expected),
+        "n_label_files": len(txt_files),
+        "n_missing": len(missing),
+        "missing_stems": missing,
+        "n_orphan": len(orphans),
+        "orphan_stems": orphans,
         "n_empty": n_empty,
         "class_counts": class_counts,
         "errors": errors,
@@ -228,13 +261,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m blackglass.detection.labels")
     parser.add_argument("--labels-dir", type=Path, default=Path("data/labels"))
     parser.add_argument("--photos-dir", type=Path, default=None)
-    parser.add_argument("--manifest", type=Path, default=None)
+    parser.add_argument("--manifest", type=Path, default=Path("manifests/dataset_manifest.csv"))
+    parser.add_argument("--member", help="Restrict label coverage to this manifest member")
     args = parser.parse_args(argv)
 
     report = qa_annotations(
         args.labels_dir,
         photos_dir=args.photos_dir,
         manifest_path=args.manifest,
+        member=args.member,
     )
     print(json.dumps(report, indent=2))
     return 0 if report["status"] == "passed" else 1

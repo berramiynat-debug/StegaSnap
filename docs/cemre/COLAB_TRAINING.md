@@ -52,8 +52,11 @@ The requirements pin the official `ultralytics-opencv-headless` distribution. It
 ```powershell
 python -m blackglass.detection.train_yolo select-threshold --weights weights/yolo11n_blackglass.pt
 ```
-This sweeps confidence thresholds on `val` photos and writes
-`configs/validation-selected/yolo_threshold.json`.
+This sweeps confidence thresholds on `val` photos and writes the shared E1, UI and E3
+file `configs/validation-selected/yolo_threshold.json`. Each class contributes
+`2*TP / (2*TP + FP + FN)` to macro F1 unless the denominator is zero. Selection ranks
+unrounded macro F1, overall precision and confidence in descending order. Only the
+reported metrics are rounded.
 
 ---
 
@@ -67,8 +70,14 @@ python -m blackglass.eval e1 --split val --conf <VAL_CONF>
 python -m blackglass.eval e1 --split test --config configs/validation-selected/yolo_threshold.json --classical-config configs/validation-selected/classical_detection.json
 ```
 
-Each test backend needs its own config with `selected_on` set to `val`. `--conf` is available
-for development runs. `--out` sets the base directory for the split and run subdirectories.
+For test, each enabled detector needs `selected_on=val` and the current `manifest_sha256`.
+YOLO requires numeric `conf` in [0, 1] and a matching `weights_sha256`. Classical detection
+requires the resolved `params` and their canonical `config_sha256`. E1 also verifies the
+split and validation label hashes when supplied by Deniz's tuner. A failed check prints
+`E1 BLOCKED` and exits with code 2 before scoring.
+
+Run test separately. E1 rejects `--split all` when the manifest includes test photos and
+rejects manual `--conf` on test. `--out` sets the base directory for split and run subdirectories.
 
 Outputs under `outputs/e1/<split>/<UTC>_<git SHA>/`:
 - `metrics.json` (overall & per-class Precision, Recall, mean IoU at `IoU >= 0.5`)

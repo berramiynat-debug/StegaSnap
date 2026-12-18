@@ -38,8 +38,20 @@ Screenshots (`kind=screenshot`) are treated as a single full-image `screen` regi
 python -m blackglass.detection.labels --labels-dir data/labels --photos-dir data/raw/photos --manifest manifests/dataset_manifest.csv
 # or via E1 CLI:
 python -m blackglass.eval e1 --check-labels --labels-dir data/labels --manifest manifests/dataset_manifest.csv
+# Optional review of one member's labels
+python -m blackglass.eval e1 --check-labels --member cemre
 ```
-Checks: missing labels, invalid class IDs, malformed/non-finite coordinates, out-of-range or degenerate boxes, duplicate boxes, image↔label mismatch, manifest duplicate `sha256`, and capture-group leakage across splits.
+Full QA compares all `kind=photo` stems in the manifest with the label files across every
+split. It works without the raw photos. Missing and orphan labels fail the check.
+The JSON report includes `scope`, `member`, `n_expected`, `n_label_files`, `n_missing`,
+`missing_stems`, `n_orphan` and `orphan_stems`. With 172 photos and only 36 matching labels,
+the command reports 136 missing labels and exits with code 1.
+
+`--member` limits label checks to the selected member's manifest stems and reports
+`scope=member`. Files outside that scope are ignored. Use full QA before training to catch
+all missing and orphan labels. Both modes validate class IDs, finite coordinates, bounds,
+box sizes and duplicate boxes. Duplicate SHA-256 and capture-group leakage checks always
+cover the full manifest.
 
 ---
 

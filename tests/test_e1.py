@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,7 +13,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from blackglass.data.manifest import COLUMNS
+from blackglass.data.manifest import COLUMNS, write_manifest
+from blackglass.detection import train_yolo
 from blackglass.detection.dataset import prepare_yolo_dataset
 from blackglass.detection.labels import (
     canonical_box_to_yolo,
@@ -148,9 +151,129 @@ def test_label_qa_checks_all_c1_rules(tmp_path: Path) -> None:
     assert report["status"] == "failed"
     joined = "\n".join(report["errors"])
     assert "duplicate annotation box" in joined
+    assert "class_id 9 out of range" in joined
+    assert "outside [0, 1]" in joined
     assert "missing label for photo stem: missing_lbl" in joined
     assert "capture_group leakage" in joined
     assert "duplicate sha256" in joined
+
+
+def test_manifest_qa_counts_photos_without_raw_files_and_scopes_member(tmp_path, capsys):
+    labels = tmp_path / e1.DEFAULT_LABELS_DIR
+    labels.mkdir(parents=True)
+    rows = [
+        {"path": f"photos/p{i}.HEIC", "kind": "photo", "member": "caglar" if i < 36 else "cemre"}
+        for i in range(172)
+    ]
+    rows.append({"path": "screens/template.png", "kind": "screenshot", "member": "cemre"})
+    write_manifest(tmp_path / e1.DEFAULT_MANIFEST, rows)
+    for i in range(36):
+        (labels / f"p{i}.txt").write_text("0 0.5 0.5 0.4 0.4\n")
+    args = ["--root", str(tmp_path), "--check-labels"]
+    assert e1.main(args) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["status"] == "failed" and report["scope"] == "manifest"
+    assert (report["n_expected"], report["n_label_files"], report["n_missing"]) == (172, 36, 136)
+    assert set(report["missing_stems"]) == {f"p{i}" for i in range(36, 172)}
+    assert len(report["errors"]) == 136
+
+    (labels / "p36.txt").write_text("0 nan 0.5 0.1 0.1\n")
+    (labels / "orphan.txt").write_text("1 0.5 0.5 0.1 0.1\n")
+    assert e1.main(args + ["--member", "caglar"]) == 0
+    partial = json.loads(capsys.readouterr().out)
+    assert (partial["scope"], partial["member"], partial["n_expected"]) == ("member", "caglar", 36)
+    assert partial["n_missing"] == 0 and partial["n_label_files"] == 36
+    assert e1.main(args + ["--member", "unknown"]) == 1
+    capsys.readouterr()
+    assert e1.main(args) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["orphan_stems"] == ["orphan"]
+    assert "non-finite coordinates" in str(report["errors"])
+
+
+def test_manifest_qa_rejects_missing_manifest_and_ambiguous_stems(tmp_path):
+    manifest = tmp_path / "missing.csv"
+    assert qa_annotations(tmp_path, manifest_path=manifest)["status"] == "failed"
+    write_manifest(manifest, [{"path": name, "kind": "photo"} for name in ("x.jpg", "x.HEIC")])
+    (tmp_path / "x.txt").write_text("0 0.5 0.5 0.4 0.4\n")
+    report = qa_annotations(tmp_path, manifest_path=manifest)
+    assert report["status"] == "failed" and "duplicate photo stem" in str(report["errors"])
+
+
+def _frozen_configs(root: Path) -> None:
+    common = {"selected_on": "val", "manifest_sha256": compute_sha256(root / e1.DEFAULT_MANIFEST)}
+    weights = root / e1.DEFAULT_WEIGHTS
+    weights.parent.mkdir(parents=True)
+    weights.write_bytes(b"mocked predictor")
+    yolo_path = root / e1.DEFAULT_YOLO_CONFIG
+    yolo_path.parent.mkdir(parents=True)
+    yolo_path.write_text(json.dumps({**common, "conf": 0.3, "weights_sha256": compute_sha256(weights)}))
+    (root / e1.DEFAULT_CLASSICAL_CONFIG).write_text(json.dumps({
+        **common, "params": {"marker": "frozen"},
+        "config_sha256": hashlib.sha256(b'{"marker":"frozen"}').hexdigest(),
+    }))
+
+
+@pytest.fixture
+def frozen_root(tmp_path):
+    labels = tmp_path / e1.DEFAULT_LABELS_DIR
+    labels.mkdir(parents=True)
+    for split in ("train", "val", "test"):
+        Image.new("RGB", (16, 16)).save(tmp_path / f"{split}.png")
+        (labels / f"{split}.txt").write_text("0 0.5 0.5 0.4 0.4\n")
+    write_manifest(tmp_path / e1.DEFAULT_MANIFEST, [
+        {"image_id": split, "path": f"{split}.png", "kind": "photo", "split": split}
+        for split in ("train", "val", "test")
+    ])
+    _frozen_configs(tmp_path)
+    return tmp_path
+
+
+@pytest.mark.parametrize(("detector", "field", "value"), [
+    ("classical", "selected_on", "test"),
+    ("classical", "manifest_sha256", None),
+    ("classical", "manifest_sha256", "a" * 64),
+    ("classical", "params", {}),
+    ("classical", "config_sha256", None),
+    ("classical", "config_sha256", "b" * 64),
+    ("classical", "labels_sha256", "c" * 64),
+    ("classical", "split_file_sha256", "d" * 64),
+    ("yolo", "selected_on", None),
+    ("yolo", "manifest_sha256", None),
+    ("yolo", "manifest_sha256", "e" * 64),
+    ("yolo", "weights_sha256", None),
+    ("yolo", "weights_sha256", "f" * 64),
+    ("yolo", "conf", True),
+    ("yolo", "conf", 1.1),
+    ("yolo", "conf", None),
+    ("yolo", "val_metrics", {"conf": 0.9}),
+    ("yolo", "iou_threshold", 0.4),
+])
+def test_invalid_freeze_blocks_before_inference(frozen_root, capsys, detector, field, value):
+    path = frozen_root / (e1.DEFAULT_YOLO_CONFIG if detector == "yolo" else e1.DEFAULT_CLASSICAL_CONFIG)
+    config = json.loads(path.read_text())
+    if value is None:
+        del config[field]
+    else:
+        config[field] = value
+    path.write_text(json.dumps(config))
+    assert e1.main(["--root", str(frozen_root), "--detector", detector, "--split", "test"]) == 2
+    error = capsys.readouterr().err
+    assert "E1 BLOCKED" in error and field in error
+    assert not (frozen_root / e1.DEFAULT_OUT).exists()
+
+
+def test_all_cannot_mix_test_or_override_its_confidence(frozen_root, capsys):
+    args = ["--root", str(frozen_root), "--detector", "yolo"]
+    assert e1.main(args + ["--split", "all"]) == 2
+    assert "E1 BLOCKED: --split all includes test" in capsys.readouterr().err
+    assert e1.main(args + ["--split", "test", "--conf", "0.9"]) == 2
+    assert "E1 BLOCKED: --conf" in capsys.readouterr().err
+    assert not (frozen_root / e1.DEFAULT_OUT).exists()
+    for split in ("train", "val", "test"):
+        records = e1._load_records(frozen_root, frozen_root / e1.DEFAULT_MANIFEST,
+                                   frozen_root / e1.DEFAULT_LABELS_DIR, split)
+        assert [r["image_id"] for r in records] == [split]
 
 
 def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path, monkeypatch) -> None:
@@ -198,22 +321,23 @@ def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path, monkeypatch) -
             Region(id="yolo_000", box=(100, 75, 300, 225), label="paper_document", confidence=0.92),
         ]
 
-    monkeypatch.setattr(e1, "_load_callable", lambda spec: mock_classical)
+    monkeypatch.setitem(sys.modules, "blackglass.detection.classical",
+                        SimpleNamespace(detect=mock_classical, resolve_config=lambda params: params))
+    monkeypatch.setattr(YoloDetector, "_load", lambda self: None)
     monkeypatch.setattr(YoloDetector, "predict_regions", mock_yolo)
-    config_dir = tmp_path / "configs" / "validation-selected"
-    config_dir.mkdir(parents=True)
+    assert e1.DEFAULT_YOLO_CONFIG == Path("configs/validation-selected/yolo_threshold.json")
+    assert train_yolo.DEFAULT_THRESHOLD_OUT == e1.DEFAULT_YOLO_CONFIG
     yolo_config = tmp_path / e1.DEFAULT_YOLO_CONFIG
     classical_config = tmp_path / e1.DEFAULT_CLASSICAL_CONFIG
-    classical_config.write_text(json.dumps({"selected_on": "val", "params": {"marker": "frozen"}}))
     with pytest.raises(ValueError, match="Missing detector config"):
         e1.run_e1(root=tmp_path, split="test")
+    _frozen_configs(tmp_path)
+    valid_config = yolo_config.read_text()
     yolo_config.write_text(json.dumps({"selected_on": "test", "conf": 0.3}))
     with pytest.raises(ValueError, match="selected_on='val'"):
         e1.run_e1(root=tmp_path, split="test")
-    yolo_config.write_text(json.dumps({"selected_on": "val", "conf": 0.3}))
-    weights = tmp_path / "fixture.pt"
-    weights.write_bytes(b"mocked predictor")
-    summary = e1.run_e1(root=tmp_path, split="test", weights_path=weights)
+    yolo_config.write_text(valid_config)
+    summary = e1.run_e1(root=tmp_path, split="test")
     assert len(detector_inputs) == 2 and detector_inputs[0] is detector_inputs[1]
     assert summary["n_photos"] == 1
     assert summary["incomplete"] is True
@@ -234,6 +358,42 @@ def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path, monkeypatch) -
     assert manifest_json["inputs"]["classical_config"]["sha256"] == compute_sha256(classical_config)
     assert "hardware" in manifest_json and "tesseract" in manifest_json
     assert "simulated detector failure" in (out_dir / "per_sample.csv").read_text()
+
+
+def test_macro_f1_missed_paper_counts_as_zero_and_absent_class_is_excluded():
+    screen = Region(id="s", box=(1, 1, 9, 9), label="screen", confidence=None)
+    paper = Region(id="p", box=(2, 2, 8, 8), label="paper_document", confidence=None)
+    record = {"image_id": "val", "image_path": Path("val.jpg"), "rel_path": "val.jpg",
+              "gt_boxes": [screen, paper]}
+    prediction = Region(id="det", box=screen.box, label="screen", confidence=0.9)
+    result = select_confidence_threshold([record], lambda _: [prediction], candidates=(0.4,))
+    assert result["val_metrics"]["per_class_f1"] == {"screen": 1.0, "paper_document": 0.0}
+    assert result["val_metrics"]["macro_f1"] == 0.5
+    assert e1._prf_and_iou(0, 0, 1, [])["f1_supplementary"] == 0.0
+    assert e1._prf_and_iou(0, 1, 0, [])["f1_supplementary"] == 0.0
+    assert e1._prf_and_iou(0, 0, 0, [])["f1_supplementary"] is None
+
+
+@pytest.mark.parametrize(("counts", "candidates", "winner"), [
+    # Same reported F1 and precision, but the lower threshold misses no GT.
+    ([(20000, 0, 0), (19999, 0, 1)], (0.2, 0.6), 0.2),
+    # Exactly equal F1. The second precision is slightly higher before rounding.
+    ([(20000, 20000, 0), (19999, 19998, 1)], (0.6, 0.2), 0.2),
+])
+def test_threshold_ranks_before_rounding(monkeypatch, counts, candidates, winner):
+    results = iter(counts)
+
+    def evaluate(*args, **kwargs):
+        metric = e1._prf_and_iou(*next(results), [])
+        by_class = {"screen": metric, "paper_document": e1._prf_and_iou(0, 0, 0, [])}
+        return {"overall": metric, "by_class": by_class}, [], []
+
+    monkeypatch.setattr(train_yolo, "evaluate_detector", evaluate)
+    result = select_confidence_threshold([], None, candidates=candidates)
+    first, second = result["sweep"]
+    assert first["macro_f1"] == second["macro_f1"]
+    assert first["precision"] == second["precision"]
+    assert result["conf"] == winner
 
 
 def test_prepare_yolo_dataset_and_macro_f1_threshold(tmp_path: Path) -> None:
@@ -286,6 +446,9 @@ def test_prepare_yolo_dataset_and_macro_f1_threshold(tmp_path: Path) -> None:
 
     res = select_confidence_threshold(records, mock_predict, candidates=(0.15, 0.40, 0.60))
     assert res["criterion"] == "macro_f1"
+    assert res["sweep"][0]["per_class_f1"]["paper_document"] == 0.0
+    assert res["sweep"][0]["macro_f1"] == 0.5
+    assert res["val_metrics"]["per_class_f1"]["paper_document"] is None
     # Tie between 0.40 and 0.60 -> higher conf (0.60) wins deterministically
     assert res["conf"] == 0.60
     assert res["val_metrics"]["macro_f1"] == pytest.approx(1.0)

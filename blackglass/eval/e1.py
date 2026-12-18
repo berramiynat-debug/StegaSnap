@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import importlib
 import json
 import sys
@@ -16,7 +17,7 @@ from typing import Any
 from PIL import Image, ImageDraw
 
 from blackglass.contracts import CONTRACT_VERSION, RGBImage
-from blackglass.data.manifest import COLUMNS, atomic_text_writer, read_csv
+from blackglass.data.manifest import atomic_text_writer, read_manifest
 from blackglass.detection.labels import load_yolo_boxes, qa_annotations
 from blackglass.detection.types import CLASSES, Box, Region
 from blackglass.detection.yolo import DEFAULT_CONF, DEFAULT_WEIGHTS, YoloDetector, compute_sha256, load_canonical_rgb
@@ -91,14 +92,16 @@ def match_detections(
     return matches, false_positives, false_negatives
 
 
+def _f1(tp: int, fp: int, fn: int) -> float | None:
+    """Only a class absent from both GT and predictions has undefined F1."""
+    denominator = 2 * tp + fp + fn
+    return 2 * tp / denominator if denominator else None
+
+
 def _prf_and_iou(tp: int, fp: int, fn: int, ious: Sequence[float]) -> dict[str, Any]:
     precision = tp / (tp + fp) if (tp + fp) > 0 else None
     recall = tp / (tp + fn) if (tp + fn) > 0 else None
-    f1 = (
-        (2.0 * precision * recall / (precision + recall))
-        if (precision is not None and recall is not None and (precision + recall) > 0.0)
-        else (0.0 if (precision is not None and recall is not None) else None)
-    )
+    f1 = _f1(tp, fp, fn)
     mean_iou = mean(ious) if ious else None
     return {
         "tp": tp,
@@ -317,8 +320,8 @@ def _load_callable(spec: str) -> Callable[..., list[Region]]:
     mod_name, func_name = spec.split(":", 1)
     mod = importlib.import_module(mod_name)
     fn = getattr(mod, func_name, None)
-    if fn is None:
-        raise AttributeError(f"{mod_name!r} has no attribute {func_name!r}")
+    if not callable(fn):
+        raise ValueError(f"{spec!r} is not a callable detector")
     return fn
 
 
@@ -330,7 +333,9 @@ def _load_records(
     *,
     load_labels: bool = True,
 ) -> list[dict[str, Any]]:
-    rows = read_csv(manifest_path, COLUMNS)
+    rows = read_manifest(manifest_path)
+    if split == "all" and any(row["kind"] == "photo" and row["split"] == "test" for row in rows):
+        raise ValueError("--split all includes test photos. Run --split test separately with frozen configs.")
     records: list[dict[str, Any]] = []
     for row in rows:
         # Proposal §5 E1: Screenshots skip detection in the app and are outside E1.
@@ -340,9 +345,9 @@ def _load_records(
             continue
         img_path = root / row["path"]
         label_path = labels_dir / f"{Path(row['path']).stem}.txt"
-        if not img_path.exists():
+        if not img_path.is_file():
             raise FileNotFoundError(f"Photo missing on disk: {img_path}")
-        if not label_path.exists():
+        if not label_path.is_file():
             raise FileNotFoundError(
                 f"YOLO label missing for {row['path']}: expected {label_path}"
             )
@@ -358,7 +363,9 @@ def _load_records(
     return records
 
 
-def _read_config(path: Path | None, default: Path, split: str) -> tuple[Path | None, dict[str, Any]]:
+def _read_config(
+    path: Path | None, default: Path, split: str, manifest: Path,
+) -> tuple[Path | None, dict[str, Any]]:
     if path is None and (split == "test" or default.is_file()):
         path = default
     if path is None:
@@ -370,18 +377,47 @@ def _read_config(path: Path | None, default: Path, split: str) -> tuple[Path | N
         raise ValueError(f"Detector config must be a JSON object: {path}")
     if split == "test" and config.get("selected_on") != "val":
         raise ValueError(f"Test requires a detector config with selected_on='val': {path}")
+    if split == "test" or "manifest_sha256" in config:
+        _check_config_hash(config, "manifest_sha256", manifest)
     return path, config
 
 
 def _check_config_hash(config: dict[str, Any], key: str, path: Path) -> None:
-    expected = config.get(key)
-    if expected is not None and compute_sha256(path) != expected:
+    if not config.get(key):
+        raise ValueError(f"Missing validation config {key}")
+    if not path.is_file() or path.stat().st_size == 0:
+        raise ValueError(f"Missing or empty input for {key}: {path}")
+    if compute_sha256(path) != config[key]:
         raise ValueError(f"Validation config {key} disagrees with {path}")
 
 
-def check_labels(labels_dir: Path, photos_dir: Path | None = None, manifest_path: Path | None = None) -> int:
+def _check_classical_record(record: dict[str, Any], root: Path, manifest: Path, labels: Path) -> None:
+    params = record.get("params")
+    if not isinstance(params, dict) or not params:
+        raise ValueError("Invalid classical config: expected a non-empty params object")
+    # Deniz's tuner stores all resolved params in canonical JSON order.
+    payload = json.dumps(params, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    if record.get("config_sha256") != hashlib.sha256(payload.encode("utf-8")).hexdigest():
+        raise ValueError("Missing or mismatched classical config_sha256 for params")
+    if "split_file_sha256" in record:
+        _check_config_hash(record, "split_file_sha256", root / "manifests/split_v1.json")
+    if "labels_sha256" in record:
+        # Match the tuner's manifest order, before it sorts records by image_id.
+        digest = hashlib.sha256()
+        for row in read_manifest(manifest):
+            if row["kind"] == "photo" and row["split"] == "val":
+                label = labels / f"{Path(row['path']).stem}.txt"
+                digest.update(f"{label.name}:{compute_sha256(label)}\n".encode("utf-8"))
+        if record["labels_sha256"] != digest.hexdigest():
+            raise ValueError("Classical labels_sha256 disagrees with validation labels")
+
+
+def check_labels(
+    labels_dir: Path, photos_dir: Path | None = None, manifest_path: Path | None = None,
+    *, member: str | None = None,
+) -> int:
     """Validate YOLO .txt files using C1 QA checks."""
-    report = qa_annotations(labels_dir, photos_dir=photos_dir, manifest_path=manifest_path)
+    report = qa_annotations(labels_dir, photos_dir=photos_dir, manifest_path=manifest_path, member=member)
     print(json.dumps(report, indent=2))
     return 0 if report["status"] == "passed" else 1
 
@@ -412,47 +448,65 @@ def run_e1(
 
     if detector_mode not in ("both", "classical", "yolo"):
         raise ValueError(f"Unknown detector mode: {detector_mode}")
+    if split not in ("train", "val", "test", "all"):
+        raise ValueError(f"Unknown split: {split}")
+    if split == "test" and conf is not None:
+        raise ValueError("--conf is for development runs. Use a val-selected config for test.")
+    records = _load_records(root, manifest, labels, split, load_labels=False)
+    if not records:
+        raise ValueError(f"No annotated photos found for split={split!r} in {manifest}")
+
     detectors: dict[str, Callable[[Path, RGBImage], list[Region]]] = {}
     classical_config = None
     yolo_conf = None
     if detector_mode in ("both", "classical"):
         classical_config_path, classical_record = _read_config(
-            classical_config_path, root / DEFAULT_CLASSICAL_CONFIG, split
+            classical_config_path, root / DEFAULT_CLASSICAL_CONFIG, split, manifest
         )
+        if split == "test":
+            _check_classical_record(classical_record, root, manifest, labels)
         classical_config = classical_record.get("params", classical_record)
-        if not isinstance(classical_config, dict) or (split == "test" and "params" not in classical_record):
+        if not isinstance(classical_config, dict):
             raise ValueError("Invalid classical config: expected a params object")
-        _check_config_hash(classical_record, "manifest_sha256", manifest)
         if classical_fn is not None:
             detectors["classical"] = lambda path, rgb: classical_fn(path)
         elif classical_spec:
             detect = _load_callable(classical_spec)
+            if split == "test" and classical_spec == DEFAULT_CLASSICAL_SPEC:
+                from blackglass.detection.classical import resolve_config
+
+                if resolve_config(classical_config) != classical_config:
+                    raise ValueError("Classical params must contain the full resolved validation config")
             detectors["classical"] = lambda path, rgb: detect(rgb, backend="classical", config=classical_config)
+        else:
+            raise ValueError("Missing classical detector")
 
     if detector_mode in ("both", "yolo"):
-        if split == "test" and conf is not None:
-            raise ValueError("--conf is for development runs. Use a val-selected config for test.")
-        config_path, yolo_record = _read_config(config_path, root / DEFAULT_YOLO_CONFIG, split)
+        config_path, yolo_record = _read_config(config_path, root / DEFAULT_YOLO_CONFIG, split, manifest)
         yolo_conf = yolo_record.get("conf") if config_path else DEFAULT_CONF
         if conf is not None:
             yolo_conf = conf
         if type(yolo_conf) not in (int, float) or not 0 <= yolo_conf <= 1:
             raise ValueError("Expected a YOLO confidence threshold between 0 and 1")
-        _check_config_hash(yolo_record, "manifest_sha256", manifest)
-        _check_config_hash(yolo_record, "weights_sha256", weights)
+        if split == "test" or "weights_sha256" in yolo_record:
+            _check_config_hash(yolo_record, "weights_sha256", weights)
+        if split == "test":
+            if yolo_record.get("iou_threshold", IOU_THRESHOLD) != IOU_THRESHOLD:
+                raise ValueError("YOLO validation iou_threshold disagrees with E1")
+            if "val_metrics" in yolo_record:
+                metrics = yolo_record["val_metrics"]
+                if not isinstance(metrics, dict) or metrics.get("conf") != yolo_conf:
+                    raise ValueError("YOLO conf disagrees with val_metrics")
         if yolo_fn is not None:
             detectors["yolo"] = lambda path, rgb: yolo_fn(path)
         else:
             if not weights.is_file():
                 raise FileNotFoundError(f"Missing YOLO weights: {weights}")
             yolo = YoloDetector(weights, conf=yolo_conf)
+            if split == "test":
+                # A broken checkpoint invalidates the entire run, not just one sample.
+                yolo._load()
             detectors["yolo"] = lambda path, rgb: yolo.predict_regions(rgb)
-
-    if not detectors:
-        raise ValueError("No detectors selected")
-    records = _load_records(root, manifest, labels, split, load_labels=False)
-    if not records:
-        raise ValueError(f"No annotated photos found for split={split!r} in {manifest}")
 
     predictions: dict[str, dict[Path, list[Region] | Exception]] = {name: {} for name in detectors}
     for record in records:
@@ -604,13 +658,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--detector", default="both", choices=("both", "yolo", "classical"))
     parser.add_argument("--allow-overwrite", action="store_true")
     parser.add_argument("--check-labels", action="store_true", help="Validate YOLO label files and exit")
+    parser.add_argument("--member", help="Limit --check-labels to one manifest member")
     args = parser.parse_args(argv)
 
     if args.check_labels:
         return check_labels(
             args.labels_dir or (args.root / DEFAULT_LABELS_DIR),
             manifest_path=args.manifest or (args.root / DEFAULT_MANIFEST),
+            member=args.member,
         )
+    if args.member is not None:
+        parser.error("--member requires --check-labels")
 
     try:
         summary = run_e1(
@@ -628,7 +686,7 @@ def main(argv: list[str] | None = None) -> int:
             allow_overwrite=args.allow_overwrite,
             command=["python", "-m", "blackglass.eval", "e1", *(argv if argv is not None else sys.argv[1:])],
         )
-    except (OSError, ImportError, ValueError) as exc:
+    except (OSError, ImportError, ValueError, RuntimeError, csv.Error) as exc:
         print(f"E1 BLOCKED: {exc}", file=sys.stderr)
         return 2
 

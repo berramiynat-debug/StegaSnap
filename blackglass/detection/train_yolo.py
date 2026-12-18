@@ -13,22 +13,14 @@ from pathlib import Path
 from typing import Any
 
 from blackglass.data.manifest import atomic_text_writer
-from blackglass.detection.types import CLASSES, Region
+from blackglass.detection.types import Region
 from blackglass.detection.yolo import YoloDetector, _import_ultralytics, compute_sha256
-from blackglass.eval.e1 import DEFAULT_YOLO_CONFIG, IOU_THRESHOLD, _load_records, evaluate_detector
+from blackglass.eval.e1 import DEFAULT_YOLO_CONFIG, IOU_THRESHOLD, _f1, _load_records, evaluate_detector
 
 DEFAULT_TRAIN_CFG = Path("configs/yolo_train.yaml")
 DEFAULT_THRESHOLD_OUT = DEFAULT_YOLO_CONFIG
 CANDIDATE_CONFS = (0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70)
 TRACKED_PACKAGES = ("numpy", "pillow", "ultralytics", "ultralytics-opencv-headless", "torch", "pyyaml")
-
-
-def _f1(precision: float | None, recall: float | None) -> float | None:
-    if precision is None or recall is None:
-        return None
-    if (precision + recall) == 0.0:
-        return 0.0
-    return 2.0 * precision * recall / (precision + recall)
 
 
 def _git_revision() -> dict[str, Any]:
@@ -110,37 +102,37 @@ def select_confidence_threshold(
             val_records, _filtered, detector_name="yolo", iou_threshold=iou_threshold
         )
         overall = summary["overall"]
-        per_class_f1: dict[str, float | None] = {}
-        defined_f1s: list[float] = []
-        for cls in CLASSES:
-            c = summary["by_class"][cls]
-            cf1 = _f1(c["precision"], c["recall"])
-            per_class_f1[cls] = round(cf1, 4) if cf1 is not None else None
-            if cf1 is not None:
-                defined_f1s.append(cf1)
-
-        macro_f1 = (sum(defined_f1s) / len(defined_f1s)) if defined_f1s else 0.0
-        overall_f1 = _f1(overall["precision"], overall["recall"])
+        per_class_f1 = {
+            cls: _f1(c["tp"], c["fp"], c["fn"]) for cls, c in summary["by_class"].items()
+        }
+        defined_f1s = [v for v in per_class_f1.values() if v is not None]
+        macro_f1 = sum(defined_f1s) / len(defined_f1s) if defined_f1s else 0.0
+        tp, fp, fn = overall["tp"], overall["fp"], overall["fn"]
+        # E1 reports rounded precision, so derive both selection keys from counts.
+        sort_key = (macro_f1, tp / (tp + fp) if tp + fp else 0.0, conf)
         entry = {
             "conf": conf,
-            "macro_f1": round(macro_f1, 4),
-            "overall_f1": round(overall_f1, 4) if overall_f1 is not None else None,
+            "macro_f1": macro_f1,
+            "overall_f1": _f1(tp, fp, fn),
             "per_class_f1": per_class_f1,
             "precision": overall["precision"],
             "recall": overall["recall"],
             "mean_iou": overall["mean_iou"],
         }
         sweep.append(entry)
-        sort_key = (
-            entry["macro_f1"],
-            overall["precision"] if overall["precision"] is not None else 0.0,
-            conf,
-        )
         if best_key is None or sort_key > best_key:
             best_key = sort_key
             best = entry
 
-    assert best is not None
+    if best is None:
+        raise ValueError("At least one confidence threshold is required")
+    for entry in sweep:
+        entry["macro_f1"] = round(entry["macro_f1"], 4)
+        if entry["overall_f1"] is not None:
+            entry["overall_f1"] = round(entry["overall_f1"], 4)
+        entry["per_class_f1"] = {
+            cls: round(v, 4) if v is not None else None for cls, v in entry["per_class_f1"].items()
+        }
     return {
         "conf": best["conf"],
         "selected_on": "val",

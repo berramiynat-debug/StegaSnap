@@ -11,6 +11,24 @@
 
 ---
 
+## 18 December 2026 integration follow-up
+
+- Full annotation QA uses all manifest photo stems. Use `--check-labels --member cemre` for
+  a partial check and rerun `--check-labels` without a filter before training.
+- YOLO and classical detection use the same count-based macro F1. The YOLO sweep selects
+  the threshold before rounding. Recompute any thresholds selected with the older formula.
+- Use `configs/validation-selected/yolo_threshold.json` for E1, Deniz's UI and Berra's E3.
+  The classical file is `configs/validation-selected/classical_detection.json`.
+  E1 verifies the manifest and detector inputs before test and blocks mixed runs containing test photos.
+- Windows CPU checks on Python 3.13 passed all 34 E1 tests and all 131 branch tests.
+  Against the 172 manifest photos, the 36 labels from Deniz's `a4fdc25` snapshot passed
+  the `caglar` member check. Full QA reported 136 missing files. The 24 screenshots
+  required no labels.
+- A separate synthetic run used Deniz's tuner and disposable YOLO11n weights. Both
+  detectors completed E1. Changing one validation label then blocked test evaluation.
+  Official metrics still require the real photos, verified labels, trained weights and
+  both validation-selected files on the integrated branch.
+
 ## 16 December 2026 review follow-up
 
 - The E1 branch includes Oğuz's `9f4e863`, with split v1 and the frozen manifest hashes intact.
@@ -28,6 +46,11 @@
   settings. This check produced no official E1 measurements.
 
 ---
+
+## Original handoff of 12 December 2026
+
+Sections 1–7 below record the initial state. The dated follow-ups above supersede
+the original test counts, dataset estimates, blockers and setup instructions.
 
 ## 1. Scope & Ownership Boundaries
 
@@ -98,9 +121,9 @@
   # Region = {id: str, box: tuple[int,int,int,int], label: "screen"|"paper_document", confidence: float|None}
   ```
 - **E1 CLI (`python -m blackglass.eval e1`):**
-  - Options: `--root`, `--manifest`, `--split {train,val,test,all}`, `--config`, `--out`, `--labels-dir`, `--weights`, `--conf`, `--classical module:func`, `--detector {both,yolo,classical}`, `--allow-overwrite`, `--check-labels`.
+  - Options include `--root`, `--manifest`, `--split {train,val,test,all}`, `--config`, `--classical-config`, `--out`, `--labels-dir`, `--weights`, `--conf`, `--classical module:func`, `--detector {both,yolo,classical}`, `--allow-overwrite`, `--check-labels` and `--member`.
   - Outputs (unique directory unless `--allow-overwrite`): `metrics.json`, `per_sample.csv`, `per_class.csv`, `matches.csv`, `run_manifest.json`, `figures/detector_comparison.png`, `figures/overlays/*.png`.
-- **Validation threshold file (`configs/yolo_threshold.json`):** `{"conf", "selected_on": "val", "criterion": "macro_f1", "tie_break": "higher_overall_precision_then_higher_conf", "iou_threshold": 0.5, "val_metrics", "sweep", "weights_sha256", "manifest_sha256", "created_utc"}`.
+- **Validation threshold file** at `configs/validation-selected/yolo_threshold.json` contains `conf`, `selected_on=val`, `criterion=macro_f1`, `tie_break=higher_overall_precision_then_higher_conf`, `iou_threshold=0.5`, `val_metrics`, `sweep`, `weights_sha256`, `manifest_sha256` and `created_utc`.
 
 ---
 
@@ -109,7 +132,7 @@
 1. **`tests/test_smoke.py:25` (Oğuz):** Needs update once `feature/cemre-yolo-e1` is merged (check `e2` or `e3` as unimplemented instead of `e1`).
 2. **Deniz (classical detector & UI):**
    - Integrate YOLO via `blackglass.detection.yolo:detect(image_rgb, backend="yolo", config=...)`.
-   - For E1 comparison, expose classical detector matching `Callable[[Path], list[Region]]` (default spec `blackglass.detection.classical:detect`, overridable with `--classical module:func`). Classical `confidence` may be `None`.
+   - E1 calls `blackglass.detection.classical:detect` as `detect(image_rgb, backend="classical", config=params)`. Classical `confidence` may be `None`.
 3. **Berra (E3):** Receives canonical `Region` boxes from detection (`screen` / `paper_document`) in EXIF-oriented original-image pixel space.
 4. **Oğuz (shared dependencies):** Pin tested `ultralytics`, `torch`, `pyyaml` versions in `requirements.txt` after Colab training verification; Cemre did not edit `requirements.txt` because exact tested versions are not yet installed.
 5. **No real measurements:** Zero real E1 or YOLO metrics exist yet. Do **not** cite mock/smoke outputs in `report.pdf` or slides.
@@ -147,7 +170,7 @@
 | **C2** | Mocked Ultralytics parsing, non-square, deterministic sort/IDs, no hidden download | `blackglass/detection/yolo.py` | `test_mocked_ultralytics_parsing_nonsquare_and_deterministic_ids`, `test_yolo_detector_errors_and_backend_validation` (PASS) | `COMPLETE` |
 | **C3** | E1 evaluator (greedy highest-IoU, tie by ID, `IoU>=0.5`, same class, screenshots excluded) | `blackglass/eval/e1.py` | `test_matching_exact_threshold_wrong_class_duplicates_and_ties` (PASS) | `COMPLETE` |
 | **C3** | Error coverage (`incomplete: true`, never drop errors) & unique run dir + full CSV/JSON outputs | `blackglass/eval/e1.py` | `test_e1_end_to_end_outputs_and_error_coverage` (PASS) | `COMPLETE` |
-| **C3** | Official E1 test run (classical vs YOLO11n) + qualitative failure analysis | `results/e1/test/` (not yet generated) | Blocked on G2 freeze & Deniz classical detector | `BLOCKED` |
+| **C3** | Official E1 test run (classical vs YOLO11n) + qualitative failure analysis | `outputs/e1/test/` (not yet generated) | Blocked on G2 freeze & Deniz classical detector | `BLOCKED` |
 | **C4** | Technical handoff document | `docs/handoffs/cemre.md` (this file) | Present | `COMPLETE` |
 | **C4** | Report sections (AI/ML method, E1 results) & demo slides | `report/`, `presentation/` (not yet created) | Blocked on G3 | `BLOCKED` |
 
