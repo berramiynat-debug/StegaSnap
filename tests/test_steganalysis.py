@@ -15,7 +15,8 @@ from PIL import Image
 from blackglass import steganalysis as st
 from blackglass.contracts import ScoreStatus, is_flagged
 from blackglass.eval import _reference_score
-from blackglass.stego.fixtures import embed
+from blackglass.data.manifest import write_manifest
+from blackglass.stego.fixtures import CONDITIONS, FIXTURE_COLUMNS, embed, fixture_seed
 
 
 def _png(array: np.ndarray, mode: str | None = None, **params: object) -> bytes:
@@ -123,26 +124,52 @@ def test_select_threshold_rules() -> None:
         st.select_threshold([], [0.1])
 
 
-def _fixture_manifest(root: Path, dry_run: str = "False") -> Path:
-    rows = []
-    for i in range(4):
-        cover = _cover(10 + i, (64, 64))
-        for condition, rate in (("clean", 0.0), ("lsb010", 0.10), ("lsb050", 0.50)):
-            pixels = cover if rate == 0 else embed(cover, rate, 100 + i)[0]
-            rel = Path(f"data/fixtures/e4/val/c{i}__{condition}.png")
-            (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            raw = _png(pixels)
-            (root / rel).write_bytes(raw)
-            rows.append({"fixture_id": f"c{i}__{condition}", "split": "val", "condition": condition,
-                         "verified": "True", "dry_run": dry_run, "path": rel.as_posix(),
-                         "sha256": hashlib.sha256(raw).hexdigest()})
+def _cover_sha(i: int) -> str:
+    return hashlib.sha256(f"cover-{i}".encode()).hexdigest()
+
+
+def _dataset(root: Path, n: int = 4, split: str = "val", extra: tuple[tuple[int, str], ...] = ()) -> None:
+    """Fictional dataset-manifest rows for covers c0..c{n-1} (plus (index, split) extras)."""
+    rows = [{"image_id": f"photo_c{i}", "relative_path": f"data/raw/photos/c{i}.jpg", "kind": "photo",
+             "template_id": f"tpl_{i}", "template_type": "invoice", "capture_group": f"tpl_{i}",
+             "owner": "caglar", "source": "team-own", "licence": "team-own", "width": "64", "height": "64",
+             "sha256": _cover_sha(i), "gt_path": "", "split": s}
+            for i, s in [*[(i, split) for i in range(n)], *extra]]
+    (root / "manifests").mkdir(parents=True, exist_ok=True)
+    write_manifest(root / "manifests/dataset_manifest.csv", rows)
+
+
+def _fixture_row(root: Path, i: int, condition: str, split: str = "val", dry_run: str = "False") -> dict:
+    cover = _cover(10 + i, (64, 64))
+    rate = CONDITIONS[condition]
+    pixels = cover if rate == 0 else embed(cover, rate, 100 + i)[0]
+    image_id = f"photo_c{i}"
+    rel = Path(f"data/fixtures/e4/{split}/{image_id}__{condition}.png")
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    raw = _png(pixels)
+    (root / rel).write_bytes(raw)
+    row = {c: "" for c in FIXTURE_COLUMNS}
+    row.update(fixture_id=f"{image_id}__{condition}", image_id=image_id, cover_id=image_id,
+               cover_sha256=_cover_sha(i), capture_group=f"tpl_{i}", template_type="invoice", split=split,
+               condition=condition, rate=str(rate), expected_rate=str(rate), base_seed="42",
+               seed=str(fixture_seed(42, image_id, condition)), verified="True", dry_run=dry_run,
+               path=rel.as_posix(), sha256=hashlib.sha256(raw).hexdigest())
+    return row
+
+
+def _write_fixtures(root: Path, rows: list[dict]) -> Path:
     manifest = root / "manifests/e4_fixtures.csv"
     manifest.parent.mkdir(parents=True, exist_ok=True)
     with manifest.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(stream, fieldnames=list(FIXTURE_COLUMNS))
         writer.writeheader()
         writer.writerows(rows)
     return manifest
+
+
+def _fixture_manifest(root: Path, dry_run: str = "False") -> Path:
+    _dataset(root)
+    return _write_fixtures(root, [_fixture_row(root, i, c, dry_run=dry_run) for i in range(4) for c in CONDITIONS])
 
 
 def test_select_cli_writes_schema_record(tmp_path: Path) -> None:
@@ -214,8 +241,109 @@ def test_select_blocked_on_missing_condition(tmp_path: Path) -> None:
 
 def test_select_never_reads_test_fixtures(tmp_path: Path) -> None:
     manifest = _fixture_manifest(tmp_path)
-    with manifest.open("a", newline="", encoding="utf-8") as stream:
-        stream.write("t0__clean,test,clean,True,False,data/fixtures/e4/test/does_not_exist.png,deadbeef\n")
+    rows = list(csv.DictReader(manifest.open(encoding="utf-8")))
+    test_row = _fixture_row(tmp_path, 9, "clean", split="test")
+    (tmp_path / test_row["path"]).unlink()                      # the file does not exist at all
+    _write_fixtures(tmp_path, [*rows, test_row])
     assert st.main(["select", "--root", str(tmp_path)]) == 0  # missing test file is never opened
     record = json.loads((tmp_path / st.THRESHOLD_PATH).read_text(encoding="utf-8"))
     assert sum(record["validation_counts"].values()) == 12
+
+
+# --- regression tests for the 17 Dec review (Cemre): fixture rules and threshold config ----------
+
+def _rows(root: Path) -> list[dict]:
+    return [_fixture_row(root, i, c) for i in range(4) for c in CONDITIONS]
+
+
+def _refused(root: Path, rows: list[dict]) -> bool:
+    _write_fixtures(root, rows)
+    code = st.main(["select", "--root", str(root)])
+    return code == 1 and not (root / st.THRESHOLD_PATH).exists()
+
+
+def test_select_refuses_two_clean_one_lsb010_one_lsb050(tmp_path: Path) -> None:
+    _dataset(tmp_path, n=2)
+    rows = [_fixture_row(tmp_path, 0, "clean"), _fixture_row(tmp_path, 1, "clean"),
+            _fixture_row(tmp_path, 0, "lsb010"), _fixture_row(tmp_path, 1, "lsb050")]
+    assert _refused(tmp_path, rows)
+
+
+def test_select_refuses_duplicate_cover_condition(tmp_path: Path) -> None:
+    _dataset(tmp_path)
+    rows = _rows(tmp_path)
+    duplicate = dict(rows[0], fixture_id="photo_c0__clean_copy")
+    assert _refused(tmp_path, [*rows, duplicate])
+    assert _refused(tmp_path, [*rows, dict(rows[0])])          # duplicate fixture_id as well
+
+
+@pytest.mark.parametrize("change", [
+    {"sha256": "DEADBEEF"},                                     # not 64 lowercase hex
+    {"cover_sha256": "0" * 64},                                 # cover differs from dataset manifest
+    {"capture_group": "tpl_other"},
+    {"rate": "0.5"},                                            # rate does not match condition
+    {"seed": "1"},                                              # seed does not follow the recipe
+    {"path": "data/fixtures/e4/val/elsewhere.png"},             # path outside the recorded layout
+    {"verified": "False"},
+    {"condition": "lsb020"},
+])
+def test_select_refuses_invalid_fixture_rows(tmp_path: Path, change: dict) -> None:
+    _dataset(tmp_path)
+    rows = _rows(tmp_path)
+    rows[1] = dict(rows[1], **change)
+    assert _refused(tmp_path, rows)
+
+
+def test_select_refuses_file_hash_mismatch_and_missing_dataset_manifest(tmp_path: Path) -> None:
+    _fixture_manifest(tmp_path)
+    (tmp_path / "data/fixtures/e4/val/photo_c0__clean.png").write_bytes(_png(_cover(99, (64, 64))))
+    assert st.main(["select", "--root", str(tmp_path)]) == 1
+    _fixture_manifest(tmp_path)
+    (tmp_path / "manifests/dataset_manifest.csv").unlink()
+    assert st.main(["select", "--root", str(tmp_path)]) == 1
+
+
+def test_select_refuses_val_row_whose_cover_is_not_val(tmp_path: Path) -> None:
+    _dataset(tmp_path, n=3, extra=((3, "test"),))              # cover c3 belongs to test
+    assert _refused(tmp_path, _rows(tmp_path))                  # its fixtures claim split val
+
+
+def test_select_record_names_covers_and_dataset(tmp_path: Path) -> None:
+    _fixture_manifest(tmp_path)
+    assert st.main(["select", "--root", str(tmp_path)]) == 0
+    record = json.loads((tmp_path / st.THRESHOLD_PATH).read_text(encoding="utf-8"))
+    assert record["validation_covers"] == 4 and len(record["dataset_manifest_sha256"]) == 64
+
+
+_VALID_THRESHOLD = {"threshold": 0.25, "selected_on": "val", "decision_rule": "score <= threshold",
+                    "criterion": "balanced_accuracy", "scorer": "blackglass.steganalysis:score_png"}
+
+
+@pytest.mark.parametrize("change", [
+    {"threshold": True}, {"threshold": False}, {"threshold": "0.25"}, {"threshold": None},
+    {"selected_on": "test"}, {"decision_rule": "score < threshold"}, {"criterion": "accuracy"},
+    {"criterion": None}, {"scorer": ""}, {"scorer": None},
+    {"validation_fixture_manifest_sha256": "abc"},
+])
+def test_load_threshold_rejects_what_e4_rejects(tmp_path: Path, change: dict) -> None:
+    from blackglass.eval.e4 import ThresholdConfig
+
+    config = {**_VALID_THRESHOLD, **change}
+    config = {k: v for k, v in config.items() if v is not None}
+    path = tmp_path / "t.json"
+    path.write_text(json.dumps(config), encoding="utf-8")
+    with pytest.raises(ValueError):
+        ThresholdConfig.read(path)
+    with pytest.raises(ValueError):
+        st.load_threshold(path)
+
+
+def test_load_threshold_accepts_what_e4_accepts(tmp_path: Path) -> None:
+    from blackglass.eval.e4 import ThresholdConfig
+
+    path = tmp_path / "t.json"
+    for value in (0.25, 0, 1):
+        path.write_text(json.dumps({**_VALID_THRESHOLD, "threshold": value}), encoding="utf-8")
+        assert st.load_threshold(path) == ThresholdConfig.read(path).value == float(value)
+    path.write_text("\ufeff" + json.dumps(_VALID_THRESHOLD), encoding="utf-8")   # BOM, as E4 allows
+    assert st.load_threshold(path) == 0.25

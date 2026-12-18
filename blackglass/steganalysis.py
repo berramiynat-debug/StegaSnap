@@ -12,6 +12,12 @@ Proposal V6 §3.6, BG-C1 §3, decisions D-G0-10:
 * Decision: flagged when ``score <= threshold`` (``blackglass.contracts.is_flagged``).
 * Threshold: chosen on validation fixtures by maximum balanced accuracy over every unique
   validation score plus one below-minimum endpoint; ties go to the lowest threshold.
+* Fixture checks before selection use Oğuz's rules (``blackglass.stego.fixtures``): each val
+  cover has exactly one ``clean``, ``lsb010`` and ``lsb050`` row; rate, seed and path follow the
+  recipe; file and cover SHA-256, split and capture group match the dataset manifest. Rows of
+  other splits are never opened.
+* ``load_threshold`` uses the same reader as E4 (``blackglass.eval.e4.ThresholdConfig``), so the
+  UI and E4 accept and refuse exactly the same files.
 
 CLI::
 
@@ -25,6 +31,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import struct
 import sys
 import zlib
@@ -54,6 +61,11 @@ THRESHOLD_PATH = Path("configs/validation-selected/e4_threshold.json")
 FIXTURE_MANIFEST = Path("manifests/e4_fixtures.csv")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 EMBEDDED_CONDITIONS = ("lsb010", "lsb050")
+DATASET_MANIFEST = Path("manifests/dataset_manifest.csv")
+FIXTURE_FIELDS = (
+    "fixture_id", "image_id", "cover_id", "cover_sha256", "capture_group", "split", "condition", "rate",
+    "expected_rate", "seed", "base_seed", "verified", "dry_run", "path", "sha256",
+)
 
 
 class UnsupportedPng(ValueError):
@@ -183,35 +195,87 @@ def _git_revision() -> str | None:
     return out.stdout.strip() or None
 
 
-def select_from_manifest(manifest: Path, root: Path) -> dict[str, Any]:
-    """Score every verified ``val`` fixture and build the frozen threshold record."""
+def _truthy(value: str | None) -> bool:
+    return str(value or "").strip().lower() in {"true", "1"}
+
+
+def _val_fixture_rows(manifest: Path, dataset: Path) -> list[dict[str, str]]:
+    """Validated val fixture rows, one clean/lsb010/lsb050 triple per cover (Oğuz's fixture rules)."""
     import csv
 
+    from blackglass.data.manifest import read_manifest
+    from blackglass.stego.fixtures import CONDITIONS, _recorded_path, fixture_seed
+
     with manifest.open(encoding="utf-8-sig", newline="") as stream:
-        # test rows are filtered out here and their files are never opened
-        rows = [row for row in csv.DictReader(stream) if row.get("split") == "val"]
+        reader = csv.DictReader(stream)
+        absent = [c for c in FIXTURE_FIELDS if c not in (reader.fieldnames or ())]
+        if absent:
+            raise ValueError(f"{manifest} is missing columns: {', '.join(absent)}")
+        all_rows = list(reader)
+    ids = [r["fixture_id"] for r in all_rows]
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"{manifest} has duplicate fixture_id values")
+    rows = [row for row in all_rows if row["split"] == "val"]  # other splits: never opened
     if not rows:
         raise ValueError(f"{manifest} has no val fixtures")
-    dry = [r["fixture_id"] for r in rows if str(r.get("dry_run", "")).lower() in {"true", "1"}]
+    dry = [r["fixture_id"] for r in rows if _truthy(r["dry_run"])]
     if dry:
         raise ValueError(f"{len(dry)} val fixtures are dry-run development fixtures; refusing to freeze a threshold")
-    unverified = [r["fixture_id"] for r in rows if str(r.get("verified", "")).lower() not in {"true", "1"}]
+    unverified = [r["fixture_id"] for r in rows if not _truthy(r["verified"])]
     if unverified:
         raise ValueError(f"unverified val fixtures: {', '.join(unverified[:5])}")
+    if not dataset.is_file():
+        raise ValueError(f"dataset manifest {dataset} is required to check fixture covers")
+    covers = {row["image_id"]: row for row in read_manifest(dataset)}
 
+    by_cover: dict[str, dict[str, dict[str, str]]] = {}
+    for row in rows:
+        fid, condition = row["fixture_id"], row["condition"]
+        if condition not in CONDITIONS:
+            raise ValueError(f"{fid}: unknown condition {condition!r}")
+        rate = float(row["rate"])
+        if rate != CONDITIONS[condition] or rate != float(row["expected_rate"]):
+            raise ValueError(f"{fid}: rate does not match condition {condition!r}")
+        if row["image_id"] != row["cover_id"]:
+            raise ValueError(f"{fid}: image_id and cover_id differ")
+        source = covers.get(row["cover_id"])
+        if source is None:
+            raise ValueError(f"{fid}: cover {row['cover_id']!r} is missing from the dataset manifest")
+        if (row["cover_sha256"] != source["sha256"] or row["split"] != source["split"]
+                or row["capture_group"] != source["capture_group"]):
+            raise ValueError(f"{fid}: cover SHA-256, split or capture group differs from the dataset manifest")
+        if int(row["seed"]) != fixture_seed(int(row["base_seed"]), row["cover_id"], condition):
+            raise ValueError(f"{fid}: seed does not match its cover and condition")
+        if not re.fullmatch(r"[0-9a-f]{64}", row["sha256"]):
+            raise ValueError(f"{fid}: sha256 must be 64 lowercase hex digits")
+        _recorded_path(row)  # path must be data/fixtures/e4/val/<cover>__<condition>.png
+        conditions = by_cover.setdefault(row["cover_id"], {})
+        if condition in conditions:
+            raise ValueError(f"cover {row['cover_id']}: duplicate {condition!r} fixture")
+        conditions[condition] = row
+    incomplete = {cover: sorted(set(CONDITIONS) - set(c)) for cover, c in by_cover.items() if set(c) != set(CONDITIONS)}
+    if incomplete:
+        cover, absent_conditions = next(iter(sorted(incomplete.items())))
+        raise ValueError(f"{len(incomplete)} val covers lack a condition (e.g. {cover}: {', '.join(absent_conditions)})")
+    return rows
+
+
+def select_from_manifest(manifest: Path, root: Path, dataset: Path | None = None) -> dict[str, Any]:
+    """Score every validated ``val`` fixture and build the frozen threshold record."""
+    dataset = root / DATASET_MANIFEST if dataset is None else dataset
+    rows = _val_fixture_rows(manifest, dataset)
     scores: dict[str, list[float]] = {"clean": [], **{c: [] for c in EMBEDDED_CONDITIONS}}
     for row in rows:
-        condition = row["condition"]
-        if condition not in scores:
-            raise ValueError(f"unknown condition {condition!r} in {row['fixture_id']}")
-        path = root / row["path"]
+        path = (root / row["path"]).resolve()
+        if not path.is_relative_to(root.resolve()):
+            raise ValueError(f"{row['fixture_id']}: fixture path leaves the root")
         raw = path.read_bytes()
-        if row.get("sha256") and hashlib.sha256(raw).hexdigest() != row["sha256"]:
+        if hashlib.sha256(raw).hexdigest() != row["sha256"]:
             raise ValueError(f"sha256 mismatch for {row['fixture_id']}")
         result = score_png(raw)
         if result.status is not ScoreStatus.NOT_CALIBRATED or result.score is None:
             raise ValueError(f"{row['fixture_id']} could not be scored: {result.status.value} {result.reason}")
-        scores[condition].append(result.score)
+        scores[row["condition"]].append(result.score)
 
     missing = [c for c, v in scores.items() if not v]
     if missing:
@@ -230,7 +294,9 @@ def select_from_manifest(manifest: Path, root: Path) -> dict[str, Any]:
         "candidate_method": "unique validation scores plus nextafter(min, -inf) (no-flag endpoint)",
         "pooling": "clean once vs lsb010 + lsb050",
         "validation_fixture_manifest_sha256": _sha256(manifest),
+        "dataset_manifest_sha256": _sha256(dataset),
         "validation_counts": {k: len(v) for k, v in scores.items()},
+        "validation_covers": len({row["cover_id"] for row in rows}),
         "validation_balanced_accuracy": ba,
         "validation_per_rate_balanced_accuracy": {
             c: balanced_accuracy(scores["clean"], scores[c], threshold) for c in EMBEDDED_CONDITIONS if scores[c]
@@ -241,13 +307,14 @@ def select_from_manifest(manifest: Path, root: Path) -> dict[str, Any]:
 
 
 def load_threshold(path: Path = THRESHOLD_PATH) -> float:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if data.get("selected_on") != "val" or data.get("decision_rule") != DECISION_RULE:
-        raise ValueError(f"{path} is not a validation-selected '{DECISION_RULE}' threshold")
-    value = data.get("threshold")
-    if not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ValueError(f"{path} has no finite threshold")
-    return float(value)
+    """Frozen threshold, validated by E4's own reader so UI and E4 never disagree.
+
+    Rejects booleans and non-finite numbers, and requires ``selected_on == "val"``, the decision
+    rule, ``criterion == "balanced_accuracy"`` and a non-empty ``scorer``.
+    """
+    from blackglass.eval.e4 import ThresholdConfig  # lazy: e4 imports this module's scorer by name
+
+    return ThresholdConfig.read(Path(path)).value
 
 
 def main(argv: Sequence[str] | None = None) -> int:

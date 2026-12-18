@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -26,13 +27,44 @@ def test_edit_distance_and_cer() -> None:
         e2.cer("  ", "x")
 
 
+MANIFEST_HEADER = "image_id,relative_path,split,kind,width,height,sha256\n"
+
+
+def _image(root: Path, name: str, shade: int = 255) -> tuple[str, str]:
+    """Write a 120x40 PNG; return (relative path, sha256)."""
+    (root / "data/raw").mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.full((40, 120, 3), shade, np.uint8)).save(root / f"data/raw/{name}.png")
+    raw = (root / f"data/raw/{name}.png").read_bytes()
+    return f"data/raw/{name}.png", hashlib.sha256(raw).hexdigest()
+
+
+def _manifest(root: Path, rows: list[tuple[str, str, str, str]]) -> None:
+    """rows: (image_id, split, kind, shade-name); every image is 120x40."""
+    lines = []
+    for image_id, split, kind, name in rows:
+        rel, sha = _image(root, name, 200 + len(lines))
+        lines.append(f"{image_id},{rel},{split},{kind},120,40,{sha}\n")
+    (root / "manifests").mkdir(exist_ok=True)
+    (root / "manifests/dataset_manifest.csv").write_text(MANIFEST_HEADER + "".join(lines), encoding="utf-8")
+
+
+def _target(image_id: str, target_id: str, text: str = "Ayşe 123", box: object = (5, 5, 100, 30),
+            status: str = "verified", **extra: object) -> dict:
+    record = {"schema_version": "bg-c1-target-line/1", "image_id": image_id, "target_id": target_id,
+              "box_xyxy": list(box), "reference_text": text, "region_id": None, "status": status}
+    record.update(extra)
+    return record
+
+
+def _targets(root: Path, split: str, records: list[dict]) -> Path:
+    path = root / f"data/annotations/targets_{split}.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n", encoding="utf-8")
+    return path
+
+
 def _write_inputs(root: Path, split: str = "val") -> None:
-    img = np.full((40, 120, 3), 255, np.uint8)
-    (root / "data/raw").mkdir(parents=True)
-    Image.fromarray(img).save(root / "data/raw/a.png")
-    (root / "manifests").mkdir()
-    (root / "manifests/dataset_manifest.csv").write_text(
-        f"image_id,relative_path,split\nphoto_a,data/raw/a.png,{split}\n", encoding="utf-8")
+    _manifest(root, [("photo_a", split, "photo", "a")])
     (root / "data/annotations").mkdir(parents=True)
     lines = [
         {"schema_version": "bg-c1-target-line/1", "image_id": "photo_a", "target_id": "t1",
@@ -127,3 +159,121 @@ def test_per_line_delta_vs_raw(tmp_path: Path, mocked: None) -> None:
     rows = {r["mode"]: r for r in csv.DictReader((run / "per_sample.csv").open(encoding="utf-8"))}
     assert float(rows["raw"]["delta_vs_raw"]) == 0.0
     assert float(rows["clahe"]["delta_vs_raw"]) == pytest.approx(-0.25)
+
+
+# --- regression tests for the 17 Dec review (Cemre): cohort, target rules, crop padding ----------
+
+def _run_metrics(root: Path, split: str) -> dict:
+    runs = sorted((root / f"outputs/e2/{split}").iterdir())
+    return json.loads((runs[-1] / "metrics.json").read_text(encoding="utf-8"))
+
+
+def test_missing_split_images_are_reported_and_never_complete(tmp_path: Path, mocked: None) -> None:
+    # two val photos and one val screenshot in the manifest, targets for one photo only
+    _manifest(tmp_path, [("photo_a", "val", "photo", "a"), ("photo_b", "val", "photo", "b"),
+                         ("screenshot_s", "val", "screenshot", "s"), ("photo_t", "train", "photo", "t")])
+    _targets(tmp_path, "val", [_target("photo_a", "t1")])
+    assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 0  # development run is allowed
+    metrics = _run_metrics(tmp_path, "val")
+    assert metrics["complete"] is False
+    assert metrics["cohort"]["missing_images"] == ["photo_b", "screenshot_s"]
+    assert metrics["cohort"]["required_images"] == 3                   # train photo not required
+    assert metrics["cohort"]["missing_by_kind"] == {"photo": 1, "screenshot": 1}
+    assert e2.main(["--split", "val", "--tune", "--root", str(tmp_path)]) == 1   # cannot freeze on it
+    assert not (tmp_path / e2.DEFAULT_CONFIG).exists()
+
+
+def test_complete_cohort_includes_screenshots_and_illegible_only_images(tmp_path: Path, mocked: None) -> None:
+    _manifest(tmp_path, [("photo_a", "val", "photo", "a"), ("photo_b", "val", "photo", "b"),
+                         ("screenshot_s", "val", "screenshot", "s")])
+    _targets(tmp_path, "val", [_target("photo_a", "t1"), _target("photo_b", "t1", "", status="illegible"),
+                               _target("screenshot_s", "t1")])
+    assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 0
+    metrics = _run_metrics(tmp_path, "val")
+    assert metrics["complete"] is True and metrics["cohort"]["missing_images"] == []
+    assert metrics["counts"]["verified_by_kind"] == {"photo": 1, "screenshot": 1}
+
+
+def test_test_split_refuses_incomplete_cohort(tmp_path: Path, mocked: None) -> None:
+    _manifest(tmp_path, [("photo_v", "val", "photo", "v"), ("photo_a", "test", "photo", "a"),
+                         ("photo_b", "test", "photo", "b")])
+    _targets(tmp_path, "val", [_target("photo_v", "t1")])
+    assert e2.main(["--split", "val", "--tune", "--root", str(tmp_path)]) == 0
+    _targets(tmp_path, "test", [_target("photo_a", "t1")])            # photo_b has no record
+    assert e2.main(["--split", "test", "--root", str(tmp_path)]) == 1
+    assert not (tmp_path / "outputs/e2/test").exists()
+
+
+@pytest.mark.parametrize("bad", [
+    {"region_id": "MISSING"},                       # key absent
+    {"region_id": 3},                               # wrong type
+    {"status": "illegible", "reference_text": "x"},  # illegible must be empty
+    {"box_xyxy": [True, 5, 100, 30]},               # bool is not an integer coordinate
+    {"box_xyxy": [5, 5, 121, 30]},                  # outside the 120 px wide canonical image
+    {"target_id": " "},
+    {"image_id": "photo_missing"},
+    {"reference_text": None},
+])
+def test_target_records_are_validated(tmp_path: Path, mocked: None, bad: dict) -> None:
+    _manifest(tmp_path, [("photo_a", "val", "photo", "a")])
+    record = _target("photo_a", "t1")
+    for key, value in bad.items():
+        if value == "MISSING":
+            record.pop(key)
+        else:
+            record[key] = value
+    _targets(tmp_path, "val", [record])
+    assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
+
+
+def test_image_sha_mismatch_and_kind_are_checked(tmp_path: Path, mocked: None) -> None:
+    _manifest(tmp_path, [("photo_a", "val", "photo", "a")])
+    _targets(tmp_path, "val", [_target("photo_a", "t1")])
+    Image.fromarray(np.zeros((40, 120, 3), np.uint8)).save(tmp_path / "data/raw/a.png")  # bytes changed
+    assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
+    _manifest(tmp_path, [("photo_a", "val", "other", "a")])
+    assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
+
+
+def test_frozen_crop_padding_is_used_on_test_and_a_different_pad_is_refused(
+        tmp_path: Path, mocked: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    _manifest(tmp_path, [("photo_v", "val", "photo", "v"), ("photo_t", "test", "photo", "t")])
+    _targets(tmp_path, "val", [_target("photo_v", "t1")])
+    _targets(tmp_path, "test", [_target("photo_t", "t1")])
+    assert e2.main(["--split", "val", "--tune", "--pad", "9", "--root", str(tmp_path)]) == 0
+    assert json.loads((tmp_path / e2.DEFAULT_CONFIG).read_text(encoding="utf-8"))["crop_pad_px"] == 9
+
+    seen: list[tuple[int, int]] = []
+    real_crop = e2.crop_line
+
+    def spy(image, box, pad):
+        out = real_crop(image, box, pad)
+        seen.append((pad, out.shape[1]))
+        return out
+
+    monkeypatch.setattr(e2, "crop_line", spy)
+    assert e2.main(["--split", "test", "--root", str(tmp_path)]) == 0       # no --pad: frozen 9, not 4
+    assert seen == [(9, 109)]   # x 5..100 padded by 9 -> 0..109 (pad 4 would give 1..104)
+    assert _run_metrics(tmp_path, "test")["crop_pad_px"] == 9
+    assert e2.main(["--split", "test", "--pad", "4", "--root", str(tmp_path)]) == 1
+    assert e2.main(["--split", "test", "--pad", "9", "--root", str(tmp_path)]) == 0  # same value is fine
+    assert e2.main(["--split", "val", "--pad", "4", "--root", str(tmp_path)]) == 1   # val evaluation too
+
+
+def test_frozen_config_without_valid_padding_is_refused(tmp_path: Path, mocked: None) -> None:
+    _manifest(tmp_path, [("photo_t", "test", "photo", "t")])
+    _targets(tmp_path, "test", [_target("photo_t", "t1")])
+    config = tmp_path / e2.DEFAULT_CONFIG
+    config.parent.mkdir(parents=True)
+    base = {"selected_on": "val", "params": {}, "line_psm": 7}
+    for pad in (None, True, -1, "4"):
+        config.write_text(json.dumps({**base, **({} if pad is None else {"crop_pad_px": pad})}), encoding="utf-8")
+        assert e2.main(["--split", "test", "--root", str(tmp_path)]) == 1
+
+
+def test_read_selected_stays_params_only_for_e3_and_ui(tmp_path: Path) -> None:
+    path = tmp_path / "c.json"
+    path.write_text(json.dumps({"selected_on": "val", "params": {}}), encoding="utf-8")
+    assert e2._read_selected(path) == ocr_mod.resolve_config({})   # E3/UI contract unchanged
+    with pytest.raises(ValueError):
+        e2._read_frozen(path)                                      # E2 needs crop_pad_px and line_psm
