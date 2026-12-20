@@ -9,15 +9,15 @@ raised CER.
     python -m blackglass.eval e2 --split val            # evaluate with current (frozen or default) params
     python -m blackglass.eval e2 --split test           # requires the frozen validation config
 
-Inputs: dataset manifest (image_id -> relative_path, split, kind, width, height, sha256) and
+Inputs: dataset manifest (including template_id, capture_group and gt_path) and
 target-line ground truth JSONL (``schemas/target_line.schema.json``, default
 ``data/annotations/targets_<split>.jsonl``). Only ``status == verified`` lines are scored;
 ``illegible`` lines are counted and excluded.
 
-Cohort (shared with E3, see ``check_cohort``): every manifest image of the split whose kind is
-``photo`` or ``screenshot`` (BG-C1: "designated screenshot subset eligible for E2/E3") must have at
-least one target record. Missing images are reported in ``metrics.json``; a run with missing images
-is never ``complete``, and ``--tune`` and ``--split test`` refuse an incomplete cohort.
+Cohort: each photo and screenshot needs one annotation per template line with nonempty targets.
+Use ``<template_id>/t<line_id:02d>`` (or local ``t<line_id>``), using the original template line_id.
+Template text is never used as an OCR reference. Missing images and lines are reported in
+``metrics.json``. Both ``--tune`` and ``--split test`` refuse an incomplete cohort.
 
 Crop padding: ``--tune`` records ``crop_pad_px`` in the frozen config; every later run uses that
 value and refuses a different ``--pad``.
@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import itertools
 import json
 import re
@@ -48,12 +49,14 @@ from blackglass.eval import _common
 from blackglass.text_metrics import NORMALIZATION_POLICY, cer, edit_distance, normalize_text
 
 DEFAULT_MANIFEST = Path("manifests/dataset_manifest.csv")
+FROZEN_SPLIT = Path("manifests/split_v1.json")
 DEFAULT_CONFIG = ocr_mod.SELECTED_CONFIG_PATH
 DEFAULT_OUT = Path("outputs/e2")
 TARGET_SCHEMA = "bg-c1-target-line/1"
 TARGET_STATUSES = ("verified", "illegible")
 COHORT_KINDS = ("photo", "screenshot")  # BG-C1 §4: designated screenshot subset is eligible for E2/E3
-MANIFEST_FIELDS = ("image_id", "relative_path", "split", "kind", "width", "height", "sha256")
+MANIFEST_FIELDS = ("image_id", "relative_path", "split", "kind", "width", "height", "sha256",
+                   "template_id", "gt_path", "capture_group")
 LINE_PSM = 7          # Tesseract: treat the crop as a single text line
 DEFAULT_CROP_PAD = 4  # px of context around the annotated line box (canonical pixels)
 TUNE_GRID: dict[str, tuple[Any, ...]] = {
@@ -137,6 +140,38 @@ def read_images(manifest_path: Path) -> dict[str, dict[str, str]]:
     return images
 
 
+def _template_boxes(root: Path, row: Mapping[str, str]) -> dict[str, list[int]]:
+    """Index line identities once per template, even if a line contains several fields."""
+    path = (root / row["gt_path"]).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise ValueError(f"{path}: template path leaves the dataset root")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    template = row["template_id"]
+    if not template or not isinstance(data, dict) or data.get("template_id") != template:
+        raise ValueError(f"{path}: template_id mismatch for {template!r}")
+    if row["kind"] == "screenshot" and (data.get("width"), data.get("height")) != (
+            int(row["width"]), int(row["height"])):
+        raise ValueError(f"{path}: screenshot dimensions differ from the template")
+    if not isinstance(data.get("lines"), list):
+        raise ValueError(f"{path}: missing template lines")
+    boxes = {}
+    seen = set()
+    for line in data["lines"]:
+        if not isinstance(line, dict) or not isinstance(line.get("targets"), list):
+            raise ValueError(f"{path}: invalid template line")
+        number = line.get("line_id")
+        if type(number) is not int or number < 0 or number in seen:
+            raise ValueError(f"{path}: invalid or duplicate line_id {number!r}")
+        seen.add(number)
+        if line["targets"]:
+            if not _valid_box(line.get("bbox")):
+                raise ValueError(f"{path}: invalid bbox for line {number}")
+            boxes[f"{template}/t{number:02d}"] = line["bbox"]
+    if not boxes:
+        raise ValueError(f"{path}: no target lines")
+    return boxes
+
+
 def check_cohort(targets: Sequence[Target], images: Mapping[str, Mapping[str, str]], split: str,
                  root: Path | None = None) -> dict[str, Any]:
     """Validate targets against the manifest and report the split cohort (shared E2/E3 rule).
@@ -144,8 +179,12 @@ def check_cohort(targets: Sequence[Target], images: Mapping[str, Mapping[str, st
     Raises ``ValueError`` for a record that cannot be trusted: unknown image, wrong split, kind
     outside ``photo``/``screenshot``, box outside the canonical (EXIF-oriented) image, malformed
     manifest SHA-256, or (when ``root`` is given) an image file whose SHA-256 differs from the
-    manifest. Missing images are not an error here; they are returned so callers can decide.
+    manifest. Missing lines and images are returned so callers can decide.
     """
+    required = sorted(k for k, r in images.items() if r["split"] == split and r["kind"] in COHORT_KINDS)
+    expected = {k: _template_boxes(root or Path.cwd(), images[k]) for k in required}
+    remaining = {k: set(expected[k]) for k in required}
+    seen_boxes = set()
     for t in targets:
         row = images.get(t.image_id)
         if row is None:
@@ -155,9 +194,25 @@ def check_cohort(targets: Sequence[Target], images: Mapping[str, Mapping[str, st
         if row["kind"] not in COHORT_KINDS:
             raise ValueError(f"target {t.target_id}: image {t.image_id} has kind {row['kind']!r}")
         width, height = int(row["width"]), int(row["height"])
-        if t.box[2] > width or t.box[3] > height:
+        if not _valid_box(list(t.box)) or t.box[2] > width or t.box[3] > height:
             raise ValueError(f"target {t.target_id}: box {t.box} is outside image {t.image_id} ({width}x{height})")
-    required = sorted(k for k, r in images.items() if r["split"] == split and r["kind"] in COHORT_KINDS)
+        template = row["template_id"]
+        match = re.fullmatch(rf"(?:{re.escape(template)}/)?t([0-9]+)", t.target_id)
+        key = f"{template}/t{int(match[1]):02d}" if match else None
+        if key is None or key not in expected[t.image_id]:
+            raise ValueError(f"{t.image_id}: unexpected target {t.target_id!r} for {template}")
+        if key not in remaining[t.image_id]:
+            raise ValueError(f"{t.image_id}: duplicate target {key}")
+        remaining[t.image_id].remove(key)
+        if (t.image_id, t.box) in seen_boxes:
+            raise ValueError(f"{t.image_id}: duplicate box for target {key}")
+        seen_boxes.add((t.image_id, t.box))
+        # Only original template screenshots share coordinates with template ground truth.
+        if row["kind"] == "screenshot":
+            x1, y1, x2, y2 = expected[t.image_id][key]
+            if t.box[0] >= x2 or x1 >= t.box[2] or t.box[1] >= y2 or y1 >= t.box[3]:
+                raise ValueError(f"{t.image_id}: box misses screenshot line {key}")
+    missing_targets = {k: sorted(ids) for k, ids in remaining.items() if ids}
     covered = {t.image_id for t in targets}
     missing = [k for k in required if k not in covered]
     used = sorted(covered)
@@ -173,7 +228,9 @@ def check_cohort(targets: Sequence[Target], images: Mapping[str, Mapping[str, st
                 raise ValueError(f"image {image_id}: file SHA-256 differs from the manifest")
     return {
         "required_images": len(required), "covered_images": len(set(required) & covered),
-        "missing_images": missing, "complete": not missing,
+        "missing_images": missing, "complete": bool(required) and not missing_targets,
+        "required_targets": sum(map(len, expected.values())), "covered_targets": len(targets),
+        "missing_targets": missing_targets,
         "required_by_kind": {k: sum(images[i]["kind"] == k for i in required) for k in COHORT_KINDS},
         "missing_by_kind": {k: sum(images[i]["kind"] == k for i in missing) for k in COHORT_KINDS},
     }
@@ -389,8 +446,43 @@ def _write_csv(path: Path, rows: Sequence[Mapping[str, Any]]) -> None:
             writer.writerow({k: ("" if row.get(k) is None else row.get(k)) for k in PER_SAMPLE_COLUMNS})
 
 
-def _read_frozen(path: Path) -> tuple[dict[str, Any], int]:
-    """Frozen validation config -> (OCR params, crop padding). Used by E2 and E3."""
+def _digest(record: Mapping[str, Any]) -> str:
+    payload = json.dumps(record, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _selection_inputs(root: Path, manifest: Path, images: Mapping[str, Mapping[str, str]],
+                      validation: Path, info: Mapping[str, Any]) -> dict[str, Any]:
+    """Bind a selection to its validation data, frozen group assignment and OCR runtime."""
+    split_path = root / FROZEN_SPLIT
+    split = json.loads(split_path.read_text(encoding="utf-8"))
+    if not isinstance(split, dict) or not isinstance(split.get("groups"), dict):
+        raise ValueError(f"{split_path}: missing frozen groups")
+    groups = split["groups"]
+    if set(groups) != {row["capture_group"] for row in images.values()} or any(
+            groups[row["capture_group"]] != row["split"] for row in images.values()):
+        raise ValueError(f"{manifest}: group assignments differ from {split_path}")
+    templates = {row["gt_path"] for row in images.values()
+                 if row["split"] == "val" and row["kind"] in COHORT_KINDS}
+    template_hashes = {}
+    for name in sorted(templates):
+        path = (root / name).resolve()
+        if not path.is_relative_to(root):
+            raise ValueError(f"{path}: template path leaves the dataset root")
+        template_hashes[name] = _common.file_sha256(path)
+    return {
+        "dataset_manifest_sha256": _common.file_sha256(manifest),
+        "split_sha256": _common.file_sha256(split_path),
+        "validation_targets_sha256": _common.file_sha256(validation),
+        "validation_templates_sha256": _digest(template_hashes),
+        "ocr_version": ocr_mod.OCR_VERSION, "tesseract": info["version"],
+        "ocr_packages": _common.package_versions(("numpy", "pillow", "pillow-heif", "opencv-python-headless",
+                                                 "opencv-python", "pytesseract")),
+    }
+
+
+def _read_frozen(path: Path) -> dict[str, Any]:
+    """Read and check the complete E2 selection record."""
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.get("selected_on") != "val":
         raise ValueError(f"{path} must have selected_on == 'val'")
@@ -399,7 +491,24 @@ def _read_frozen(path: Path) -> tuple[dict[str, Any], int]:
         raise ValueError(f"{path} must record a non-negative integer crop_pad_px")
     if data.get("line_psm") != LINE_PSM:
         raise ValueError(f"{path} must record line_psm == {LINE_PSM}")
-    return ocr_mod.resolve_config(data["params"]), pad
+    checksum = data.pop("record_sha256", None)
+    if checksum != _digest(data):
+        raise ValueError(f"{path}: missing or changed E2 configuration checksum")
+    if not isinstance(data.get("params"), dict) or set(data["params"]) != ocr_mod.CONFIG_KEYS - {"tesseract_cmd"}:
+        raise ValueError(f"{path}: expected a full set of frozen OCR parameters")
+    return data
+
+
+def _check_selection(data: Mapping[str, Any], root: Path, manifest: Path, images: Mapping[str, Mapping[str, str]],
+                     info: Mapping[str, Any], validation: Path | None) -> None:
+    if validation is None:
+        name = data.get("validation_targets")
+        if not isinstance(name, str) or not (root / name).resolve().is_relative_to(root):
+            raise ValueError("invalid validation_targets path in frozen config")
+        validation = root / name
+    for key, value in _selection_inputs(root, manifest, images, validation, info).items():
+        if data.get(key) != value:
+            raise ValueError(f"{key} differs from validation")
 
 
 def _read_selected(path: Path) -> dict[str, Any]:
@@ -438,10 +547,10 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
     if not verified:
         print("BLOCKED: no verified target lines", file=sys.stderr)
         return 1
-    if cohort["missing_images"]:
-        shown = ", ".join(cohort["missing_images"][:10])
-        message = (f"{len(cohort['missing_images'])}/{cohort['required_images']} {args.split} images have no "
-                   f"target records: {shown}")
+    if not cohort["complete"]:
+        shown = ", ".join(list(cohort["missing_targets"])[:10])
+        message = (f"{cohort['covered_targets']}/{cohort['required_targets']} {args.split} target lines covered; "
+                   f"images with missing lines: {shown}")
         if args.tune or args.split == "test":
             print(f"BLOCKED: incomplete cohort; {message}", file=sys.stderr)
             return 1
@@ -455,10 +564,14 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
             raise ValueError("--tune is only allowed on the val split")
         if config_path.exists() and not args.force:
             raise ValueError(f"{config_path} exists (frozen); pass --force only with a recorded team decision")
+        validation_name = targets_path.resolve().relative_to(root).as_posix()
+        selection = _selection_inputs(root, manifest_path, images, targets_path, info)
         base = ocr_mod.resolve_config({})
         pad = DEFAULT_CROP_PAD if args.pad is None else args.pad
     elif config_path.is_file():
-        base, pad = _read_frozen(config_path)
+        frozen = _read_frozen(config_path)
+        _check_selection(frozen, root, manifest_path, images, info, targets_path if args.split == "val" else None)
+        base, pad = ocr_mod.resolve_config(frozen["params"]), frozen["crop_pad_px"]
         if args.pad is not None and args.pad != pad:
             raise ValueError(f"--pad {args.pad} differs from the frozen crop_pad_px {pad} in {config_path}")
     elif args.split == "test":
@@ -468,30 +581,21 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
         pad = DEFAULT_CROP_PAD if args.pad is None else args.pad
         print(f"warning: {config_path} not found; using untuned defaults", file=sys.stderr)
 
-    cache: dict[str, np.ndarray] = {}
     crops = {}
-    for t in verified:
-        if t.image_id not in cache:
-            cache = {t.image_id: load_canonical_rgb(root / images[t.image_id]["relative_path"])}  # one image in memory
-        crops[(t.image_id, t.target_id)] = crop_line(cache[t.image_id], t.box, pad)
+    for image_id, lines in itertools.groupby(targets, key=lambda t: t.image_id):
+        row = images[image_id]
+        image = load_canonical_rgb(root / row["relative_path"])
+        if image.shape[:2] != (int(row["height"]), int(row["width"])):
+            raise ValueError(f"{image_id}: decoded canonical dimensions differ from manifest")
+        for t in lines:
+            if t.status == "verified":
+                crops[(image_id, t.target_id)] = crop_line(image, t.box, pad)
+        del image
 
     tuning = None
     if args.tune:
         tuning = tune(crops, verified, base)
         base = tuning["params"]
-        record = {
-            "selected_on": "val", "criterion": "mean CER (clahe stage, then adaptive stage)", "ocr_version": ocr_mod.OCR_VERSION,
-            "params": {k: v for k, v in base.items() if k != "tesseract_cmd"}, "line_psm": LINE_PSM, "crop_pad_px": pad,
-            "grid": {k: list(v) for k, v in TUNE_GRID.items()}, "n_lines": len(verified),
-            "validation_targets_sha256": _common.file_sha256(targets_path),
-            "cohort": {k: cohort[k] for k in ("required_images", "covered_images", "required_by_kind")},
-            "tesseract": info["version"], "created_utc": datetime.now(timezone.utc).isoformat(),
-        }
-        config_path.parent.mkdir(parents=True, exist_ok=True)
-        with atomic_text_writer(config_path) as stream:
-            json.dump(record, stream, ensure_ascii=False, indent=2)
-            stream.write("\n")
-        print(f"frozen preprocessing params -> {config_path}")
 
     rows = evaluate_lines(crops, verified, OCR_MODES, base)
     add_deltas(rows)
@@ -502,7 +606,7 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
     metrics = {
         "experiment": "e2", "split": args.split, "metric": "CER = (S + D + I) / reference characters (NFC, whitespace collapsed)",
         "normalization": NORMALIZATION_POLICY, "modes": list(OCR_MODES), "cumulative": True,
-        "complete": cohort["complete"] and all(s["unavailable"] == 0 for s in summary.values()),
+        "complete": cohort["complete"] and len(paired_cohort(rows, OCR_MODES)) == len(verified),
         "cohort": cohort,
         "comparison_basis": "paired cohort: lines with successful OCR in all four modes; all_ok kept separately",
         "per_mode": summary,
@@ -521,7 +625,8 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
     _common.write_run_manifest(
         directory, experiment="e2", split=args.split, argv=argv, seed=None,
         inputs={"manifest": manifest_path, "targets": targets_path,
-                "ocr_config": config_path if config_path.is_file() else None},
+                "split": root / FROZEN_SPLIT if (root / FROZEN_SPLIT).is_file() else None,
+                "ocr_config": config_path if not args.tune and config_path.is_file() else None},
         config={"params": metrics["params"], "line_psm": LINE_PSM, "crop_pad_px": pad, "tuned_now": bool(args.tune)},
         extra={"tesseract_cmd": info["cmd"], "tesseract_version": info["version"], "tesseract_options": info["options"],
                "lang": info["lang"], "confidence_policy": info["confidence_policy"], "normalization": NORMALIZATION_POLICY,
@@ -535,6 +640,25 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
         print("WARNING: incomplete run (missing target records or OCR unavailable); see cohort and coverage in "
               "metrics.json", file=sys.stderr)
     print(f"-> {directory}")
+    if not metrics["complete"] and (args.tune or args.split == "test"):
+        return 1
+    if args.tune:
+        # Publish only after all four modes and the run artifacts have succeeded, including --force.
+        if selection != _selection_inputs(root, manifest_path, images, targets_path, info):
+            raise ValueError("validation inputs changed during tuning")
+        record = {
+            **selection, "validation_targets": validation_name,
+            "selected_on": "val", "criterion": "mean CER (clahe stage, then adaptive stage)",
+            "params": metrics["params"], "line_psm": LINE_PSM, "crop_pad_px": pad,
+            "grid": {k: list(v) for k, v in TUNE_GRID.items()}, "n_lines": len(verified),
+            "cohort": cohort, "created_utc": datetime.now(timezone.utc).isoformat(),
+        }
+        record["record_sha256"] = _digest(record)
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        with atomic_text_writer(config_path) as stream:
+            json.dump(record, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            stream.write("\n")
+        print(f"frozen preprocessing params -> {config_path}")
     return 0
 
 

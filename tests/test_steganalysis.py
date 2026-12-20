@@ -15,7 +15,7 @@ from PIL import Image
 from blackglass import steganalysis as st
 from blackglass.contracts import ScoreStatus, is_flagged
 from blackglass.eval import _reference_score
-from blackglass.data.manifest import write_manifest
+from blackglass.data.manifest import read_manifest, write_manifest
 from blackglass.stego.fixtures import CONDITIONS, FIXTURE_COLUMNS, embed, fixture_seed
 
 
@@ -122,6 +122,14 @@ def test_select_threshold_rules() -> None:
     assert ba == 0.5 and t < 0.3  # lowest threshold wins
     with pytest.raises(ValueError):
         st.select_threshold([], [0.1])
+
+
+def test_equal_balanced_accuracy_uses_lowest_threshold_despite_roundoff() -> None:
+    clean = [0.2] + [0.4] * 23
+    embedded = [0.1] + [0.2] * 2 + [0.5] * 45
+    # The second candidate gains two positives but loses one negative.
+    assert st.select_threshold(clean, embedded) == (0.1, 49 / 96)
+    assert st.balanced_accuracy(clean, embedded, 0.2) == 49 / 96
 
 
 def _cover_sha(i: int) -> str:
@@ -262,6 +270,29 @@ def _refused(root: Path, rows: list[dict]) -> bool:
     return code == 1 and not (root / st.THRESHOLD_PATH).exists()
 
 
+def test_missing_entire_cover_blocks_selection_before_scoring(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _dataset(tmp_path)
+    monkeypatch.setattr(st, "score_png", lambda raw: pytest.fail("incomplete cohort reached scorer"))
+    assert _refused(tmp_path, _rows(tmp_path)[3:])
+
+
+def test_only_validation_photos_are_covers(tmp_path: Path) -> None:
+    _dataset(tmp_path, extra=((4, "train"), (5, "test")))
+    path = tmp_path / st.DATASET_MANIFEST
+    dataset = read_manifest(path)
+    dataset[0]["kind"] = "screenshot"
+    write_manifest(path, dataset)
+    rows = _rows(tmp_path)
+    assert _refused(tmp_path, rows)
+    _write_fixtures(tmp_path, rows[3:])
+    assert st.main(["select", "--root", str(tmp_path)]) == 0
+
+
+def test_ambiguous_cover_id_blocks_selection(tmp_path: Path) -> None:
+    _dataset(tmp_path, extra=((0, "val"),))
+    assert _refused(tmp_path, _rows(tmp_path))
+
+
 def test_select_refuses_two_clean_one_lsb010_one_lsb050(tmp_path: Path) -> None:
     _dataset(tmp_path, n=2)
     rows = [_fixture_row(tmp_path, 0, "clean"), _fixture_row(tmp_path, 1, "clean"),
@@ -285,6 +316,7 @@ def test_select_refuses_duplicate_cover_condition(tmp_path: Path) -> None:
     {"seed": "1"},                                              # seed does not follow the recipe
     {"path": "data/fixtures/e4/val/elsewhere.png"},             # path outside the recorded layout
     {"verified": "False"},
+    {"dry_run": ""},
     {"condition": "lsb020"},
 ])
 def test_select_refuses_invalid_fixture_rows(tmp_path: Path, change: dict) -> None:

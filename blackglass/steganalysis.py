@@ -158,10 +158,15 @@ def score_png(raw_bytes: bytes, *, threshold: float | None = None) -> ScoreResul
 
 # --- threshold ----------------------------------------------------------------------------------
 
+def _ba_numerator(clean: Sequence[float], embedded: Sequence[float], threshold: float) -> int:
+    """Common denominator is 2 * n_clean * n_embedded for every candidate."""
+    tn = sum(1 for s in clean if not is_flagged(s, threshold))
+    tp = sum(1 for s in embedded if is_flagged(s, threshold))
+    return tn * len(embedded) + tp * len(clean)
+
+
 def balanced_accuracy(clean: Sequence[float], embedded: Sequence[float], threshold: float) -> float:
-    specificity = sum(not is_flagged(s, threshold) for s in clean) / len(clean)
-    recall = sum(is_flagged(s, threshold) for s in embedded) / len(embedded)
-    return (specificity + recall) / 2.0
+    return _ba_numerator(clean, embedded, threshold) / (2 * len(clean) * len(embedded))
 
 
 def select_threshold(clean: Sequence[float], embedded: Sequence[float]) -> tuple[float, float]:
@@ -172,12 +177,9 @@ def select_threshold(clean: Sequence[float], embedded: Sequence[float]) -> tuple
     if not all(math.isfinite(v) for v in values):
         raise ValueError("scores must be finite")
     candidates = sorted({*values, math.nextafter(min(values), -math.inf)})
-    best_t, best_ba = candidates[0], -1.0
-    for t in candidates:  # ascending, strict '>' keeps the lowest of tied thresholds
-        ba = balanced_accuracy(clean, embedded, t)
-        if ba > best_ba:
-            best_t, best_ba = t, ba
-    return best_t, best_ba
+    # Compare integer numerators. max keeps the first (lowest) threshold on an exact tie.
+    best_t = max(candidates, key=lambda t: _ba_numerator(clean, embedded, t))
+    return best_t, balanced_accuracy(clean, embedded, best_t)
 
 
 def _sha256(path: Path) -> str:
@@ -218,15 +220,19 @@ def _val_fixture_rows(manifest: Path, dataset: Path) -> list[dict[str, str]]:
     rows = [row for row in all_rows if row["split"] == "val"]  # other splits: never opened
     if not rows:
         raise ValueError(f"{manifest} has no val fixtures")
-    dry = [r["fixture_id"] for r in rows if _truthy(r["dry_run"])]
+    dry = [r["fixture_id"] for r in rows if (r["dry_run"] or "").strip().lower() not in {"false", "0"}]
     if dry:
-        raise ValueError(f"{len(dry)} val fixtures are dry-run development fixtures; refusing to freeze a threshold")
+        raise ValueError(f"{len(dry)} val fixtures have dry_run other than false; refusing to freeze a threshold")
     unverified = [r["fixture_id"] for r in rows if not _truthy(r["verified"])]
     if unverified:
         raise ValueError(f"unverified val fixtures: {', '.join(unverified[:5])}")
     if not dataset.is_file():
         raise ValueError(f"dataset manifest {dataset} is required to check fixture covers")
-    covers = {row["image_id"]: row for row in read_manifest(dataset)}
+    sources = read_manifest(dataset)
+    image_ids = [row["image_id"] for row in sources]
+    if len(image_ids) != len(set(image_ids)) or any(not key.strip() for key in image_ids):
+        raise ValueError(f"{dataset} has empty or duplicate image_id values")
+    covers = {row["image_id"]: row for row in sources if row["split"] == "val" and row["kind"] == "photo"}
 
     by_cover: dict[str, dict[str, dict[str, str]]] = {}
     for row in rows:
@@ -240,7 +246,7 @@ def _val_fixture_rows(manifest: Path, dataset: Path) -> list[dict[str, str]]:
             raise ValueError(f"{fid}: image_id and cover_id differ")
         source = covers.get(row["cover_id"])
         if source is None:
-            raise ValueError(f"{fid}: cover {row['cover_id']!r} is missing from the dataset manifest")
+            raise ValueError(f"{fid}: cover {row['cover_id']!r} is not a validation photo in the dataset manifest")
         if (row["cover_sha256"] != source["sha256"] or row["split"] != source["split"]
                 or row["capture_group"] != source["capture_group"]):
             raise ValueError(f"{fid}: cover SHA-256, split or capture group differs from the dataset manifest")
@@ -253,7 +259,9 @@ def _val_fixture_rows(manifest: Path, dataset: Path) -> list[dict[str, str]]:
         if condition in conditions:
             raise ValueError(f"cover {row['cover_id']}: duplicate {condition!r} fixture")
         conditions[condition] = row
-    incomplete = {cover: sorted(set(CONDITIONS) - set(c)) for cover, c in by_cover.items() if set(c) != set(CONDITIONS)}
+    # Start from the independent dataset so an absent triple cannot disappear from the denominator.
+    incomplete = {cover: sorted(missing) for cover in covers
+                  if (missing := set(CONDITIONS).difference(by_cover.get(cover, {})))}
     if incomplete:
         cover, absent_conditions = next(iter(sorted(incomplete.items())))
         raise ValueError(f"{len(incomplete)} val covers lack a condition (e.g. {cover}: {', '.join(absent_conditions)})")

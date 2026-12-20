@@ -27,7 +27,7 @@ def test_edit_distance_and_cer() -> None:
         e2.cer("  ", "x")
 
 
-MANIFEST_HEADER = "image_id,relative_path,split,kind,width,height,sha256\n"
+MANIFEST_HEADER = "image_id,relative_path,split,kind,width,height,sha256,template_id,gt_path,capture_group\n"
 
 
 def _image(root: Path, name: str, shade: int = 255) -> tuple[str, str]:
@@ -38,14 +38,23 @@ def _image(root: Path, name: str, shade: int = 255) -> tuple[str, str]:
     return f"data/raw/{name}.png", hashlib.sha256(raw).hexdigest()
 
 
-def _manifest(root: Path, rows: list[tuple[str, str, str, str]]) -> None:
+def _manifest(root: Path, rows: list[tuple[str, str, str, str]], line_ids: tuple[int, ...] = (1,)) -> None:
     """rows: (image_id, split, kind, shade-name); every image is 120x40."""
     lines = []
     for image_id, split, kind, name in rows:
         rel, sha = _image(root, name, 200 + len(lines))
-        lines.append(f"{image_id},{rel},{split},{kind},120,40,{sha}\n")
+        gt = f"data/{name}.json"
+        template = {"template_id": name, "width": 120, "height": 40,
+                    "lines": [{"line_id": 0, "targets": []}] + [
+                        {"line_id": i, "targets": [{"field": "a"}, {"field": "b"}],
+                         "bbox": [5, 5, 100, 30] if j == 0 else [5, 31, 100, 39]}
+                        for j, i in enumerate(line_ids)]}
+        (root / gt).write_text(json.dumps(template), encoding="utf-8")
+        lines.append(f"{image_id},{rel},{split},{kind},120,40,{sha},{name},{gt},{name}\n")
     (root / "manifests").mkdir(exist_ok=True)
     (root / "manifests/dataset_manifest.csv").write_text(MANIFEST_HEADER + "".join(lines), encoding="utf-8")
+    groups = {name: split for _, split, _, name in rows}
+    (root / "manifests/split_v1.json").write_text(json.dumps({"groups": groups}), encoding="utf-8")
 
 
 def _target(image_id: str, target_id: str, text: str = "Ayşe 123", box: object = (5, 5, 100, 30),
@@ -64,13 +73,13 @@ def _targets(root: Path, split: str, records: list[dict]) -> Path:
 
 
 def _write_inputs(root: Path, split: str = "val") -> None:
-    _manifest(root, [("photo_a", split, "photo", "a")])
+    _manifest(root, [("photo_a", split, "photo", "a")], (1, 2))
     (root / "data/annotations").mkdir(parents=True)
     lines = [
         {"schema_version": "bg-c1-target-line/1", "image_id": "photo_a", "target_id": "t1",
          "box_xyxy": [5, 5, 100, 30], "reference_text": "Ayşe 123", "region_id": None, "status": "verified"},
         {"schema_version": "bg-c1-target-line/1", "image_id": "photo_a", "target_id": "t2",
-         "box_xyxy": [5, 5, 100, 30], "reference_text": "", "region_id": None, "status": "illegible"},
+         "box_xyxy": [5, 31, 100, 39], "reference_text": "", "region_id": None, "status": "illegible"},
     ]
     (root / f"data/annotations/targets_{split}.jsonl").write_text(
         "\n".join(json.dumps(l, ensure_ascii=False) for l in lines) + "\n", encoding="utf-8")
@@ -161,6 +170,58 @@ def test_per_line_delta_vs_raw(tmp_path: Path, mocked: None) -> None:
     assert float(rows["clahe"]["delta_vs_raw"]) == pytest.approx(-0.25)
 
 
+def test_incomplete_tune_or_test_fails_and_preserves_config(
+        tmp_path: Path, mocked: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    _manifest(tmp_path, [("v", "val", "photo", "a"), ("t", "test", "photo", "b")])
+    for split in ("val", "test"):
+        _targets(tmp_path, split, [_target(split[0], "t1")])
+    args = ["--root", str(tmp_path), "--split"]
+    config = tmp_path / e2.DEFAULT_CONFIG
+    assert e2.main([*args, "val", "--tune"]) == 0
+    original = config.read_bytes()
+
+    def fail_raw(image, regions, *, preprocessing, config):
+        if preprocessing == "raw":
+            return OCRResult(OCRStatus.ERROR, warnings=("timeout",))
+        return _fake_ocr(image, regions, preprocessing=preprocessing, config=config)
+
+    monkeypatch.setattr(ocr_mod, "ocr", fail_raw)
+    assert e2.main([*args, "val", "--tune", "--force"]) == 1
+    assert config.read_bytes() == original
+    assert e2.main([*args, "test"]) == 1
+    assert not _run_metrics(tmp_path, "test")["complete"]
+    config.unlink()
+    assert e2.main([*args, "val", "--tune"]) == 1
+    assert not config.exists()
+
+
+def test_frozen_inputs_checked_before_test_ocr(tmp_path: Path, mocked: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    _manifest(tmp_path, [("v", "val", "photo", "a"), ("t", "test", "photo", "b")])
+    val = _targets(tmp_path, "val", [_target("v", "t1")])
+    _targets(tmp_path, "test", [_target("t", "t1", text="separate test reference")])
+    args = ["--root", str(tmp_path), "--split"]
+    assert e2.main([*args, "val", "--tune"]) == 0
+    monkeypatch.setattr(ocr_mod, "ocr", lambda *a, **kw: pytest.fail("stale config reached OCR"))
+    for path in (val, tmp_path / e2.DEFAULT_MANIFEST, tmp_path / "manifests/split_v1.json"):
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        assert e2.main([*args, "test"]) == 1
+        path.write_bytes(original)
+    config = tmp_path / e2.DEFAULT_CONFIG
+    record = json.loads(config.read_text(encoding="utf-8"))
+    record["params"]["clahe_tile"] = 16
+    config.write_text(json.dumps(record), encoding="utf-8")
+    assert e2.main([*args, "test"]) == 1
+    assert not (tmp_path / "outputs/e2/test").exists()
+
+
+def test_tune_rejects_split_disagreement(tmp_path: Path, mocked: None) -> None:
+    _write_inputs(tmp_path)
+    (tmp_path / "manifests/split_v1.json").write_text('{"groups":{"a":"test"}}')
+    assert e2.main(["--root", str(tmp_path), "--split", "val", "--tune"]) == 1
+    assert not (tmp_path / e2.DEFAULT_CONFIG).exists()
+
+
 # --- regression tests for the 17 Dec review (Cemre): cohort, target rules, crop padding ----------
 
 def _run_metrics(root: Path, split: str) -> dict:
@@ -181,6 +242,50 @@ def test_missing_split_images_are_reported_and_never_complete(tmp_path: Path, mo
     assert metrics["cohort"]["missing_by_kind"] == {"photo": 1, "screenshot": 1}
     assert e2.main(["--split", "val", "--tune", "--root", str(tmp_path)]) == 1   # cannot freeze on it
     assert not (tmp_path / e2.DEFAULT_CONFIG).exists()
+
+
+def test_missing_lines_even_with_all_images_present(tmp_path: Path, mocked: None) -> None:
+    _manifest(tmp_path, [("p", "val", "photo", "a"), ("s", "val", "screenshot", "b")], (8, 12))
+    records = [_target("p", "a/t08"), _target("s", "b/t08")]
+    _targets(tmp_path, "val", records)
+    args = ["--split", "val", "--root", str(tmp_path)]
+    assert e2.main(args) == 0
+    cohort = _run_metrics(tmp_path, "val")["cohort"]
+    assert not cohort["complete"] and not cohort["missing_images"]
+    assert (cohort["required_targets"], cohort["covered_targets"]) == (4, 2)
+    assert cohort["missing_targets"] == {"p": ["a/t12"], "s": ["b/t12"]}
+    assert e2.main([*args, "--tune"]) == 1
+    assert not (tmp_path / e2.DEFAULT_CONFIG).exists()
+    _targets(tmp_path, "val", records + [
+        _target(i, "t12", "", (5, 31, 100, 39), status="illegible") for i in ("p", "s")])
+    assert e2.main([*args, "--tune"]) == 0
+    assert _run_metrics(tmp_path, "val")["counts"]["illegible_excluded"] == 2
+
+
+@pytest.mark.parametrize("second", [
+    _target("p", "a/t01", box=(5, 31, 100, 39)),  # alias of t1
+    _target("p", "b/t02", box=(5, 31, 100, 39)),  # wrong template
+    _target("p", "t3", box=(5, 31, 100, 39)),     # invented line
+    _target("p", "t2"),                           # reused coordinates
+])
+def test_wrong_line_identity_or_geometry(tmp_path: Path, mocked: None, second: dict) -> None:
+    _manifest(tmp_path, [("p", "val", "photo", "a")], (1, 2))
+    _targets(tmp_path, "val", [_target("p", "t1"), second])
+    assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
+
+
+def test_in_bounds_screenshot_box_on_wrong_line(tmp_path: Path, mocked: None) -> None:
+    _manifest(tmp_path, [("s", "val", "screenshot", "s")])
+    _targets(tmp_path, "val", [_target("s", "s/t01", box=(5, 31, 100, 39))])
+    assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
+
+
+def test_wrong_canonical_size_even_for_illegible_image(tmp_path: Path, mocked: None) -> None:
+    _manifest(tmp_path, [("p", "val", "photo", "a"), ("q", "val", "photo", "b")])
+    _targets(tmp_path, "val", [_target("p", "t1"), _target("q", "t1", "", status="illegible")])
+    path = tmp_path / e2.DEFAULT_MANIFEST
+    path.write_text(path.read_text().replace("b.png,val,photo,120", "b.png,val,photo,121"))
+    assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
 
 
 def test_complete_cohort_includes_screenshots_and_illegible_only_images(tmp_path: Path, mocked: None) -> None:
