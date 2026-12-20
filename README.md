@@ -190,7 +190,7 @@ python -m blackglass.stego.fixtures freeze-recipe --seed 42 --max-side 2048
 # Build validation fixtures (for Çağlar's threshold selection), later the test fixtures
 python -m blackglass.stego.fixtures build --splits val
 python -m blackglass.stego.fixtures build --splits test       # refused without the frozen recipe
-python -m blackglass.stego.fixtures verify
+python -m blackglass.stego.fixtures verify                   # read-only; --write records the results
 ```
 
 For every photo in the validation and test splits, three 8-bit RGB PNGs are written to

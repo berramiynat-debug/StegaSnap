@@ -156,7 +156,7 @@ condition, rate, seed, base_seed, width, height, resized(bool), n_values, n_sele
 observed_change_fraction, verified(bool), verify_error, sha256, path.
 A failed verification is reported (non-zero exit + table), never silently dropped.
 
-`python -m blackglass.stego.fixtures verify` re-verifies all rows from disk.
+`python -m blackglass.stego.fixtures verify` re-verifies all rows from disk (read-only; `--write` updates the manifest).
 
 ---
 

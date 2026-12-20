@@ -57,7 +57,7 @@ def prepare_cover(path: Path, max_side: int) -> tuple[Pixels, bool]:
     """Decode an EXIF-oriented, optionally resized 8-bit RGB cover."""
     if max_side < 1:
         raise ValueError("max-side must be positive")
-    if path.suffix.lower() == ".heic":
+    if path.suffix.lower().startswith((".heic", ".heif")):  # Drive can rename to ".HEIC_"
         try:
             from pillow_heif import register_heif_opener
         except ImportError as exc:
@@ -420,7 +420,8 @@ def _write_manifest(manifest: Path, rows: Sequence[Row | FixtureRow]) -> None:
         writer.writerows(rows)
 
 
-def _verify(root: Path) -> int:
+def _verify(root: Path, *, write: bool = False) -> int:
+    """Re-check every fixture; the (frozen) manifest is only rewritten when ``write`` is set."""
     manifest = _local_output(root, FIXTURE_MANIFEST)
     rows = read_csv(manifest, FIXTURE_COLUMNS)
     covers = {row["image_id"]: row for row in read_manifest(root / MANIFEST_PATH)}
@@ -453,7 +454,8 @@ def _verify(root: Path) -> int:
         row.update(verified=str(ok), verify_error=error)
         if not ok:
             failures.append((row["fixture_id"], error))
-    _write_manifest(manifest, rows)
+    if write:
+        _write_manifest(manifest, rows)
     print(f"Verified {len(rows) - len(failures)}/{len(rows)} fixtures")
     return _report_failures(failures)
 
@@ -475,7 +477,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     build.add_argument("--kinds", default="photo", help="comma-separated photo and/or screenshot")
     build.add_argument("--limit", type=int, help="dry-run cover limit, ordered by image ID")
     build.add_argument("--overwrite", action="store_true")
-    verify = commands.add_parser("verify", help="re-verify existing fixtures from disk")
+    verify = commands.add_parser("verify", help="re-verify existing fixtures from disk (read-only)")
+    verify.add_argument("--write", action="store_true",
+                        help="also record the results in the fixture manifest (changes its hash)")
     freeze = commands.add_parser("freeze-recipe", help="freeze the fixture generation settings")
     freeze.add_argument("--seed", type=int, required=True)
     freeze.add_argument("--max-side", type=int, default=DEFAULT_MAX_SIDE)
@@ -486,7 +490,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         root = args.root.resolve()
         if args.command == "verify":
-            return _verify(root)
+            return _verify(root, write=args.write)
         if args.command == "freeze-recipe":
             return _freeze_recipe(root, args.seed, args.max_side)
         splits = _parse_choices(args.splits, SPLITS, "--splits")

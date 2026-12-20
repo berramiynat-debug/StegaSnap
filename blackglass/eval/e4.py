@@ -146,8 +146,12 @@ def _by_cover(rows: Sequence[Row], scores: Scores) -> dict[str, dict[str, float]
 def evaluate(
     rows: Sequence[Row], scores: Scores, threshold: float | None, *,
     results: Mapping[str, SampleScore], fixture_failures: Mapping[str, str],
+    missing: Sequence[tuple[str, str]] = (),
 ) -> Metrics:
-    """Summarize a split's scored fixtures without reading or writing any files."""
+    """Summarize a split's scored fixtures without reading or writing any files.
+
+    ``missing`` lists expected (cover_id, condition) pairs that have no fixture row.
+    """
     counts = {
         condition: dict(expected=0, verified=0, usable=0, invalid_by_reason=Counter())
         for condition in CONDITIONS
@@ -169,6 +173,9 @@ def evaluate(
                 grouped[condition].append(scores[fixture_id])
             else:
                 count["invalid_by_reason"][results[fixture_id].reason] += 1
+    for _, condition in missing:
+        counts[condition]["expected"] += 1
+        counts[condition]["invalid_by_reason"]["missing_fixture"] += 1
 
     covers = _by_cover(rows, scores)
     paired = {}
@@ -186,14 +193,16 @@ def evaluate(
             "median_delta": median(deltas) if deltas else None,
         }
 
-    usable = len(scores)
+    usable, expected = len(scores), len(rows) + len(missing)
     return {
-        "counts": counts, "n_covers": len({row["cover_id"] for row in rows}),
-        "complete": usable == len(rows), "coverage": usable / len(rows) if rows else None,
+        "counts": counts,
+        "n_covers": len({row["cover_id"] for row in rows} | {cover_id for cover_id, _ in missing}),
+        "complete": usable == expected, "coverage": usable / expected if expected else None,
         "fixture_check": {
-            "expected": len(rows), "verified": len(rows) - len(fixture_failures),
+            "expected": expected, "verified": len(rows) - len(fixture_failures),
             "failed": len(fixture_failures),
             "failures": [{"fixture_id": key, "reason": reason} for key, reason in fixture_failures.items()],
+            "missing": [{"cover_id": cover_id, "condition": condition} for cover_id, condition in missing],
         },
         "pooled": _comparison(grouped["clean"], grouped["lsb010"] + grouped["lsb050"], threshold),
         "per_rate": {rate: _comparison(grouped["clean"], grouped[rate], threshold) for rate in RATES},
@@ -570,6 +579,20 @@ def _dataset_covers(root: Path, split: str) -> dict[str, Row] | None:
     return {row["image_id"]: row for row in read_manifest(path)}
 
 
+def _missing_fixtures(
+    rows: Sequence[Row], split: str, covers: Mapping[str, Row] | None,
+) -> list[tuple[str, str]]:
+    """Expected (cover_id, condition) pairs without a row: every split photo needs every condition."""
+    present = {(row["cover_id"], row["condition"]) for row in rows}
+    expected = {cover_id for cover_id, _ in present}
+    if covers is not None:
+        expected.update(key for key, row in covers.items() if row["split"] == split and row["kind"] == "photo")
+    return [
+        (cover_id, condition) for cover_id in sorted(expected) for condition in CONDITIONS
+        if (cover_id, condition) not in present
+    ]
+
+
 def _check_inheritance(row: Row, covers: Mapping[str, Row]) -> None:
     source = covers.get(row["cover_id"])
     if source is None or row["image_id"] != source["image_id"]:
@@ -622,7 +645,11 @@ def run(
     root = root.resolve()
     manifest = root / manifest
     rows = _split_rows(manifest, split)
-    paths, failures = _fixture_paths(root, rows, _dataset_covers(root, split))
+    covers = _dataset_covers(root, split)
+    missing = _missing_fixtures(rows, split, covers)
+    for cover_id, condition in missing:
+        print(f"fixture missing from {manifest.name}: {cover_id} / {condition}", file=sys.stderr)
+    paths, failures = _fixture_paths(root, rows, covers)
     results = {
         fixture_id: SampleScore("fixture_check_failed", reason=reason)
         for fixture_id, reason in failures.items()
@@ -643,7 +670,7 @@ def run(
             results[fixture_id] = _score(scorer_fn, raw, threshold)
 
     scores = {key: sample.score for key, sample in results.items() if sample.score is not None}
-    metrics = evaluate(rows, scores, threshold, results=results, fixture_failures=failures)
+    metrics = evaluate(rows, scores, threshold, results=results, fixture_failures=failures, missing=missing)
     reference = scorer_spec == REFERENCE_SCORER or scorer_fn is _reference_score.score_png
     reportable = not reference and all(row["dry_run"] == "False" for row in rows)
     scorer_tag = _reference_score.SCORER_ID if reference else scorer_spec

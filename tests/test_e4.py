@@ -197,9 +197,11 @@ def test_fixture_failures_and_invalid_scores(
     config = e4.ThresholdConfig.read(_threshold(tmp_path, scorer="different:score"))
     result = e4.run(tmp_path, "val", scorer, "fake:score", config, e4.DEFAULT_OUT)
     assert seen == [b"a__clean", b"a__lsb010", b"b__lsb010", b"c__clean"]
-    assert not result["complete"] and result["coverage"] == 1 / 7
+    assert not result["complete"] and result["coverage"] == 1 / 9  # 7 rows + c without lsb010/lsb050
     assert result["fixture_check"]["failed"] == 3
-    assert result["counts"]["lsb010"]["invalid_by_reason"] == {"unsupported input": 1, "decode error": 1}
+    assert result["counts"]["lsb010"]["invalid_by_reason"] == {
+        "unsupported input": 1, "decode error": 1, "missing_fixture": 1,
+    }
     assert result["counts"]["clean"]["invalid_by_reason"]["inconsistent_flag"] == 1
     assert result["pooled"]["clean_false_positive_rate"] == 0
     for key in ("balanced_accuracy", "recall", "roc_auc"):
@@ -218,7 +220,7 @@ def test_threshold_free_duck_typed_result_and_duplicate_rejection(
     monkeypatch.setattr(e4, "_write_figures", lambda *args: None)
     clean = _row(tmp_path, "a", "clean")
     embedded = _row(tmp_path, "a", "lsb010")
-    _manifest(tmp_path, [clean, embedded])
+    _manifest(tmp_path, [clean, embedded, _row(tmp_path, "a", "lsb050")])
 
     def scorer(raw: bytes, *, threshold: float | None) -> object:
         assert threshold is None
@@ -360,3 +362,37 @@ def test_e4_test_split_requires_dataset_manifest(tmp_path: Path) -> None:
             tmp_path, "test", _reference_score.score_png, e4.REFERENCE_SCORER,
             e4.ThresholdConfig.read(threshold), Path("output"),
         )
+
+
+@pytest.mark.parametrize("drop", ["condition", "cover"])
+def test_e4_missing_fixture_rows_are_incomplete(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], drop: str,
+) -> None:
+    # Çağlar's 20 Dec audit: expected covers come from the dataset manifest, not from the fixture rows.
+    monkeypatch.setattr(e4, "_write_figures", lambda *args: None)
+    rows = [_row(tmp_path, cover, condition) for cover in ("a", "b") for condition in CONDITIONS]
+    for row in rows:
+        row["cover_sha256"] = row["cover_id"] * 64
+    write_manifest(tmp_path / MANIFEST_PATH, [dict.fromkeys(COLUMNS, "") | {
+        "image_id": key, "relative_path": f"{key}.jpg", "kind": kind, "split": split,
+        "capture_group": f"group_{key}", "sha256": key * 64,
+    } for key, kind, split in (
+        ("a", "photo", "val"), ("b", "photo", "val"), ("c", "screenshot", "val"), ("d", "photo", "test"),
+    )])
+
+    def scorer(raw: bytes, *, threshold: float | None) -> object:
+        return SimpleNamespace(status="not_calibrated", score=0.5, flagged=None, reason="")
+
+    _manifest(tmp_path, rows)
+    full = e4.run(tmp_path, "val", scorer, "fake:score", None, e4.DEFAULT_OUT)
+    assert full["complete"] and full["n_covers"] == 2 and full["fixture_check"]["missing"] == []
+
+    kept = rows[:5] if drop == "condition" else rows[:3]
+    _manifest(tmp_path, kept)
+    capsys.readouterr()
+    result = e4.run(tmp_path, "val", scorer, "fake:score", None, e4.DEFAULT_OUT)
+    assert not result["complete"] and result["coverage"] == len(kept) / 6
+    assert result["n_covers"] == 2 and result["fixture_check"]["expected"] == 6
+    assert {item["cover_id"] for item in result["fixture_check"]["missing"]} == {"b"}
+    assert result["counts"]["lsb050"]["invalid_by_reason"] == {"missing_fixture": 1}
+    assert "b / lsb050" in capsys.readouterr().err

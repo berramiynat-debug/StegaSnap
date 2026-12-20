@@ -225,7 +225,10 @@ def test_cli_build_and_verify(tmp_path: Path) -> None:
         pixels = np.array(png)
     pixels[0, 0, 0] ^= 1
     Image.fromarray(pixels).save(fixture)
-    tampered = _cli(tmp_path, "verify")
+    before = manifest.read_bytes()
+    assert _cli(tmp_path, "verify").returncode == 1
+    assert manifest.read_bytes() == before  # verify is read-only unless --write is given
+    tampered = _cli(tmp_path, "verify", "--write")
     assert tampered.returncode == 1
     assert "a__clean" in tampered.stderr and "SHA256 mismatch" in tampered.stderr
     checked = read_csv(manifest, FIXTURE_COLUMNS)
@@ -236,7 +239,7 @@ def test_cli_build_and_verify(tmp_path: Path) -> None:
         writer = csv.DictWriter(stream, fieldnames=FIXTURE_COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
-    assert fixtures.main(["verify", "--root", str(tmp_path)]) == 1
+    assert fixtures.main(["verify", "--write", "--root", str(tmp_path)]) == 1
     assert "non-selected values" in read_csv(manifest, FIXTURE_COLUMNS)[0]["verify_error"]
 
 
@@ -280,7 +283,7 @@ def test_verify_rejects_png_metadata_with_matching_hash(tmp_path: Path) -> None:
         writer = csv.DictWriter(stream, fieldnames=FIXTURE_COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
-    assert fixtures.main(["verify", "--root", str(tmp_path)]) == 1
+    assert fixtures.main(["verify", "--write", "--root", str(tmp_path)]) == 1
     assert "unexpected PNG chunks" in read_csv(manifest, FIXTURE_COLUMNS)[0]["verify_error"]
 
 
@@ -296,7 +299,7 @@ def test_verify_reports_unknown_condition(tmp_path: Path, condition: str) -> Non
         writer = csv.DictWriter(stream, fieldnames=FIXTURE_COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
-    assert fixtures.main(["verify", "--root", str(tmp_path)]) == 1
+    assert fixtures.main(["verify", "--write", "--root", str(tmp_path)]) == 1
     rows = read_csv(manifest, FIXTURE_COLUMNS)
     assert rows[0]["verified"] == "False" and "condition" in rows[0]["verify_error"]
     assert all(row["verified"] == "True" for row in rows[1:])
@@ -375,3 +378,22 @@ def test_unavailable_heic_is_a_reported_failure(
     failed = read_csv(tmp_path / FIXTURE_MANIFEST, FIXTURE_COLUMNS)
     assert len(failed) == 3
     assert all(row["verified"] == "False" and row["verify_error"] for row in failed)
+
+
+def test_verify_without_pngs_keeps_the_manifest(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _dataset(tmp_path, [("a", "photo", "val")])
+    assert _build(tmp_path) == 0
+    manifest = tmp_path / FIXTURE_MANIFEST
+    before = manifest.read_bytes()
+    for row in read_csv(manifest, FIXTURE_COLUMNS):
+        (tmp_path / row["path"]).unlink()
+    assert fixtures.main(["verify", "--root", str(tmp_path)]) == 1
+    assert "Verified 0/3" in capsys.readouterr().out
+    assert manifest.read_bytes() == before
+
+
+def test_drive_renamed_heic_is_decoded(tmp_path: Path) -> None:
+    heif = pytest.importorskip("pillow_heif")
+    path = tmp_path / "photo.HEIC_"
+    heif.from_pillow(Image.new("RGB", (64, 48), (110, 120, 130))).save(path, format="HEIF")
+    assert prepare_cover(path, 2048)[0].shape == (48, 64, 3)
