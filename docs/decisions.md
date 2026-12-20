@@ -20,10 +20,10 @@ chat and Oğuz records the message date here.
 ## Decisions
 
 ### D-G0-1 · Instructor approval (Proposal V6 p. 9)
-- **Status:** written approval from Dr. Suphi Uçar **reported by Oğuz on 2026-12-12** (in his working
-  session). The approval document itself is **not yet in the repository**.
-- **Action (MANUAL_ACTION_REQUIRED, owner Oğuz):** add the approval evidence (scan/screenshot or
-  e-mail date + sender) under `docs/approval/` and update this entry.
+- **Status:** **verbal** approval from Dr. Suphi Uçar, reported by Oğuz on 2026-12-20. This corrects the
+  2026-12-12 entry, which called it written. There is **no written evidence** in the repository.
+- **Open (owner Oğuz):** Proposal V6 asks for written approval. If a written confirmation is obtained
+  (e.g. an e-mail reply), add it under `docs/approval/` and update this entry.
 
 ### D-G0-2 · Contract identity
 - Contract text: `docs/contracts/BG-C1.md` (verbatim common section of the work packages).
@@ -154,6 +154,17 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   `manifests/e4_fixtures.csv` SHA-256 `cd82e13972109bedd798bef4cb14b35591b7795bb18c8046d28c15404fab2735`. The PNGs are git-ignored; they are
   rebuilt bit-identically with `python -m blackglass.stego.fixtures build --splits val` from the same
   photos, manifest and recipe, and `fixtures verify` checks every hash. Test fixtures not built yet.
+
+### D-G2-3 · Paper templates photographed from screens: no re-shoot (decided by Oğuz 2026-12-20)
+- **Decision:** option A of Çağlar's 20 Dec audit (section 2, `docs/reviews/2026-12-20_caglar_data_audit.md` on
+  `feature/caglar-ocr-score`). No new printed-paper photos are taken. Manifest, split v1, the E4 recipe,
+  the val fixtures and the E4 threshold stay unchanged.
+- **Label rule:** label what is visible. A paper template shown on a laptop screen is class 0 `screen`;
+  `paper_document` is only for printed paper.
+- **Consequence for E1:** printed paper appears in 16 photos, all by Çağlar (12 train, 4 val, **0 test**).
+  `paper_document` is therefore **not evaluated on test**, and the report must state this as a limitation.
+- **Berra's 20 excluded photos (D-G2-1):** they stay excluded, so the frozen data does not change. Their
+  exclusion reason also applies to 60 photos that are in split v1; the report should say so.
 
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.

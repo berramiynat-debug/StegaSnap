@@ -5,7 +5,7 @@
 - **Branch:** `feature/oguz-data-e4` · **base commit:** `2888b8e` (pre-BG-C1 phases 0–4) ·
   **current commit:** the commit that adds this file (see `git log -1`).
 - **Date:** 2026-12-12 · **Environment:** Windows 11, Python 3.11.9 `.venv`, CPU only.
-- **Authorization:** written instructor approval reported by Oğuz on 2026-12-12; evidence file not
+- **Authorization:** verbal instructor approval reported by Oğuz (corrected 2026-12-20); written evidence not
   yet in the repo (decision D-G0-1, MANUAL_ACTION_REQUIRED). Team sign-off of BG-C1/1 pending for
   Cemre, Çağlar, Berra, Deniz (`docs/decisions.md`, sign-off board).
 
@@ -117,7 +117,7 @@ These dry-run numbers prove the code path only. They are not E4 results.
 
 | Source | Requirement | Implementation | Test / evidence | Status |
 |---|---|---|---|---|
-| Proposal p. 9, BG-C1 §1 | written instructor approval before implementation | D-G0-1 | Oğuz statement 2026-12-12; no file | MANUAL_ACTION_REQUIRED |
+| Proposal p. 9, BG-C1 §1 | written instructor approval before implementation | D-G0-1 | verbal only (Oğuz, corrected 2026-12-20); no written file | MANUAL_ACTION_REQUIRED |
 | BG-C1 §3, O1 | shared typed contract, versioned + tested | `blackglass/contracts.py`, `docs/contracts/BG-C1.md` | `test_contracts.py` (hash, ScoreResult rules, decision rule) | IMPLEMENTED_INTEGRATION_PENDING (sign-off) |
 | O1 | schemas, fictional examples, class map with Cemre | `schemas/`, D-G0-6 | `test_schema_examples_validate`, class-map test | IMPLEMENTED_INTEGRATION_PENDING |
 | O1, BG-C1 §4 | CLI dispatcher + per-experiment registration, standard options, run manifest | `eval/__main__.py`, `eval/_common.py` | `test_common.py`, `test_smoke.py` | COMPLETE |
