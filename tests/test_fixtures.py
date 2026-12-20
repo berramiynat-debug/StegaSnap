@@ -284,6 +284,24 @@ def test_verify_rejects_png_metadata_with_matching_hash(tmp_path: Path) -> None:
     assert "unexpected PNG chunks" in read_csv(manifest, FIXTURE_COLUMNS)[0]["verify_error"]
 
 
+@pytest.mark.parametrize("condition", ["lsb999", ""])
+def test_verify_reports_unknown_condition(tmp_path: Path, condition: str) -> None:
+    # Cross-review O-5: a malformed condition is a reported failure, not an uncaught KeyError.
+    _dataset(tmp_path, [("a", "photo", "val")])
+    assert _build(tmp_path) == 0
+    manifest = tmp_path / FIXTURE_MANIFEST
+    rows = read_csv(manifest, FIXTURE_COLUMNS)
+    rows[0]["condition"] = condition
+    with manifest.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=FIXTURE_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    assert fixtures.main(["verify", "--root", str(tmp_path)]) == 1
+    rows = read_csv(manifest, FIXTURE_COLUMNS)
+    assert rows[0]["verified"] == "False" and "condition" in rows[0]["verify_error"]
+    assert all(row["verified"] == "True" for row in rows[1:])
+
+
 def test_screenshot_dry_run_and_limit(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _dataset(tmp_path, [
         ("z", "screenshot", "val"), ("a", "screenshot", "test"), ("p", "photo", ""),

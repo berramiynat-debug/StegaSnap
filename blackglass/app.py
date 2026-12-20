@@ -58,6 +58,10 @@ READABILITY_RULE_NOTE = (
     "in the full-image OCR output, including on another line."
 )
 SESSION_ROOT = Path(tempfile.gettempdir()) / "blackglass_sessions"
+YOLO_THRESHOLD_PATH = Path("configs/validation-selected/yolo_threshold.json")
+OCR_CONFIG_PATH = Path("configs/validation-selected/ocr_preprocessing.json")
+E3_CONFIG_PATH = Path("configs/validation-selected/e3.json")
+E3_POLICY = "bg-c1-e3/1"
 _ACTIVE_TEMP_DIRS: set[Path] = set()
 
 
@@ -88,59 +92,257 @@ def _default_load_visible(raw_bytes: bytes) -> tuple[RGBImage, ImageInfo]:
     return load_visible(raw_bytes)
 
 
-def _default_detect(image_rgb: RGBImage, backend: str) -> tuple[list[Region], str]:
+def _read_config_object(path: Path) -> dict[str, Any]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"Configuration error: {path}: cannot read valid JSON ({exc})") from exc
+    if not isinstance(data, dict):
+        raise ValueError(f"Configuration error: {path}: expected a JSON object")
+    return data
+
+
+def _require_validation_selection(data: Mapping[str, Any], path: Path) -> None:
+    if data.get("selected_on") != "val":
+        raise ValueError(f"Configuration error: {path} must have selected_on == 'val'")
+
+
+def _read_e3_config() -> dict[str, Any] | None:
+    if not E3_CONFIG_PATH.is_file():
+        return None
+    data = _read_config_object(E3_CONFIG_PATH)
+    _require_validation_selection(data, E3_CONFIG_PATH)
+    required = {
+        "policy", "decision", "backend", "detector", "candidates", "selected_on",
+        "margin_px", "trials", "frozen_inputs", "validation_targets_sha256",
+    }
+    missing = required - data.keys()
+    if missing:
+        raise ValueError(
+            f"Configuration error: {E3_CONFIG_PATH} is missing required fields: "
+            f"{', '.join(sorted(missing))}"
+        )
+    if data["policy"] != E3_POLICY:
+        raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has unsupported E3 policy")
+    if not isinstance(data["decision"], str) or not data["decision"].strip():
+        raise ValueError(f"Configuration error: {E3_CONFIG_PATH} requires an approved decision reference")
+    backend = data["backend"]
+    if backend not in ("classical", "yolo") or not isinstance(data["detector"], dict):
+        raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has invalid detector settings")
+    candidates = data["candidates"]
+    if (
+        not isinstance(candidates, list) or not candidates
+        or any(type(value) is not int or value < 0 for value in candidates)
+        or len(set(candidates)) != len(candidates)
+    ):
+        raise ValueError(f"Configuration error: {E3_CONFIG_PATH} requires distinct nonnegative candidates")
+    if type(data["margin_px"]) is not int or data["margin_px"] not in candidates:
+        raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has invalid margin_px")
+    trials = data["trials"]
+    if not isinstance(trials, list) or [trial.get("margin") for trial in trials if isinstance(trial, dict)] != candidates:
+        raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has incomplete validation trials")
+    for trial in trials:
+        if (
+            not isinstance(trial, dict)
+            or type(trial.get("margin")) is not int
+            or isinstance(trial.get("mean_rate"), bool)
+            or not isinstance(trial.get("mean_rate"), (int, float))
+            or not math.isfinite(float(trial["mean_rate"]))
+            or not 0 <= float(trial["mean_rate"]) <= 1
+            or isinstance(trial.get("extra_area"), bool)
+            or not isinstance(trial.get("extra_area"), (int, float))
+            or not math.isfinite(float(trial["extra_area"]))
+            or float(trial["extra_area"]) < 0
+            or not isinstance(trial.get("run"), str)
+            or not trial["run"].strip()
+        ):
+            raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has malformed validation trials")
+    best = min(trials, key=lambda trial: (trial["mean_rate"], trial["extra_area"], trial["margin"]))
+    if best["margin"] != data["margin_px"]:
+        raise ValueError(f"Configuration error: {E3_CONFIG_PATH} margin_px disagrees with validation trials")
+    frozen_inputs = data["frozen_inputs"]
+    expected_inputs = {"manifest", "split", "ocr_config"}
+    if backend == "yolo":
+        expected_inputs.add("weights")
+    if not isinstance(frozen_inputs, dict) or set(frozen_inputs) != expected_inputs:
+        raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has invalid frozen_inputs")
+    for name, digest in frozen_inputs.items():
+        if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+            raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has an invalid {name} hash")
+    digest = data["validation_targets_sha256"]
+    if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+        raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has an invalid validation target hash")
+    return data
+
+
+def _validate_e3_ocr_settings(e3: Mapping[str, Any] | None) -> None:
+    if e3 is None:
+        return
+    path = OCR_CONFIG_PATH
+    if not path.is_file():
+        raise ValueError(
+            f"Configuration error: {E3_CONFIG_PATH} freezes OCR settings, but {path} is missing"
+        )
+    data = _read_config_object(path)
+    _require_validation_selection(data, path)
+    from blackglass import ocr
+
+    ocr.load_config(path)
+    expected = e3["frozen_inputs"]["ocr_config"]
+    if _file_sha256(path) != expected:
+        raise ValueError(
+            f"Configuration error: {path} does not match the OCR settings frozen by {E3_CONFIG_PATH}"
+        )
+
+
+def _load_yolo_config() -> dict[str, Any] | None:
+    if not YOLO_THRESHOLD_PATH.is_file():
+        return None
+    data = _read_config_object(YOLO_THRESHOLD_PATH)
+    _require_validation_selection(data, YOLO_THRESHOLD_PATH)
+    allowed_fields = {
+        "weights", "conf", "iou", "device", "selected_on", "criterion", "tie_break",
+        "iou_threshold", "val_metrics", "sweep", "created_utc", "weights_sha256",
+        "manifest_sha256",
+    }
+    unknown = set(data) - allowed_fields
+    if unknown:
+        raise ValueError(
+            f"Configuration error: {YOLO_THRESHOLD_PATH} has unknown fields: "
+            f"{', '.join(sorted(unknown))}"
+        )
+    config = {key: data[key] for key in ("weights", "conf", "iou", "device") if key in data}
+    conf = config.get("conf")
+    if conf is None or (
+        isinstance(conf, bool) or not isinstance(conf, (int, float))
+        or not math.isfinite(float(conf)) or not 0 <= float(conf) <= 1
+    ):
+        raise ValueError(f"Configuration error: {YOLO_THRESHOLD_PATH} conf must be a finite number in [0, 1]")
+    metrics = data.get("val_metrics")
+    if metrics is not None and (
+        not isinstance(metrics, dict) or metrics.get("conf") != conf
+    ):
+        raise ValueError(f"Configuration error: {YOLO_THRESHOLD_PATH} conf disagrees with val_metrics")
+    iou_threshold = data.get("iou_threshold")
+    if iou_threshold is not None and (
+        isinstance(iou_threshold, bool) or not isinstance(iou_threshold, (int, float))
+        or not math.isfinite(float(iou_threshold)) or not 0 <= float(iou_threshold) <= 1
+    ):
+        raise ValueError(f"Configuration error: {YOLO_THRESHOLD_PATH} has an invalid iou_threshold")
+    if iou_threshold is not None and "iou" not in config:
+        config["iou"] = iou_threshold
+    for key in ("weights_sha256", "manifest_sha256"):
+        digest = data.get(key)
+        if digest is not None and (
+            not isinstance(digest, str) or len(digest) != 64
+            or any(character not in "0123456789abcdef" for character in digest)
+        ):
+            raise ValueError(f"Configuration error: {YOLO_THRESHOLD_PATH} has an invalid {key}")
+    return config
+
+
+def _validate_e3_detector_settings(
+    e3: Mapping[str, Any] | None, backend: str, config: Mapping[str, Any] | None,
+) -> None:
+    if e3 is None:
+        return
+    if e3["backend"] != backend:
+        raise ValueError(
+            f"Configuration error: active {backend} detector conflicts with {E3_CONFIG_PATH} "
+            f"frozen backend {e3['backend']!r}"
+        )
+    frozen = dict(e3["detector"])
+    active = dict(config or {})
     if backend == "classical":
         from blackglass.detection import classical
 
-        path = Path("configs/validation-selected/classical_detection.json")
+        frozen = classical.resolve_config(frozen)
+        active = classical.resolve_config(active)
+    else:
+        from blackglass.detection import yolo
+
+        frozen = {
+            "weights": str(frozen.get("weights", yolo.DEFAULT_WEIGHTS)),
+            "conf": float(frozen.get("conf", yolo.DEFAULT_CONF)),
+            "iou": float(frozen.get("iou", 0.50)),
+            "device": str(frozen.get("device", "cpu")),
+        }
+        active = {
+            "weights": str(active.get("weights", yolo.DEFAULT_WEIGHTS)),
+            "conf": float(active.get("conf", yolo.DEFAULT_CONF)),
+            "iou": float(active.get("iou", 0.50)),
+            "device": str(active.get("device", "cpu")),
+        }
+        if "weights" in e3["frozen_inputs"]:
+            weights_path = Path(frozen["weights"])
+            if not weights_path.is_file() or _file_sha256(weights_path) != e3["frozen_inputs"]["weights"]:
+                raise ValueError(f"Configuration error: active YOLO weights do not match {E3_CONFIG_PATH}")
+    if frozen != active:
+        raise ValueError(
+            f"Configuration error: active {backend} detector settings conflict with "
+            f"{E3_CONFIG_PATH} frozen_inputs"
+        )
+
+
+def _default_detect(image_rgb: RGBImage, backend: str) -> tuple[list[Region], str]:
+    e3 = _read_e3_config()
+    if backend == "classical":
+        from blackglass.detection import classical
+
+        path = classical.DEFAULT_CONFIG_PATH
         if path.is_file():
-            config = json.loads(path.read_text(encoding="utf-8"))
+            config = _read_config_object(path)
+            _require_validation_selection(config, path)
+            if config.get("schema_version") != classical.CONFIG_RECORD_SCHEMA:
+                raise ValueError(f"Configuration error: {path} has an unsupported schema_version")
+            params = config.get("params")
+            if not isinstance(params, dict) or not params:
+                raise ValueError(f"Configuration error: {path} requires a non-empty params object")
+            resolved = classical.resolve_config(config)
+            if params != resolved or config.get("config_sha256") != classical.config_sha256(resolved):
+                raise ValueError(f"Configuration error: {path} has mismatched params/config_sha256")
             provenance = f"classical config: {path} (sha256 {_file_sha256(path)[:12]})"
         else:
             config = None
-            provenance = "classical config: untuned development defaults (no frozen validation config)"
+            provenance = "DEVELOPMENT DEFAULTS active: classical detector (no frozen validation config)"
+        _validate_e3_ocr_settings(e3)
+        _validate_e3_detector_settings(e3, backend, config)
         return list(classical.detect(image_rgb, backend="classical", config=config)), provenance
     if backend == "yolo":
         from blackglass.detection import yolo
 
-        path = Path("configs/yolo_threshold.json")
-        if path.is_file():
-            config = json.loads(path.read_text(encoding="utf-8"))
-            provenance = f"YOLO config: {path} (sha256 {_file_sha256(path)[:12]})"
+        config = _load_yolo_config()
+        if config is not None:
+            provenance = f"YOLO config: {YOLO_THRESHOLD_PATH} (sha256 {_file_sha256(YOLO_THRESHOLD_PATH)[:12]})"
         else:
-            config = None
-            provenance = "YOLO config: module defaults (no frozen validation threshold file)"
+            provenance = "DEVELOPMENT DEFAULTS active: YOLO module settings (no frozen validation config)"
+        _validate_e3_ocr_settings(e3)
+        _validate_e3_detector_settings(e3, backend, config)
         return list(yolo.detect(image_rgb, backend="yolo", config=config)), provenance
     raise ValueError(f"unknown detector backend {backend!r}")
 
 
 def _load_ocr_params() -> dict[str, Any] | None:
-    path = Path("configs/validation-selected/ocr_preprocessing.json")
+    path = OCR_CONFIG_PATH
+    e3 = _read_e3_config()
     if path.is_file():
         from blackglass import ocr
 
+        data = _read_config_object(path)
+        _require_validation_selection(data, path)
+        _validate_e3_ocr_settings(e3)
         return ocr.load_config(path)
-    e3_path = Path("configs/validation-selected/e3.json")
-    if e3_path.is_file():
-        data = json.loads(e3_path.read_text(encoding="utf-8"))
-        if isinstance(data, Mapping) and isinstance(data.get("ocr"), Mapping):
-            return dict(data["ocr"])
+    _validate_e3_ocr_settings(e3)
     return None
 
 
 def _ocr_config_source() -> str:
-    path = Path("configs/validation-selected/ocr_preprocessing.json")
+    path = OCR_CONFIG_PATH
     if path.is_file():
+        _load_ocr_params()
         return f"frozen {path} (sha256 {_file_sha256(path)[:12]})"
-    e3_path = Path("configs/validation-selected/e3.json")
-    if e3_path.is_file():
-        try:
-            data = json.loads(e3_path.read_text(encoding="utf-8"))
-            if isinstance(data, Mapping) and isinstance(data.get("ocr"), Mapping):
-                return f"frozen E3 OCR params {e3_path} (sha256 {_file_sha256(e3_path)[:12]})"
-        except Exception:
-            pass
-    return "OCR defaults (not validation-frozen)"
+    _load_ocr_params()
+    return "DEVELOPMENT DEFAULTS active: OCR preprocessing (not validation-frozen)"
 
 
 def _default_ocr_check() -> str | None:
@@ -178,19 +380,28 @@ def _default_score_original(raw_bytes: bytes) -> tuple[ScoreResult, str]:
             ScoreResult(ScoreStatus.ERROR, reason=f"steganalysis component unavailable: {exc}"),
             "score provenance: component unavailable",
         )
-    threshold_path = Path("configs/validation-selected/e4_threshold.json")
+    threshold_path = steganalysis.THRESHOLD_PATH
     threshold: float | None = None
     provenance = (
         "threshold: none (no frozen validation threshold file "
         "configs/validation-selected/e4_threshold.json)"
     )
-    try:
-        if threshold_path.is_file():
+    if threshold_path.is_file():
+        try:
             threshold = steganalysis.load_threshold(threshold_path)
             provenance = (
                 f"threshold={threshold:g} from {threshold_path} "
                 f"(sha256 {_file_sha256(threshold_path)[:12]})"
             )
+        except Exception as exc:
+            return (
+                ScoreResult(
+                    ScoreStatus.ERROR,
+                    reason=f"Configuration error: {type(exc).__name__}: {exc}",
+                ),
+                f"invalid frozen threshold config: {threshold_path}",
+            )
+    try:
         result = steganalysis.score_png(raw_bytes, threshold=threshold)
         return result, provenance
     except Exception as exc:
@@ -201,13 +412,11 @@ def _default_score_original(raw_bytes: bytes) -> tuple[ScoreResult, str]:
 
 
 def _default_margin() -> tuple[int, str]:
-    path = Path("configs/validation-selected/e3.json")
+    path = E3_CONFIG_PATH
     if path.is_file():
-        data = json.loads(path.read_text(encoding="utf-8"))
-        margin = data.get("margin_px")
-        if isinstance(margin, int) and not isinstance(margin, bool) and margin >= 0:
-            return margin, f"validation-selected margin {margin} px from {path} (sha256 {_file_sha256(path)[:12]})"
-        raise ValueError(f"{path}: invalid margin_px {margin!r}")
+        data = _read_e3_config()
+        _validate_e3_ocr_settings(data)
+        return data["margin_px"], f"validation-selected margin {data['margin_px']} px from {path} (sha256 {_file_sha256(path)[:12]})"
     return (
         DEFAULT_MARGIN_PX,
         f"development default margin {DEFAULT_MARGIN_PX} px (no frozen validation E3 config)",
@@ -680,6 +889,10 @@ class ReviewSession:
     def clear(self) -> None:
         self._reset_assignment()
 
+    def invalidate_selection(self) -> None:
+        """Invalidate derived output when a user changes the pending selection."""
+        self._clear_redaction_outputs()
+
     # --- detection ------------------------------------------------------------------------
     def detect(self) -> StepResult:
         if self.state.image_rgb is None or self.state.image_info is None:
@@ -993,7 +1206,11 @@ class ReviewSession:
 
 # --- Gradio presentation layer ---------------------------------------------------------------
 
-def _ui_state_view(session: ReviewSession, message: str) -> tuple[Any, ...]:
+def _ui_state_view(
+    session: ReviewSession, message: str, *,
+    selected_regions: Sequence[str] | None = None,
+    selected_lines: Sequence[str] | None = None,
+) -> tuple[Any, ...]:
     """Build the fixed output tuple used by the Gradio event handlers."""
     import gradio as gr
 
@@ -1016,14 +1233,18 @@ def _ui_state_view(session: ReviewSession, message: str) -> tuple[Any, ...]:
         format_score(state.score, state.score_provenance),
         state.overlay_rgb,
         state.redacted_rgb,
-        gr.update(choices=session.region_choices(), value=[]),
-        gr.update(choices=session.line_choices(), value=[]),
+        gr.update(choices=session.region_choices(), value=list(selected_regions or ())),
+        gr.update(choices=session.line_choices(), value=list(selected_lines or ())),
         format_verification(state.verification, state.verification_error),
         "",
         gr.update(interactive=has_image),
         gr.update(interactive=has_image and has_regions),
         gr.update(interactive=has_image),
         gr.update(value=export_path, interactive=bool(export_path)),
+        gr.update(value=None),
+        gr.update(value=None),
+        gr.update(value=None),
+        gr.update(value=None),
     )
 
 
@@ -1133,6 +1354,7 @@ def build_app(components: Components | None = None, settings: AppSettings | None
             session_state, upload_md, score_md, overlay_img, redacted_img,
             region_box, line_box, reocr_md, status_md,
             detect_btn, ocr_btn, redact_btn, download_btn,
+            mx1, my1, mx2, my2,
         ]
 
         def on_upload(file_path: Any, state: Any):
@@ -1205,10 +1427,54 @@ def build_app(components: Components | None = None, settings: AppSettings | None
             outputs[8] = result.message
             return tuple(outputs)
 
+        def on_selection_change(region_values: Any, line_values: Any, state: Any):
+            session = get_session(state)
+            session.invalidate_selection()
+            message = "Selection changed; previous PNG export and verification were invalidated."
+            outputs = list(_ui_state_view(
+                session, message,
+                selected_regions=region_values or [],
+                selected_lines=line_values or [],
+            ))
+            outputs[8] = message
+            return tuple(outputs)
+
+        def on_manual_change(
+            x1: Any, y1: Any, x2: Any, y2: Any,
+            region_values: Any, line_values: Any, state: Any,
+        ):
+            session = get_session(state)
+            session.invalidate_selection()
+            message = "Manual rectangle changed; previous PNG export and verification were invalidated."
+            outputs = list(_ui_state_view(
+                session, message,
+                selected_regions=region_values or [],
+                selected_lines=line_values or [],
+            ))
+            outputs[8] = message
+            outputs[13:17] = [gr.update(value=value) for value in (x1, y1, x2, y2)]
+            return tuple(outputs)
+
         upload.change(on_upload, inputs=[upload, session_state], outputs=ALL_OUTPUTS)
         mode.change(on_mode, inputs=[mode, backend, ocr_mode, session_state], outputs=ALL_OUTPUTS)
         backend.change(on_backend, inputs=[backend, mode, ocr_mode, session_state], outputs=ALL_OUTPUTS)
         ocr_mode.change(on_ocr_mode, inputs=[ocr_mode, mode, backend, session_state], outputs=ALL_OUTPUTS)
+        region_box.change(
+            on_selection_change,
+            inputs=[region_box, line_box, session_state],
+            outputs=ALL_OUTPUTS,
+        )
+        line_box.change(
+            on_selection_change,
+            inputs=[region_box, line_box, session_state],
+            outputs=ALL_OUTPUTS,
+        )
+        for coordinate in (mx1, my1, mx2, my2):
+            coordinate.change(
+                on_manual_change,
+                inputs=[mx1, my1, mx2, my2, region_box, line_box, session_state],
+                outputs=ALL_OUTPUTS,
+            )
         detect_btn.click(on_detect, inputs=[mode, backend, session_state], outputs=ALL_OUTPUTS)
         ocr_btn.click(on_ocr, inputs=[ocr_mode, session_state], outputs=ALL_OUTPUTS)
         redact_btn.click(

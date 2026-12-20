@@ -31,6 +31,15 @@ from blackglass.app import (
     render_overlay,
     _is_loopback,
     _score_label,
+    _default_detect,
+    _default_margin,
+    _default_score_original,
+    _load_ocr_params,
+    _ocr_config_source,
+    _ui_state_view,
+    YOLO_THRESHOLD_PATH,
+    E3_CONFIG_PATH,
+    E3_POLICY,
 )
 from blackglass.contracts import (
     OCRResult,
@@ -631,3 +640,222 @@ def test_build_app_is_local_and_does_not_call_models_at_import_time():
     with pytest.raises(SystemExit) as info:
         main(["--help"])
     assert info.value.code == 0
+
+
+def test_ui_reads_validation_yolo_confidence_and_passes_it_to_real_adapter(tmp_path, monkeypatch):
+    from blackglass.detection import yolo
+
+    monkeypatch.chdir(tmp_path)
+    config_path = tmp_path / YOLO_THRESHOLD_PATH
+    config_path.parent.mkdir(parents=True)
+    config_path.write_text(json.dumps({"selected_on": "val", "conf": 0.73}), encoding="utf-8")
+    observed = {}
+
+    class DetectorSpy:
+        def __init__(self, *, weights_path, conf, iou, device):
+            observed.update(weights_path=weights_path, conf=conf, iou=iou, device=device)
+
+        def predict(self, image):
+            return []
+
+    monkeypatch.setattr(yolo, "YoloDetector", DetectorSpy)
+    regions, provenance = _default_detect(np.zeros((8, 8, 3), dtype=np.uint8), "yolo")
+    assert regions == []
+    assert observed["conf"] == 0.73
+    assert "configs/validation-selected/yolo_threshold.json" in provenance
+
+
+def test_invalid_frozen_configs_are_configuration_errors(tmp_path, monkeypatch):
+    from blackglass.detection import classical
+
+    monkeypatch.chdir(tmp_path)
+    yolo_path = tmp_path / YOLO_THRESHOLD_PATH
+    yolo_path.parent.mkdir(parents=True)
+    yolo_path.write_text(json.dumps({"selected_on": "test", "conf": 0.73}), encoding="utf-8")
+    with pytest.raises(ValueError, match="Configuration error.*selected_on == 'val'"):
+        _default_detect(np.zeros((8, 8, 3), dtype=np.uint8), "yolo")
+
+    classical_path = tmp_path / classical.DEFAULT_CONFIG_PATH
+    classical_path.parent.mkdir(parents=True, exist_ok=True)
+    classical_path.write_text(json.dumps({"selected_on": "test", "params": {}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="Configuration error.*selected_on == 'val'"):
+        _default_detect(np.zeros((8, 8, 3), dtype=np.uint8), "classical")
+
+    ocr_path = tmp_path / "configs/validation-selected/ocr_preprocessing.json"
+    ocr_path.write_text(json.dumps({"selected_on": "test", "params": {}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="Configuration error.*selected_on == 'val'"):
+        _load_ocr_params()
+
+
+def test_missing_frozen_configs_report_development_defaults(tmp_path, monkeypatch):
+    from blackglass.detection import classical
+
+    monkeypatch.chdir(tmp_path)
+    regions, provenance = _default_detect(np.zeros((32, 32, 3), dtype=np.uint8), "classical")
+    assert isinstance(regions, list)
+    assert "DEVELOPMENT DEFAULTS active" in provenance
+    assert "DEVELOPMENT DEFAULTS active" in _ocr_config_source()
+    margin, margin_source = _default_margin()
+    assert margin == 4 and "development default" in margin_source
+    assert classical.DEFAULT_CONFIG_PATH == Path("configs/validation-selected/classical_detection.json")
+
+
+def test_frozen_e3_contract_rejects_bad_policy_margin_and_frozen_inputs(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / E3_CONFIG_PATH
+    path.parent.mkdir(parents=True)
+
+    def record(**overrides):
+        data = {
+            "policy": E3_POLICY,
+            "decision": "approved fixture decision",
+            "backend": "classical",
+            "detector": {},
+            "candidates": [0, 2],
+            "selected_on": "val",
+            "margin_px": 0,
+            "trials": [
+                {"margin": 0, "mean_rate": 0.1, "extra_area": 1, "run": "run-a"},
+                {"margin": 2, "mean_rate": 0.2, "extra_area": 2, "run": "run-b"},
+            ],
+            "frozen_inputs": {
+                "manifest": "a" * 64,
+                "split": "b" * 64,
+                "ocr_config": "c" * 64,
+            },
+            "validation_targets_sha256": "d" * 64,
+        }
+        data.update(overrides)
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    record(policy="unsupported")
+    with pytest.raises(ValueError, match="unsupported E3 policy"):
+        _default_margin()
+    record(margin_px=1)
+    with pytest.raises(ValueError, match="invalid margin_px"):
+        _default_margin()
+    record(frozen_inputs={"manifest": "a" * 64, "split": "b" * 64})
+    with pytest.raises(ValueError, match="invalid frozen_inputs"):
+        _default_margin()
+
+
+def test_e3_frozen_ocr_and_detector_settings_must_match_active_ui_configs(tmp_path, monkeypatch):
+    from blackglass.detection import classical
+
+    monkeypatch.chdir(tmp_path)
+    ocr_path = tmp_path / "configs/validation-selected/ocr_preprocessing.json"
+    ocr_path.parent.mkdir(parents=True)
+    ocr_path.write_text(json.dumps({"selected_on": "val", "params": {}}), encoding="utf-8")
+    e3_path = tmp_path / E3_CONFIG_PATH
+    e3_path.write_text(json.dumps({
+        "policy": E3_POLICY,
+        "decision": "approved fixture decision",
+        "backend": "classical",
+        "detector": {"gaussian_ksize": 3},
+        "candidates": [0],
+        "selected_on": "val",
+        "margin_px": 0,
+        "trials": [{"margin": 0, "mean_rate": 0.1, "extra_area": 1, "run": "run-a"}],
+        "frozen_inputs": {
+            "manifest": "a" * 64,
+            "split": "b" * 64,
+            "ocr_config": hashlib.sha256(ocr_path.read_bytes()).hexdigest(),
+        },
+        "validation_targets_sha256": "d" * 64,
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="active classical detector settings conflict"):
+        _default_detect(np.zeros((8, 8, 3), dtype=np.uint8), "classical")
+
+    e3_record = json.loads(e3_path.read_text(encoding="utf-8"))
+    e3_record["detector"] = classical.DEFAULT_CONFIG.copy()
+    e3_path.write_text(json.dumps(e3_record), encoding="utf-8")
+    ocr_path.write_text(json.dumps({"selected_on": "val", "params": {"psm": 7}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not match the OCR settings frozen"):
+        _default_detect(np.zeros((8, 8, 3), dtype=np.uint8), "classical")
+
+
+def test_frozen_e4_threshold_is_loaded_and_both_labels_are_shown():
+    from blackglass import steganalysis
+
+    threshold = steganalysis.load_threshold(steganalysis.THRESHOLD_PATH)
+    flagged_rgb = np.tile(np.array([[[0, 0, 0], [1, 1, 1]]], dtype=np.uint8), (8, 1, 1))
+    clear_rgb = np.zeros((8, 16, 3), dtype=np.uint8)
+    flagged, flagged_source = _default_score_original(_png_bytes(flagged_rgb))
+    clear, clear_source = _default_score_original(_png_bytes(clear_rgb))
+    assert flagged.threshold == threshold and flagged.flagged is True
+    assert clear.threshold == threshold and clear.flagged is False
+    assert "LSB signal flagged" in format_score(flagged, flagged_source)
+    assert "No LSB signal flagged" in format_score(clear, clear_source)
+
+
+def test_invalid_frozen_e4_config_is_reported_as_score_error(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    threshold_path = tmp_path / "configs/validation-selected/e4_threshold.json"
+    threshold_path.parent.mkdir(parents=True)
+    threshold_path.write_text(json.dumps({
+        "threshold": 0.1,
+        "selected_on": "test",
+        "decision_rule": "score <= threshold",
+    }), encoding="utf-8")
+    result, _ = _default_score_original(_png_bytes(np.zeros((8, 8, 3), dtype=np.uint8)))
+    assert result.status == ScoreStatus.ERROR
+    assert "Configuration error" in result.reason
+
+
+def test_screenshot_ocr_selection_mask_png_export_and_reocr_flow():
+    session, comps = _session()
+    session.upload_bytes(_png_bytes(_sample_rgb()))
+    assert session.set_mode("screenshot").ok
+    assert session.detect().ok
+    assert comps.detect_calls == []
+    assert session.run_ocr().ok
+    line_token = session.line_choices()[0][1]
+    result = session.redact_and_verify(line_ids=[line_token])
+    assert result.ok, result.message
+    assert session.state.redaction is not None
+    assert session.state.redaction.mask.any()
+    exported = Path(session.state.export_path).read_bytes()
+    decoded, _ = load_visible(exported)
+    assert np.array_equal(decoded, session.state.redacted_rgb)
+    assert comps.calls.count("verify") == 1
+    assert session.state.verification is not None
+    session.cleanup()
+
+
+def test_upload_backend_and_selection_changes_reset_coordinates_and_stale_outputs():
+    session, _ = _session()
+    session.upload_bytes(_png_bytes(_sample_rgb()))
+    session.redact_and_verify(manual_box=(10, 10, 50, 50))
+    old_path = Path(session.state.export_path)
+    view = _ui_state_view(session, "upload complete")
+    assert all(update["value"] is None for update in view[13:17])
+
+    session.upload_bytes(_png_bytes(_sample_rgb()[::-1].copy()))
+    assert not old_path.exists()
+    assert session.state.verification is None and session.state.export_path is None
+    assert all(update["value"] is None for update in _ui_state_view(session, "new upload")[13:17])
+
+    session.redact_and_verify(manual_box=(10, 10, 50, 50))
+    backend_path = Path(session.state.export_path)
+    session.set_backend("yolo")
+    assert not backend_path.exists()
+    assert session.state.verification is None
+    assert all(update["value"] is None for update in _ui_state_view(session, "backend changed")[13:17])
+
+    session.redact_and_verify(manual_box=(10, 10, 50, 50))
+    selection_path = Path(session.state.export_path)
+    session.invalidate_selection()
+    assert not selection_path.exists()
+    assert session.state.verification is None and session.state.redaction is None
+    session.cleanup()
+
+
+def test_ocr_error_never_returns_success_state_or_message():
+    session, comps = _session(ocr_status="error")
+    session.upload_bytes(_png_bytes(_sample_rgb()))
+    session.detect()
+    result = session.run_ocr()
+    assert not result.ok and result.status == "error"
+    assert "OCR error" in result.message and "completed" not in result.message.lower()
+    assert "OCR status: error" in format_ocr(session.state.ocr_result)
+    session.cleanup()

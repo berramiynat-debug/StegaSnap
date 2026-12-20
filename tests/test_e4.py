@@ -35,7 +35,7 @@ def _threshold(root: Path, **overrides: object) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     config = {
         "threshold": 0.5, "decision_rule": "score <= threshold", "selected_on": "val",
-        "criterion": "balanced_accuracy", "scorer_version": "1.0",
+        "criterion": "balanced_accuracy", "scorer": e4.REFERENCE_SCORER, "scorer_version": "1.0",
     }
     path.write_text(json.dumps(config | overrides), encoding="utf-8")
     return path
@@ -110,6 +110,9 @@ def test_metrics_with_fake_scorer(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     ({"decision_rule": "score < threshold"}, "decision_rule"),
     ({"threshold": float("inf")}, "finite numeric threshold"),
     ({"scorer": e4.REAL_SCORER}, "does not match chosen scorer"),
+    ({"criterion": "accuracy"}, "criterion == 'balanced_accuracy'"),
+    ({"scorer": ""}, "non-empty string scorer"),
+    ({"validation_fixture_manifest_sha256": "abc"}, "64 lowercase hex"),
 ])
 def test_refuses_invalid_test_threshold(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], overrides: dict[str, object] | None, message: str,
@@ -310,3 +313,50 @@ def test_e4_cli_outputs_and_unique_runs(tmp_path: Path, monkeypatch: pytest.Monk
     assert e4.main([*options[1:], "--root", str(tmp_path)]) == 0
     other, = set(parent.iterdir()) - {report}
     assert (other / "per_sample.csv").read_bytes() == (report / "per_sample.csv").read_bytes()
+
+
+def _built_test_fixtures(tmp_path: Path) -> Path:
+    path = tmp_path / "cover.png"
+    Image.new("RGB", (24, 16), (110, 120, 130)).save(path)
+    write_manifest(tmp_path / MANIFEST_PATH, [dict.fromkeys(COLUMNS, "") | {
+        "image_id": "photo_test", "relative_path": path.name, "kind": "photo",
+        "template_type": "invoice", "capture_group": "group_a", "split": "test",
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }])
+    assert _cli(tmp_path, "blackglass.stego.fixtures", "freeze-recipe", "--seed", "42").returncode == 0
+    assert _cli(tmp_path, "blackglass.stego.fixtures", "build", "--splits", "test").returncode == 0
+    return _threshold(tmp_path, threshold=0.75, scorer=e4.REFERENCE_SCORER)
+
+
+@pytest.mark.parametrize(("column", "value"), [
+    ("cover_sha256", "0" * 64), ("capture_group", "group_b"), ("cover_id", "photo_other"),
+])
+def test_e4_rechecks_fixture_inheritance(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, column: str, value: str,
+) -> None:
+    # Cross-review O-6: a hand-edited fixture manifest must not pass on matching PNG hashes alone.
+    monkeypatch.setenv("MPLCONFIGDIR", str(tmp_path / "mpl"))
+    threshold = _built_test_fixtures(tmp_path)
+    manifest = tmp_path / FIXTURE_MANIFEST
+    rows = read_csv(manifest, FIXTURE_COLUMNS)
+    rows[0][column] = value
+    _manifest(tmp_path, rows)
+    metrics = e4.run(
+        tmp_path, "test", _reference_score.score_png, e4.REFERENCE_SCORER,
+        e4.ThresholdConfig.read(threshold), Path("output"),
+    )
+    scores = read_csv(next((tmp_path / "output/test").iterdir()) / "per_sample.csv", e4.SCORE_COLUMNS)
+    bad = [row for row in scores if row["fixture_id"] == rows[0]["fixture_id"]]
+    assert bad and bad[0]["score_status"] == "fixture_check_failed", bad
+    assert "dataset manifest" in bad[0]["reason"]
+    assert metrics["complete"] is False
+
+
+def test_e4_test_split_requires_dataset_manifest(tmp_path: Path) -> None:
+    threshold = _built_test_fixtures(tmp_path)
+    (tmp_path / MANIFEST_PATH).unlink()
+    with pytest.raises(ValueError, match="BLOCKED: dataset manifest is missing"):
+        e4.run(
+            tmp_path, "test", _reference_score.score_png, e4.REFERENCE_SCORER,
+            e4.ThresholdConfig.read(threshold), Path("output"),
+        )

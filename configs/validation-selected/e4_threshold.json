@@ -1,0 +1,27 @@
+{
+  "threshold": 0.028731875949435767,
+  "selected_on": "val",
+  "decision_rule": "score <= threshold",
+  "criterion": "balanced_accuracy",
+  "tie_rule": "lowest threshold among tied balanced accuracy",
+  "scorer": "blackglass.steganalysis:score_png",
+  "scorer_version": "1.1.0",
+  "score_definition": "mean over R,G,B of sum_{k=0..127} |h[2k] - h[2k+1]| / (H*W), h = 256-bin int64 histogram of the decoded original 8-bit RGB PNG samples; range [0, 1]; lower = LSB-replacement signal",
+  "candidate_method": "unique validation scores plus nextafter(min, -inf) (no-flag endpoint)",
+  "pooling": "clean once vs lsb010 + lsb050",
+  "validation_fixture_manifest_sha256": "cd82e13972109bedd798bef4cb14b35591b7795bb18c8046d28c15404fab2735",
+  "dataset_manifest_sha256": "284e7cdaaf0de6bbb8f1074d41d8a679030a8871b534cc21fb5d0fe141c3f8d2",
+  "validation_counts": {
+    "clean": 24,
+    "lsb010": 24,
+    "lsb050": 24
+  },
+  "validation_covers": 24,
+  "validation_balanced_accuracy": 0.71875,
+  "validation_per_rate_balanced_accuracy": {
+    "lsb010": 0.5833333333333334,
+    "lsb050": 0.8541666666666666
+  },
+  "code_revision": "7626e19",
+  "created_utc": "2026-12-20T14:15:43.216274+00:00"
+}

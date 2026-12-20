@@ -1,0 +1,32 @@
+{
+  "recipe_version": 1,
+  "contract_version": "BG-C1/1",
+  "rates": {
+    "clean": 0.0,
+    "lsb010": 0.1,
+    "lsb050": 0.5
+  },
+  "rounding": "floor",
+  "sampling": "C-order flatten of H*W*3 RGB values; rng.choice(N, size=k, replace=False)",
+  "bit_source": "seeded pseudo-random bits (numpy PCG64 default_rng)",
+  "bit_sampling": "rng.integers(0, 2, size=k, dtype=np.uint8) after sampling positions",
+  "seed_derivation": "int(sha256(f\"{base_seed}:{image_id}:{condition}\")[:16], 16)",
+  "cover_preparation": [
+    "EXIF transpose",
+    "convert to RGB",
+    "LANCZOS downscale to max_side if larger"
+  ],
+  "encoder": {
+    "library": "Pillow",
+    "format": "PNG",
+    "compress_level": 6,
+    "pnginfo": null,
+    "exif": null,
+    "icc_profile": null
+  },
+  "base_seed": 42,
+  "max_side": 2048,
+  "numpy_version": "2.4.6",
+  "pillow_version": "13.0.0",
+  "created_utc": "2026-12-15T22:41:18.668259+00:00"
+}
