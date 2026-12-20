@@ -207,6 +207,23 @@ def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path) -> None:
     assert manifest_json["incomplete"] is True
 
 
+def test_threshold_sweep_penalizes_completely_missed_classes_and_replays_in_e3():
+    from blackglass.eval._detectors import _yolo_params
+
+    screen, paper = (0, 0, 5, 5), (7, 0, 10, 5)
+    record = {"image_id": "fixture", "image_path": Path("fixture.png"), "rel_path": "fixture.png",
+              "gt_boxes": [Region("a", screen, "screen", None), Region("b", paper, "paper_document", None)]}
+    predictions = [Region("s", screen, "screen", .9), Region("p", paper, "paper_document", .35),
+                   Region("extra", (0, 7, 5, 10), "screen", .35)]
+    result = select_confidence_threshold([record], lambda _: predictions, candidates=(.30, .70))
+    low, high = result["sweep"]
+    assert high["per_class_f1"]["paper_document"] == 0 and high["macro_f1"] == .5
+    assert low["macro_f1"] == pytest.approx(5 / 6) and low["precision"] == 2 / 3
+    assert result["conf"] == .30
+    frozen = json.loads(json.dumps(dict(result, weights_sha256="a" * 64)))
+    assert _yolo_params(frozen, {"weights": "a" * 64})["conf"] == .30
+
+
 def test_prepare_yolo_dataset_and_macro_f1_threshold(tmp_path: Path) -> None:
     photos_dir = tmp_path / "data" / "raw" / "photos"
     screens_dir = tmp_path / "data" / "templates" / "screens"
@@ -257,6 +274,8 @@ def test_prepare_yolo_dataset_and_macro_f1_threshold(tmp_path: Path) -> None:
 
     res = select_confidence_threshold(records, mock_predict, candidates=(0.15, 0.40, 0.60))
     assert res["criterion"] == "macro_f1"
+    assert res["sweep"][0]["per_class_f1"]["paper_document"] == 0
+    assert res["sweep"][1]["per_class_f1"]["paper_document"] is None
     # Tie between 0.40 and 0.60 -> higher conf (0.60) wins deterministically
     assert res["conf"] == 0.60
     assert res["val_metrics"]["macro_f1"] == pytest.approx(1.0)

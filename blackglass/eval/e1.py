@@ -91,14 +91,16 @@ def match_detections(
     return matches, false_positives, false_negatives
 
 
+def _f1(tp: int, fp: int, fn: int) -> float | None:
+    """Only a class absent from both GT and predictions has undefined F1."""
+    denominator = 2 * tp + fp + fn
+    return 2 * tp / denominator if denominator else None
+
+
 def _prf_and_iou(tp: int, fp: int, fn: int, ious: Sequence[float]) -> dict[str, Any]:
     precision = tp / (tp + fp) if (tp + fp) > 0 else None
     recall = tp / (tp + fn) if (tp + fn) > 0 else None
-    f1 = (
-        (2.0 * precision * recall / (precision + recall))
-        if (precision is not None and recall is not None and (precision + recall) > 0.0)
-        else (0.0 if (precision is not None and recall is not None) else None)
-    )
+    f1 = _f1(tp, fp, fn)
     mean_iou = mean(ious) if ious else None
     return {
         "tp": tp,
