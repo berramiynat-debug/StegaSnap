@@ -1,9 +1,8 @@
 # E4 – method text for the report
 
-Draft text for the report's **Experimental setup** and **E4** sections. It describes what the code
-does; it contains no results. Every number in the results section must be copied from
-`outputs/e4/test/<run_id>/metrics.json` produced with `--scorer real`. Placeholders look like
-`[metrics: counts.clean.scored]` (the JSON path to copy from).
+Draft text for the report's **Experimental setup** and **E4** sections. Every number in the results
+section is copied from the single official test run `outputs/e4/test/20261220T215115Z_0229023/metrics.json`
+(`--scorer real`, commit `0229023`, 20 Dec 2026). Rates and AUC values are rounded to three decimals.
 
 Sources: proposal §3.5, §3.6, §4 and E4 (Rev. 6); `docs/oguz/SPEC.md` §3 and §5; code in
 `blackglass/stego/fixtures.py` and `blackglass/eval/e4.py`.
@@ -29,7 +28,10 @@ afterwards; a leakage check confirms that no capture group appears in more than 
 no image (sha256) appears twice. The dataset manifest records for each image its source, licence,
 capture group, split, size after EXIF orientation and sha256.
 
-Actual counts: [manifest summary printed by `split apply`; report images per split × kind × type].
+Actual counts (frozen manifest, 196 images): train 124 photos + 18 screenshots, validation 24 + 3,
+test 24 + 3. Every split holds all six template types; validation and test have four photos per type.
+Most paper templates were photographed while shown on a laptop screen; only 16 photos (12 train,
+4 validation, none in test) show printed paper (decision D-G2-3).
 
 ## 2. Fixture generation (proposal §3.5)
 
@@ -69,9 +71,10 @@ and the clean fixture must equal the cover exactly. The fixture manifest
 was resized, number of selected and changed values, observed change fraction, verification result
 and sha256. Verification failures are reported, not dropped. Only verified fixtures are scored.
 
-Report: verified fixtures [metrics: counts.<condition>.scored + unavailable] of
-[e4_fixtures.csv rows for the split]; unverified [metrics: unverified]; mean observed change
-fraction per condition [fixtures build summary].
+Result: on test, 72 of 72 fixtures were verified
+(24 per condition), none failed and none were missing. Mean observed change fraction:
+clean 0.000000, lsb010 0.049981 (expected 0.05), lsb050
+0.250009 (expected 0.25).
 
 ## 3. Detector (proposal §3.6, implemented by Çağlar)
 
@@ -110,19 +113,32 @@ embedded fixtures. The positive class is "embedded".
 Provenance stored with the results: scorer and version, threshold file hash, fixture manifest
 hash, git commit, Python and package versions, timestamp.
 
-## 5. Results section skeleton (fill from metrics.json only)
+## 5. Results (test split, single run)
 
 | Comparison | Clean | Embedded | TN | FP | FN | TP | Bal. acc. | Clean FPR | Recall | ROC-AUC |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Pooled | [pooled.n_clean] | [pooled.n_embedded] | [pooled.TN] | [pooled.FP] | [pooled.FN] | [pooled.TP] | [pooled.balanced_accuracy] | [pooled.clean_false_positive_rate] | [pooled.recall] | [pooled.roc_auc] |
-| 0.10 | [per_rate.lsb010.*] | | | | | | | | | |
-| 0.50 | [per_rate.lsb050.*] | | | | | | | | | |
+| Pooled | 24 | 48 | 24 | 0 | 30 | 18 | 0.688 | 0.000 | 0.375 | 0.717 |
+| 0.10 | 24 | 24 | 24 | 0 | 20 | 4 | 0.583 | 0.000 | 0.167 | 0.597 |
+| 0.50 | 24 | 24 | 24 | 0 | 10 | 14 | 0.792 | 0.000 | 0.583 | 0.837 |
 
-Threshold: [threshold.value], selected on [threshold.selected_on] by [threshold.criterion].
-Test covers: [n_covers]. Usable/expected per condition: [counts.<condition>.usable]/[counts.<condition>.expected]; invalid scores: [counts.<condition>.invalid_by_reason]. Fixture check: [fixture_check.verified]/[fixture_check.expected] verified. Run complete: [complete], coverage [coverage]. Observed changed fraction: [changed_fractions.<condition>].
-Paired: score dropped for [paired.lsb010.share_dropped] / [paired.lsb050.share_dropped] of covers.
+Threshold: 0.02873 (score ≤ threshold flags), selected on val by balanced accuracy,
+scorer `blackglass.steganalysis:score_png` 1.1.0. Test covers: 24. Usable/expected per condition:
+24/24 for clean, lsb010 and lsb050; no invalid scores. Fixture check:
+72/72 verified. Run complete: true, coverage 100%.
+Paired: the score dropped for 100% / 100% of covers
+(median change -0.0051 / -0.0253).
 
-Figures: `outputs/e4/test/<run_id>/figures/score_distribution.png`, `paired_scores.png`,
+The frozen threshold produced no false positives on the 24 clean test images but flagged only
+18 of 48 embedded images (4/24 at 0.10, 14/24 at 0.50). Embedding lowered the score of every
+cover, so the score responds to LSB replacement; the errors come from the overlap between clean and
+embedded scores across different photos, which is largest at rate 0.10. For comparison, the same
+threshold gave a pooled balanced accuracy of 0.719 on validation (0.583 at 0.10, 0.854 at 0.50).
+
+The run manifest records `dirty: true`. The only difference from commit `0229023` was the
+untracked `outputs/e4/` directory holding the validation re-run made just before the test run;
+no tracked file was modified.
+
+Figures: `outputs/e4/test/20261220T215115Z_0229023/figures/score_distribution.png`, `paired_scores.png`,
 `confusion_pooled.png`, `confusion_lsb010.png`, `confusion_lsb050.png`, `example_histograms.png`,
 `near_threshold.png`, `rate_comparison.png`, `changed_fractions.png`. Provenance: `run_manifest.json` in the same run directory.
 
