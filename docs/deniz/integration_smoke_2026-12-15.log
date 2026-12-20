@@ -1,0 +1,33 @@
+UPLOAD True ok **Upload ok:** PNG 900×260 px (EXIF orientation: none; canonical RGB, alpha composited on white if present). SHA-256: `a12fc5c44dbd…`
+SCORE_MD **PNG steganalysis preview (original bytes):** LSB check not calibrated (no validation threshold)
+- Status: `not_calibrated`
+- Score: `0.989556`
+- Provenance: threshold: none (no frozen validation threshold file configs/validation-selected/e4_threshold.json)
+- Scope: tested synthetic LSB-replacement protocol on supported original 8-bit RGB PNG pixels only. This is not a generic hidden-data detector or a privacy guarantee; false positives and false negatives are possible. The score always refers to the original uploaded bytes, never to a masked/redacted image.
+DETECT True ok Detection completed: 1 region(s) via screenshot. screenshot bypass: full-image screen region (detector not called) ["Region(id='screenshot_000', box=(0, 0, 900, 260), label='screen', confidence=None)"]
+OCR True ok OCR completed: 2 line(s), 5 word(s). preprocessing=raw; config: OCR defaults (not validation-frozen)
+**OCR status: ok** (2 line(s), 5 word(s))
+- `screenshot_000/l000` (44,77,312,109): DEMO 42816
+- `screenshot_000/l001` (44,157,599,189): Invoice No: INV-2026-0042
+LINES 2 ['DEMO 42816', 'Invoice No: INV-2026-0042']
+REDACT True ok Masked 1 selection(s), margin 4 px (development default margin 4 px (no frozen validation E3 config)); exported 8788 bytes to blackglass_redacted_run0004_472d8776_001.png. Re-OCR found no remaining selected target text.
+VERIFY **Re-OCR verification status: `ok`**
+- `screenshot_000/l000`: readable=no (mode=raw, cer=1.0)
+- `screenshot_000/l000`: readable=no (mode=adaptive, cer=1.0)
+No remaining target detected by these OCR checks.
+Re-OCR is an OCR proxy for the selected targets; a negative observation cannot prove that no other text remains or establish privacy.
+EXPORT_EXISTS True blackglass_redacted_run0004_472d8776_001.png 8788
+EXPORT_DECODE (260, 900, 3) PNG None True
+EXPORT_CHUNKS ['IHDR', 'IDAT', 'IEND']
+ORIGINAL_PNG_CHUNKS ['IHDR', 'IDAT', 'IEND']
+ORIGINAL_UNCHANGED True a12fc5c44dbd
+SCORE_STABLE True not_calibrated 0.9895555555555555
+YOLO_DETECT **Detector unavailable/error:** FileNotFoundError: YOLO weights not found at weights/yolo11n_blackglass.pt. No hidden download is permitted during inference. Train on Colab GPU using configs/yolo_train.yaml or place the local checkpoint. regions 0
+CLASSICAL_DETECT True ok Detection completed: 2 region(s) via photo/classical. classical config: untuned development defaults (no frozen validation config)
+CLASSICAL_REGIONS [('classical_000', (30, 30, 230, 150), 'screen', None), ('classical_001', (290, 170, 500, 330), 'paper_document', None)]
+CLASSICAL_OCR ok 0
+CLASSICAL_REDACT True partial Masked 2 selection(s), margin 4 px (development default margin 4 px (no frozen validation E3 config)); exported 1289 bytes to blackglass_redacted_run0003_2aaf640c_001.png. Re-OCR verification status is partial; review required (warnings: missing_baseline).
+TEMP_CLEANUP_CHECK True
+TEMP_CLEANUP_DONE False False
+CALIBRATED_SCORE_MD **PNG steganalysis preview (original bytes):** LSB signal flagged
+CALIBRATED_STATUS ok 1.0 True

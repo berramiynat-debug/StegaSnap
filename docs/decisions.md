@@ -12,7 +12,7 @@ Nothing here is an approved change to Proposal V6 (rev. 6, 7 Dec 2026).
 | Cemre | pending | her handoff (`feature/cemre-yolo-e1`, `docs/handoffs/cemre.md`) already implements the same Box/Region/class map, but no explicit sign-off yet |
 | Çağlar | confirmed 2026-12-13 (BG-C1/1 + D-G0-1…13; proposes D-G0-14) | recorded by Claude on Çağlar's explicit instruction in Çağlar's working session; branch `feature/caglar-ocr-score`, base commit `5a87124` |
 | Berra | pending | – |
-| Deniz | pending | – |
+| Deniz | confirmed 2026-12-15 (BG-C1/1 + D-G0-1…13; also confirms D-G0-14 as written on `feature/caglar-ocr-score`) | Recorded by Codex for Deniz on her instruction in Deniz's working session; implementation reference `feature/deniz-dip-ui` (commit with classical/UI/loader code and handoff `docs/handoffs/deniz.md`). |
 
 To sign off: add your name, date and commit hash in the row above (via PR), or reply in the team
 chat and Oğuz records the message date here.
@@ -195,6 +195,63 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   into `reference_text`.
 - **Not changed:** schema `bg-c1-target-line/1` (target_id stays a free string), `status`, D-G0-8.
   Conversion does not make a record human-verified: `annotator`/`verified_by` keep their meaning.
+
+### D-G0-16 · Shared canonical visible loader, classical detector interface and UI boundary (Deniz, 2026-12-15)
+- **Status:** Proposed by Deniz; implementation reference `blackglass/imaging.py`,
+  `blackglass/detection/classical.py`, `blackglass/app.py`. Pending team confirmation; not an
+  approved change to Proposal V6.
+- **Canonical visible loader (`blackglass/imaging.py`):** public `load_visible(raw_bytes)` accepts
+  PNG/JPEG only (Pillow `MPO` recorded as `JPEG`), applies `ImageOps.exif_transpose` once (original
+  tag recorded in `ImageInfo.exif_orientation`), composites alpha on opaque white `(255,255,255)`
+  (same policy as E2 loader), rejects animated PNG, corrupt/unsupported data with explicit
+  `ImageLoadError`/`UnsupportedImageError`. `load_visible_file(..., allow_heif=True)` is the
+  dataset/photo-path adapter for raw team HEIC photos (team review C-1); UI upload remains
+  PNG/JPEG. The PNG score branch never uses this loader (it inspects original stored PNG bytes).
+- **Classical detector:** `blackglass.detection.classical:detect(image_rgb, *, backend="classical",
+  config=None) -> list[Region]` takes canonical RGB arrays (a `str|Path` adapter exists for
+  current E1 `Callable[[Path], list[Region]]` compatibility; Cemre's C-2 migration to array calls
+  is still recommended). `Region.confidence=None`; deterministic dedup/order/IDs; HSV rule on
+  OpenCV uint8 scales H 0..179/S 0..255/V 0..255. Validation-only `tune` writes
+  `configs/validation-selected/classical_detection.json` (`schema_version
+  bg-c1-classical-config/1`) using E1 matching and macro-F1 objective with deterministic tie
+  rule; test split refused; existing file never overwritten. Untuned defaults in code are not
+  validation-frozen.
+- **UI boundary:** `blackglass/app.py` keeps original upload bytes for the score branch, decodes
+  visible branch once through the shared loader, keeps canonical RGB read-only, validates
+  selection tokens against the current run id, uses owners' modules through injectable
+  `Components`, labels uncalibrated/unsupported/error score states explicitly, and only exposes
+  exact export bytes from the owner PNG encoder for download. Local loopback bind, no share, no
+  analytics, no remote calls.
+
+### D-G2-1 · Photo ingest, exclusions and split v1 freeze (decided by Oğuz 2026-12-16)
+- **Source:** Drive folder "Photos(çekilen fotoğraflar)", downloaded as one zip on 2026-12-15 22:38 UTC
+  (194 files = 192 assigned + 2 extra). Copied byte-for-byte into `data/raw/photos/` (git-ignored).
+  Drive turned 37 HEIC names that ended in a space into `.HEIC_`; they are stored as `.HEIC`
+  (name change only, bytes untouched).
+- **Photo QA** on all 192 assigned photos: `outputs/qa/20261215T224018Z/` – 192/192 present,
+  0 errors, 0 warnings, **0 photos with GPS**; 22 advisory near-duplicate flags (same template, by design).
+- **Excluded (kept outside `data/raw/photos/`, under `data/raw/excluded/`, not deleted):**
+  | File | SHA-256 | Reason |
+  |---|---|---|
+  | `email_view_001__oguz__05.JPG` | `8f737c114afd22d5cab3624e7f89a0d933fb9bbba9680804de5b0c4ed5719270` | 5th shot, only 01–04 are assigned |
+  | `email_view_002__berra__01 (1).jpg` | `d3c3cc60f7637fb82f6927d3c214f78bca2df0c57f3129af3053e86a48a57631` | exact duplicate of `email_view_002__berra__01.jpg` |
+  | Berra's 20 paper photos: `employee_badge_002`, `employee_badge_007`, `invoice_005`, `student_form_003`, `student_form_008` (`__berra__01…04`) | – | shot from a laptop screen, not from paper; class `paper_document` would be wrong |
+- **Berra's paper templates:** not in split v1. When re-shot from paper they join via
+  `split apply --version v1 --assign-new` (recorded hash rule); existing groups never move (D-G0-7),
+  so no new split version is needed.
+- **Manifest:** `manifests/dataset_manifest.csv` (172 photos + 24 screenshots = 196 rows),
+  SHA-256 `284e7cdaaf0de6bbb8f1074d41d8a679030a8871b534cc21fb5d0fe141c3f8d2`.
+- **Split v1:** `manifests/split_v1.json` (seed 42, 70/15/15 by capture group, stratified by template
+  type), SHA-256 `d9879d248cc5d40c7f362b0343735088224bc1bc93f83ea42c4700d1811af0f6`. Groups 31/6/6; images train 142, val 27, test 27; photos
+  val 24 and test 24 (one template per type in each). `split check --version v1`: no leakage.
+  Val/test transcription list: `manifests/transcription_assignments.csv`.
+- **E4 recipe frozen:** `configs/validation-selected/e4_fixture_recipe.json` (base seed 42, max side
+  2048, D-G0-9), SHA-256 `e3ff54fb3c4f3979b5094bf07c577079d50807518c74ddc4cf54e7454ee3bb25`.
+- **E4 validation fixtures:** 24 covers × {clean, lsb010, lsb050} = 72, `fixtures verify` 72/72;
+  mean changed fraction lsb010 0.050007 (exp. 0.05), lsb050 0.249971 (exp. 0.25).
+  `manifests/e4_fixtures.csv` SHA-256 `cd82e13972109bedd798bef4cb14b35591b7795bb18c8046d28c15404fab2735`. The PNGs are git-ignored; they are
+  rebuilt bit-identically with `python -m blackglass.stego.fixtures build --splits val` from the same
+  photos, manifest and recipe, and `fixtures verify` checks every hash. Test fixtures not built yet.
 
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.

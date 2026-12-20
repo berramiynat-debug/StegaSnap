@@ -1,0 +1,12 @@
+# Ultralytics YOLO dataset configuration for BLACKGLASS
+# Prepare YOLO directory layout from manifests/dataset_manifest.csv + split_v1.json
+# before training on Colab GPU.
+
+path: data/yolo_dataset
+train: images/train
+val: images/val
+test: images/test
+
+names:
+  0: screen
+  1: paper_document
