@@ -55,7 +55,7 @@ We counted a target once when its unexpanded rectangle shared positive area with
 |---|---:|---|
 | Çağlar, all | 51/72 (70.8%) | Validation and test, including 13 illegible rows |
 | Çağlar, verified only | 38/59 (64.4%) | Same files after excluding illegible rows |
-| Berra, provisional | 10/72 (13.9%) | Four test photos of one email template, pending human review. All ten occur in shot 02. |
+| Berra, draft geometry | 10/72 (13.9%) | Four test photos of one email template. All ten occur in shot 02. |
 
 These fractions measure rectangle geometry. Two boxes may overlap only in blank space. Conversely, unannotated text can be lost even when no two target boxes touch. In the oblique `email_view_002__berra__02.jpg`, masking only the sender name `L10` cut into the subject directly below it (`L11`), which has no target box. Masking `L35` also obscured part of the recipient line `L36`. Both examples used the original photo and the redaction routine with zero extra pixels. These inspections establish a failure mode, without estimating its frequency across the dataset or its effect on CER. The primary protocol keeps axis-aligned boxes without rectification.
 

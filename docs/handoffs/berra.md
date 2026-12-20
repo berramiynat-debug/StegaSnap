@@ -14,7 +14,7 @@ Reviewed the complete Berra work package, common BG-C1, integration runbook, Pro
 
 ## B1 capture and review
 
-Ten groups × four actual camera images, suffix `__berra__01.jpg` through `__berra__04.jpg`. Shot 03 was intended to be distant. The five active 03 shots do not establish that condition. See the [20 December data and E3 audit](../berra/QA_2026-12-20.md) for the comparison with Oğuz's split v1, the conditional A scenario and the 72 target drafts.
+Ten groups × four actual camera images, suffix `__berra__01.jpg` through `__berra__04.jpg`. Shot 03 was intended to be distant. The five active 03 shots do not establish that condition. See the [20 December data and E3 audit](../berra/QA_2026-12-20.md) for the comparison with Oğuz's split v1, the conditional A scenario and the 72 target lines.
 
 | Assigned media | Template IDs | Disposition |
 |---|---|---|
@@ -27,7 +27,7 @@ From the repository root, `python -m blackglass.data.qa --photos ../BLACKGLASS_B
 
 The 15 December QA hashes match all 40 separate local files. D-G2-1 confirms Oğuz already excluded the exact duplicate of `email_view_002__berra__01.jpg` and the 20 screen captures of paper templates. The active 20 consist of 16 train and four test photos. No live assignments changed during this review.
 
-The 20 active screen labels were published in [bcf5db7](https://github.com/berramiynat-debug/StegaSnap/commit/bcf5db736badf1523ad78fbc48fd02158118070a). Member QA passed for all 20. The [visual QA sample](../berra/QA_2026-12-20.md#yolo-labels-for-split-v1) awaits two reviewers. The 72 `email_view_002` test line crops are ready for the human check required by BG-C1 §4. The local review page exports the actual reviewer and records unreadable lines as `illegible` with empty text. Keep drafts separate from approved inputs.
+The 20 active screen labels were published in [bcf5db7](https://github.com/berramiynat-debug/StegaSnap/commit/bcf5db736badf1523ad78fbc48fd02158118070a). Member QA passed for all 20. Cemre's [sample review](../reviews/2026-12-20_cemre_cross_review.md) still requires a second human reviewer. The [v1 assignments](../../manifests/transcription_assignments.csv) give Berra four test photos of `email_view_002` and no validation photos. See the [target-line delivery status](../berra/QA_2026-12-20.md#berras-test-targets).
 
 ## B2/B3 integration for Deniz and Çağlar
 
@@ -88,7 +88,7 @@ One run owns one lazy `YoloDetector` and an in-memory cache of immutable region 
 
 ### 20 December feedback
 
-All 266 tests passed with zero skips in 91.04 s on the serial CPU setup below. The [audit](../berra/QA_2026-12-20.md) records expected line counts by source, checksum tests, provisional overlap counts and the limits of the capture conditions. The older preflight notes below describe the local checkout at their respective dates.
+All 267 tests passed with zero skips in 135.83 s on the serial CPU setup below. The [audit](../berra/QA_2026-12-20.md) records expected line counts by source, checksum tests, overlap counts and the limits of the capture conditions. The older preflight notes below predate the v1 manifest sync in `d50bd46`.
 
 ### 17 December integration checks
 
@@ -150,7 +150,7 @@ The initial run used some older packages and passed 182 tests. After pin alignme
 | B1, guide pp.1–4 | Separate GPS-clean camera copies and shared QA | 40 present locally, original pixels preserved | COMPLETE |
 | B1, BG-C1 §7 | Shared folder filename check | 40 of 40 canonical names visible, one extra name flagged for ingestion QA | COMPLETE |
 | B1, BG-C1 §7 | Printed media and shared file contents | Hashes and duplicate resolved. Await media decision on 20 excluded screen captures | MANUAL_ACTION_REQUIRED |
-| B1, D-G0-6/8 and D-G2-2 | Physical-region labels and paired line GT | 20/20 active labels passed member QA. 72/72 line drafts checked for geometry and identifiers. Visual sample review and human line verification pending | MANUAL_ACTION_REQUIRED |
+| B1, D-G0-6/8 and D-G2-2 | Physical-region labels and paired line GT | 20/20 active labels passed member QA. 72/72 line IDs and boxes passed. Human review reported complete. Reviewer attribution and final owner file pending. Separate visual sample needs a second reviewer. | MANUAL_ACTION_REQUIRED |
 | B2, V6 §§3.1, 3.7 | `map_box`, `resolve_selections` | `test_current_run_and_geometry`, `test_invalid_before_margin` cover stale ID, padding, offset, scaling, malformed and outside boxes | COMPLETE |
 | B2, V6 §§3.4, 3.8 | `redact`, `expand_box`, `union_mask` | `test_union_clip_rgb_and_immutability`, `test_invalid_options` verify exact inside and outside, original, overlap, clipping, no-op and RGB | COMPLETE |
 | B2, V6 §3.4 | `export_png`, `decode_export` | `test_clean_export_crc_and_trailing_bytes` covers metadata, RGB8, integrity, bounds and pixel equality | COMPLETE |
@@ -163,14 +163,14 @@ The initial run used some older packages and passed 182 tests. After pin alignme
 | B4, G2 | Actual detector, policy and margin selection | Requires agreed D-G0-15, split, verified validation GT, detector settings and validation-selected OCR | BLOCKED |
 | B4, G3 | Official test E3 and qualitative review | Freeze and test cohort missing | BLOCKED |
 | B5, BG-C1 §6 | Handoff, method, references, CPU fallback and slide text | This document, METHOD.md and executed offline_demo.py | COMPLETE |
-| B5, D-G0-12 | Review of Cemre and integration guidance | Çağlar's 15 December review evaluated. B-1 diagnostic and B-3 model reuse tested. Team decisions open. | IMPLEMENTED_INTEGRATION_PENDING |
+| B5, D-G0-12 | Technical review of Cemre's E1 and integration guidance | [Review and reproducible threshold example](../reviews/2026-12-20_cemre_cross_review.md). The E3 reader reproduced the correct synthetic winner. B-1 diagnostic and B-3 model reuse tested. | COMPLETE |
 | B5, G4 | Joint abstract, discussion, full report consistency review and rehearsal | Need E1–E4 evidence, team draft, confirmed IDs, deck and integrated UI | BLOCKED |
 | D-G0-13 | Berra workstation dependency versions | 35 version entries checked, zero mismatches. No changes to Oğuz's files | COMPLETE |
 | G4 | Clean archive reproduction | Separate machine or clean environment required for Oğuz's release check | BLOCKED |
 
 ## Cross-review and proposed PR
 
-The E1 path-based call still needs an owner check on the actual camera formats, especially HEIC. E3 passes canonical RGB to the same predictor. Confirm the new threshold path with Cemre and Deniz, including any UI consumer of the old path. Compare the reviewed E2 and E3 inputs with Çağlar and agree on the secondary denominator. Oğuz and the team still need to record D-G0-15 and resolve the capture deviation.
+The integration uses the [count-based F1 and common threshold path](../reviews/2026-12-20_cemre_cross_review.md). Verify the production detector on all camera formats, especially HEIC. Compare the reviewed E2 and E3 inputs with Çağlar and agree on the secondary denominator. Oğuz and the team still need to record D-G0-15 and resolve the 20 excluded shots.
 
 **Proposed commit** — Share validation inputs across E1–E3, report token locations and reuse original detections.
 
