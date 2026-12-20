@@ -168,6 +168,10 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   then margin. No selection with a missing denominator. Record the decision and
   backend before supplying `configs/e3_policy.json`. See [Berra's handoff](handoffs/berra.md).
 
+### D-G2-3 · Capture decision for screen-displayed documents
+
+Oğuz recorded the [20 December decision](https://github.com/berramiynat-debug/StegaSnap/blob/00a70853b9787b66fa8826f097a5f2b2354d4b39/docs/decisions.md). Split v1 remains frozen. Berra's 20 excluded shots stay outside the dataset and require no reshoot. Use class 0 for a document shown on a display and class 1 for actual printed paper. The [report limitations](berra/METHOD.md#capture-conditions) cover the 60 comparable included screen photos and the absence of printed paper from test.
+
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.
 D-G0-9 supersedes D1 (wording) and the `round` rule used before.

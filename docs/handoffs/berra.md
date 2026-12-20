@@ -14,20 +14,20 @@ Reviewed the complete Berra work package, common BG-C1, integration runbook, Pro
 
 ## B1 capture and review
 
-Ten groups × four actual camera images, suffix `__berra__01.jpg` through `__berra__04.jpg`. Shot 03 was intended to be distant. The five active 03 shots do not establish that condition. See the [20 December data and E3 audit](../berra/QA_2026-12-20.md) for the comparison with Oğuz's split v1, the conditional A scenario and the 72 target lines.
+Ten groups × four actual camera images, suffix `__berra__01.jpg` through `__berra__04.jpg`. Shot 03 was intended to be distant. The five active 03 shots do not establish that condition. See the [20 December data and E3 audit](../berra/QA_2026-12-20.md) for the comparison with Oğuz's split v1, the D-G2-3 exclusion decision and the 72 target lines.
 
 | Assigned media | Template IDs | Disposition |
 |---|---|---|
 | Five screens | email_view_002, email_view_007, hr_table_004, profile_settings_001, profile_settings_006 | 20 camera files |
-| Five printed targets | student_form_003 (p.3), student_form_008 (p.8), invoice_005 (p.13), employee_badge_002 and employee_badge_007 (p.17) | 20 camera files show a laptop display. Physical paper requirement unresolved. |
+| Five printed targets | student_form_003 (p.3), student_form_008 (p.8), invoice_005 (p.13), employee_badge_002 and employee_badge_007 (p.17) | 20 camera files show a laptop display. D-G2-3 keeps these files outside v1. No reshoot is required. |
 
-Raw archive preserved. GPS was removed from separate copies without changing decoded pixels. Berra relayed Oğuz's permission to process and upload. Oğuz and Cemre must confirm the capture deviation or request 20 replacement shots at 100% print scale. Use actual visible classes. Do not label a display as paper based on the template name. Human framing, personal-data and angle review remains necessary.
+Raw archive preserved. GPS was removed from separate copies without changing decoded pixels. Oğuz's [D-G2-3 decision](../decisions.md#d-g2-3--capture-decision-for-screen-displayed-documents) keeps the split unchanged. Label a document displayed on a laptop as a screen. The [method section](../berra/METHOD.md#capture-conditions) records the resulting limits on evaluation.
 
 From the repository root, `python -m blackglass.data.qa --photos ../BLACKGLASS_Berra_40_GPS_Temiz --out ../Berra_QA --strict` exited 0. Local `../Berra_QA/20261214T143016Z/qa_summary.json` (`bg-photo-qa/1`) reports Berra 40 expected, 40 present, zero missing or extra, zero errors or warnings and an empty GPS quarantine. The subset excludes the other owners. This is not the official manifest.
 
 The 15 December QA hashes match all 40 separate local files. D-G2-1 confirms Oğuz already excluded the exact duplicate of `email_view_002__berra__01.jpg` and the 20 screen captures of paper templates. The active 20 consist of 16 train and four test photos. No live assignments changed during this review.
 
-The 20 active screen labels were published in [bcf5db7](https://github.com/berramiynat-debug/StegaSnap/commit/bcf5db736badf1523ad78fbc48fd02158118070a). Member QA passed for all 20. Cemre's [sample review](../reviews/2026-12-20_cemre_cross_review.md) still requires a second human reviewer. The [v1 assignments](../../manifests/transcription_assignments.csv) give Berra four test photos of `email_view_002` and no validation photos. See the [target-line delivery status](../berra/QA_2026-12-20.md#berras-test-targets).
+The 20 active screen labels were published in [bcf5db7](https://github.com/berramiynat-debug/StegaSnap/commit/bcf5db736badf1523ad78fbc48fd02158118070a). Member QA passed for all 20. Cemre's [sample review](../reviews/2026-12-20_cemre_cross_review.md) still requires a second human reviewer. The [v1 assignments](../../manifests/transcription_assignments.csv) give Berra four test photos of `email_view_002` and no validation photos. Berra Mıynat verified all 72 lines in [the test JSONL](../../data/annotations/berra/targets_test.jsonl). The [audit](../berra/QA_2026-12-20.md#berras-test-targets) records the file checksum and checks.
 
 ## B2/B3 integration for Deniz and Çağlar
 
@@ -57,7 +57,7 @@ Verification reopens the bytes and uses Çağlar's `ocr.ocr` in raw and cumulati
 ## B4 dependencies and exact resume procedure
 
 1. Team confirms D-G0-14 and D-G0-15, including token policy, candidate list, objective, backend and detector config. Oğuz records the final decision. No proposed settings are preinstalled.
-2. Oğuz delivers `manifests/dataset_manifest.csv` (`bg-c1-manifest/2`, canonical orientation, real file hashes and licensed relative paths), `manifests/split_v1.json` (v1, grouped by template) and the referenced files. Each photo and each designated screenshot in the evaluated split needs a record for every template line carrying a target.
+2. The v1 manifest, split and assignments are checked in. Supply the referenced camera and screenshot files with matching hashes. Each photo and designated screenshot in the evaluated split needs a record for every template line carrying a target.
 3. Owners deliver human-verified `data/annotations/targets_val.jsonl` and separately `targets_test.jsonl` (`bg-c1-target-line/1`). Keep test references away from runtime selection. Çağlar's E2 validation run and the detector owner's validation run must produce the records below.
 4. After approval, place `configs/e3_policy.json` with fields `policy` = `bg-c1-e3/1`, `decision` = actual recorded approval reference, `backend` = `classical` or `yolo`, `detector` = approved config object, `candidates` = agreed distinct nonnegative integer margins. The reference is a manual governance check. The CLI checks format and presence, not authority.
 5. Run `python -m blackglass.eval e3 --split val --tune`. Inspect every trial. Selection requires complete observations and positive denominators. Freeze `configs/validation-selected/e3.json` with trials, margin, validation target digest, shared input hashes and detector settings. The runner refuses to overwrite this file. Publish the config and run hashes before test. Record any protocol changes as a new decision and version.
@@ -88,7 +88,7 @@ One run owns one lazy `YoloDetector` and an in-memory cache of immutable region 
 
 ### 20 December feedback
 
-All 267 tests passed with zero skips in 135.83 s on the serial CPU setup below. The [audit](../berra/QA_2026-12-20.md) records expected line counts by source, checksum tests, overlap counts and the limits of the capture conditions. The older preflight notes below predate the v1 manifest sync in `d50bd46`.
+All 269 tests passed with zero skips in 158.32 s on the serial CPU setup below. The [audit](../berra/QA_2026-12-20.md) records expected line counts by source, checksum tests, overlap counts and the limits of the capture conditions. The older preflight notes below predate the v1 manifest sync in `d50bd46`.
 
 ### 17 December integration checks
 
@@ -149,8 +149,9 @@ The initial run used some older packages and passed 182 tests. After pin alignme
 | BG-C1 §§2–3 | Shared types, branch and package layout | Contract digest, `tests/test_contracts.py`, full regression | COMPLETE |
 | B1, guide pp.1–4 | Separate GPS-clean camera copies and shared QA | 40 present locally, original pixels preserved | COMPLETE |
 | B1, BG-C1 §7 | Shared folder filename check | 40 of 40 canonical names visible, one extra name flagged for ingestion QA | COMPLETE |
-| B1, BG-C1 §7 | Printed media and shared file contents | Hashes and duplicate resolved. Await media decision on 20 excluded screen captures | MANUAL_ACTION_REQUIRED |
-| B1, D-G0-6/8 and D-G2-2 | Physical-region labels and paired line GT | 20/20 active labels passed member QA. 72/72 line IDs and boxes passed. Human review reported complete. Reviewer attribution and final owner file pending. Separate visual sample needs a second reviewer. | MANUAL_ACTION_REQUIRED |
+| B1, BG-C1 §7 | Printed media and shared file contents | Hashes and duplicate resolved. D-G2-3 keeps the 20 additional screen captures outside v1. | COMPLETE |
+| B1, D-G0-6/8 and D-G2-2 | Personal labels and test references | 20/20 labels passed member QA. 72/72 human-verified lines passed the shared check. See `tests/test_berra_delivery.py`. | COMPLETE |
+| B1, BG-C1 §2 | Team visual sample | Cemre documented four Berra examples. A second human reviewer is still required for the visual annotation check. | MANUAL_ACTION_REQUIRED |
 | B2, V6 §§3.1, 3.7 | `map_box`, `resolve_selections` | `test_current_run_and_geometry`, `test_invalid_before_margin` cover stale ID, padding, offset, scaling, malformed and outside boxes | COMPLETE |
 | B2, V6 §§3.4, 3.8 | `redact`, `expand_box`, `union_mask` | `test_union_clip_rgb_and_immutability`, `test_invalid_options` verify exact inside and outside, original, overlap, clipping, no-op and RGB | COMPLETE |
 | B2, V6 §3.4 | `export_png`, `decode_export` | `test_clean_export_crc_and_trailing_bytes` covers metadata, RGB8, integrity, bounds and pixel equality | COMPLETE |
@@ -170,10 +171,10 @@ The initial run used some older packages and passed 182 tests. After pin alignme
 
 ## Cross-review and proposed PR
 
-The integration uses the [count-based F1 and common threshold path](../reviews/2026-12-20_cemre_cross_review.md). Verify the production detector on all camera formats, especially HEIC. Compare the reviewed E2 and E3 inputs with Çağlar and agree on the secondary denominator. Oğuz and the team still need to record D-G0-15 and resolve the 20 excluded shots.
+The integration uses the [count-based F1 and common threshold path](../reviews/2026-12-20_cemre_cross_review.md). Verify the production detector on all camera formats, especially HEIC. Compare the reviewed E2 and E3 inputs with Çağlar and agree on the secondary denominator. Oğuz and the team still need to record D-G0-15.
 
-**Proposed commit** — Share validation inputs across E1–E3, report token locations and reuse original detections.
+**Owner handoff** — Use `data/annotations/berra/targets_test.jsonl` in the test merge only. Preserve each row's original annotator and human verifier.
 
-**Proposed PR** — Integrate redaction and E3 against the shared contracts and Çağlar's OCR. Review pixel replacement, PNG structure and paired accounting with the supplied CPU tests. Coordinate the prerequisite OCR branch with Oğuz before integration. Keep the detector choice and tuning proposal open until the team records its decision. No datasets, model weights, approved margin or experimental results are bundled.
+**Proposed PR** — Integrate redaction and E3 against the shared contracts and Çağlar's OCR. Review pixel replacement, PNG structure and paired accounting with the supplied CPU tests. Coordinate the prerequisite OCR branch with Oğuz before integration. Keep the detector choice and tuning proposal open until the team records its decision. The branch contains the frozen manifest, assignments, labels and reviewed owner references. Camera files, model weights, approved margins and experimental results remain outside this handoff.
 
-**Resume** — Re-read this handoff, the work package, current decisions and owners' updates. Recheck capture disposition and actual input hashes. Complete newly unblocked G2 work first, then G3 once frozen, then G4 with Deniz and Oğuz. Keep previous run artifacts intact.
+**Resume** — Re-read this handoff, the work package, current decisions and owners' updates. Recheck actual input hashes. Complete newly unblocked G2 work first, then G3 once frozen, then G4 with Deniz and Oğuz. Keep previous run artifacts intact.

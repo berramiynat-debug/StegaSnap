@@ -55,13 +55,15 @@ We counted a target once when its unexpanded rectangle shared positive area with
 |---|---:|---|
 | Çağlar, all | 51/72 (70.8%) | Validation and test, including 13 illegible rows |
 | Çağlar, verified only | 38/59 (64.4%) | Same files after excluding illegible rows |
-| Berra, draft geometry | 10/72 (13.9%) | Four test photos of one email template. All ten occur in shot 02. |
+| Berra, verified | 10/72 (13.9%) | Four test photos of one email template. All ten occur in shot 02. |
 
 These fractions measure rectangle geometry. Two boxes may overlap only in blank space. Conversely, unannotated text can be lost even when no two target boxes touch. In the oblique `email_view_002__berra__02.jpg`, masking only the sender name `L10` cut into the subject directly below it (`L11`), which has no target box. Masking `L35` also obscured part of the recipient line `L36`. Both examples used the original photo and the redaction routine with zero extra pixels. These inspections establish a failure mode, without estimating its frequency across the dataset or its effect on CER. The primary protocol keeps axis-aligned boxes without rectification.
 
 ### Capture conditions
 
-Berra's five active `03` photographs do not consistently meet the intended distant framing of roughly one third of the frame. We retain the sequence numbers for traceability and make no inference about robustness at a distance from those shots. Twenty additional photographs show paper templates on a laptop display. Split v1 excludes them. Admitting them as screens would add no evidence about physical paper. Under the current capture audit there are no printed-paper test examples, which precludes a test estimate for that class.
+Berra's five active `03` photographs do not consistently meet the intended distant framing of roughly one third of the frame. The suffix records capture order. These shots provide no controlled evidence of distance robustness.
+
+Under [D-G2-3](https://github.com/berramiynat-debug/StegaSnap/blob/00a70853b9787b66fa8826f097a5f2b2354d4b39/docs/decisions.md), split v1 excludes Berra's 20 photos of paper templates shown on a screen. The remaining dataset contains 60 photos taken under the same condition. This inconsistent inclusion limits comparisons between contributors. We label the visible display as `screen`. All 16 photographs of actual printed paper come from a single contributor, with 12 in training, 4 in validation and none in test. E1 cannot estimate test performance on `paper_document`. The E3 test data likewise give no estimate for photographs of printed documents.
 
 ### Evaluation status
 

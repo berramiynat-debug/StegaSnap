@@ -1,7 +1,7 @@
 # BLACKGLASS – Image Privacy Review Before Publication
 
 COMP 4360 Image Processing · Final project · Dr. Suphi Uçar
-Team: Çağlar · Berra · Cemre · Deniz · Oğuz
+Group: BLACKGLASS – Berra Senem Mıynat · Cemre Karabulut · Çağlar Mesci · Deniz Şafak · Hüseyin Oğuz Çetin
 
 BLACKGLASS is a local tool that finds screens and paper documents in photos, reads their visible text
 with OCR, lets a reviewer redact selected text with opaque masks, and re-runs OCR to check that the
@@ -144,6 +144,8 @@ distance, lighting, reflections, background and device.
 ---
 
 ## 4. Photo QA, dataset manifest and split
+
+Split v1 is already frozen. Use `python -m blackglass.data.split check` to inspect it. The build and freeze commands below describe how the data were prepared. [D-G2-3](docs/decisions.md#d-g2-3--capture-decision-for-screen-displayed-documents) keeps the 20 excluded photos outside v1. Berra's [20 active labels](data/labels/) and [72 reviewed test lines](data/annotations/berra/targets_test.jsonl) cover her assignments. The team merge must also include all other owners and designated screenshots.
 
 ```powershell
 # 0. Read-only QA of uploaded photos against the official assignments (data/assignments.csv,
