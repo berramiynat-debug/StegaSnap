@@ -15,6 +15,11 @@ Screenshots (`kind=screenshot`) are treated as a single full-image `screen` regi
 | `0` | `screen` | Any digital display showing a template (laptop, external monitor, tablet, or phone screen). |
 | `1` | `paper_document` | Any printed paper template (`student_form`, `invoice`, or cut-out `employee_badge`). |
 
+Classify the visible medium. A laptop displaying an invoice, form or badge gets one
+`screen` box. The document shown inside it gets no extra box. Exclude switched-off
+background TVs and monitors, including those in Deniz's 03 shots. A separate active
+display showing a target template gets its own box.
+
 ---
 
 ## 2. Bounding-Box Rules (BG-C1 Canonical Geometry)
@@ -25,7 +30,7 @@ Screenshots (`kind=screenshot`) are treated as a single full-image `screen` regi
 4. **Curled or partially occluded paper/screens:** Include the full visible extent of the target. If a corner is slightly curled, cover the outermost visible paper boundary. If occluded by a hand/object, cover the full visible silhouette without guessing hidden areas.
 5. **Cropped / partially cut-off objects:** If a screen or sheet accidentally touches the frame edge (to be avoided during capture), annotate only the visible portion clipped to `[0, W] x [0, H]`.
 6. **Distant shots (~1/3 of frame):** Annotate tightly around the screen or paper only—do **not** include surrounding desk, keyboard, or carpet.
-7. **Reflections / low light:** Annotate the full screen or paper boundary even if part of the surface has glare or dim lighting.
+7. **Reflections / low light:** Include the visible bezel. When darkness hides the bezel, follow the illuminated panel only. Do not infer a hidden edge. Keep the keyboard and stand outside the box.
 8. **Nested displays (e.g., phone screen inside a laptop photo):** Annotate each clearly visible target screen separately with `screen` (`0`); do **not** invent labels for UI elements inside a screenshot.
 9. **Multiple objects:** Annotate each visible screen or paper template separately with its corresponding class.
 10. **Coordinate & format standard (YOLO `.txt`):**
@@ -57,9 +62,14 @@ cover the full manifest.
 
 ## 3. Validation & Test Target-Line Annotation (Shared Work)
 
+Use `<template_id>/L<line_id:02d>` with the original template line ID (D-G2-2).
+For example, the first sensitive line on employee_badge_008 is `employee_badge_008/L02`.
+Check each transcription against the photo and record the human reviewer in `verified_by`.
+Keep unreadable lines with `status=illegible` and empty `reference_text`.
+
 Per Proposal §4 & §6:
 - **All photos:** Label `screen` and `paper_document` bounding boxes.
-- **Validation and test photos:** Additionally label and transcribe each sensitive target text line (for E2 OCR and E3 Redaction). Template ground-truth text lines live in `data/templates/ground_truth/<template_id>.json` (`lines[].text` and `lines[].targets[]`), which can be reused directly for transcription since the fictional text matches the photographed template.
+- **Validation and test photos:** Additionally label and transcribe each sensitive target text line for E2 and E3. Use `data/templates/ground_truth/<template_id>.json` to locate the intended lines. Never fill unreadable text from the template.
 
 ---
 

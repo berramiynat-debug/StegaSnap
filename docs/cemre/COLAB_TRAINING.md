@@ -81,6 +81,25 @@ rejects manual `--conf` on test. `--out` sets the base directory for split and r
 
 Outputs under `outputs/e1/<split>/<UTC>_<git SHA>/`:
 - `metrics.json` (overall & per-class Precision, Recall, mean IoU at `IoU >= 0.5`)
-- `per_sample.csv`, `per_class.csv`, `matches.csv`, and `run_manifest.json`
+- `per_sample.csv` (includes capture owner), `per_owner.csv`, `per_class.csv`, `matches.csv`, and `run_manifest.json`
 - `figures/detector_comparison.png`
 - `figures/overlays/*.png` (qualitative overlays prioritizing miss / false-alarm cases)
+
+## 5. Reading E1 results
+
+`metrics.json` stores the same per-owner results under `detectors.<backend>.by_owner`.
+Each row pools TP, FP and FN over that owner's successfully evaluated photos. Mean
+IoU uses all matched pairs. Compare coverage and errors alongside precision, recall
+and F1. Undefined metrics are null in JSON and blank in CSV. The owner breakdown
+is descriptive and does not affect threshold selection.
+
+The [20 December audit](https://github.com/berramiynat-debug/StegaSnap/blob/5b9f364812b1782becd16cd7cc4bd638983a56cd/docs/reviews/2026-12-20_caglar_data_audit.md)
+found 20 similar pairs across split boundaries (64-bit dHash distance ≤ 10).
+For example, Cemre's hr_table_005 (train) and profile_settings_007 (val) share the
+same device and setting. Split v1 separates templates but devices and backgrounds
+recur. Performance on unfamiliar devices and scenes remains unmeasured.
+
+Split v1 has 12 printed-paper photos in train, four in validation and zero in test.
+An invoice on a laptop counts as a screen. Report `paper_document` test performance
+as **not evaluated (zero ground-truth instances)**. Count any false alarms separately.
+Overall test scores cannot demonstrate detection of printed documents.

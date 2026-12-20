@@ -348,6 +348,17 @@ def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path, monkeypatch) -
     assert summary["detectors"]["yolo"]["overall"]["recall"] == 1.0
 
     out_dir = Path(summary["output_dir"])
+    with (out_dir / "per_owner.csv").open(encoding="utf-8") as stream:
+        owners = list(csv.DictReader(stream))
+    assert [(r["detector"], r["owner"], r["n_errors"]) for r in owners] == [
+        ("classical", "cemre", "1"), ("yolo", "cemre", "0"),
+    ]
+    assert owners[0]["precision"] == "" and owners[1]["precision"] == "1.0"
+    metrics = json.loads((out_dir / "metrics.json").read_text())
+    assert metrics["detectors"]["yolo"]["by_owner"]["cemre"]["tp"] == 1
+    assert metrics["detectors"]["classical"]["by_owner"]["cemre"]["incomplete"]
+    with (out_dir / "per_sample.csv").open(encoding="utf-8") as stream:
+        assert [r["owner"] for r in csv.DictReader(stream)] == ["cemre", "cemre"]
     assert out_dir.parent == tmp_path / "outputs" / "e1" / "test"
     for fname in ("metrics.json", "per_sample.csv", "per_class.csv", "matches.csv", "run_manifest.json"):
         assert (out_dir / fname).exists()
@@ -358,6 +369,39 @@ def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path, monkeypatch) -
     assert manifest_json["inputs"]["classical_config"]["sha256"] == compute_sha256(classical_config)
     assert "hardware" in manifest_json and "tesseract" in manifest_json
     assert "simulated detector failure" in (out_dir / "per_sample.csv").read_text()
+
+
+def test_owner_metrics_pool_matches_without_repeating_inference():
+    a = Region(id="a", box=(0, 0, 10, 10), label="screen", confidence=None)
+    b = Region(id="b", box=(20, 0, 30, 10), label="screen", confidence=None)
+    half = Region(id="half", box=(0, 0, 5, 10), label="screen", confidence=0.9)
+    photos = [
+        ("cemre", [a, b], [a, b]), ("cemre", [a], [half, b]),
+        ("deniz", [a], []), ("deniz", [a], None),
+    ]
+    records = [
+        dict(owner=owner, image_id=str(i), image_path=Path(str(i)), rel_path=str(i), gt_boxes=gt)
+        for i, (owner, gt, _) in enumerate(photos)
+    ]
+    calls = []
+
+    def predict(path):
+        calls.append(path)
+        result = photos[int(path.name)][2]
+        if result is None:
+            raise RuntimeError("failed")
+        return result
+
+    metrics, _, _ = e1.evaluate_detector(records, predict)
+    assert len(calls) == 4
+    c, d = (metrics["by_owner"][key] for key in ("cemre", "deniz"))
+    assert (c["tp"], c["fp"], c["fn"]) == (3, 1, 0)
+    assert (c["precision"], c["recall"], c["mean_iou"]) == (0.75, 1.0, 0.8333)
+    assert (d["n_total"], d["n_evaluated"], d["n_errors"], d["coverage"]) == (2, 1, 1, 0.5)
+    assert d["fn"] == 1 and d["mean_iou"] is None and d["incomplete"]
+    assert metrics["by_class"]["paper_document"]["recall"] is None
+    for field in ("tp", "fp", "fn"):
+        assert c[field] + d[field] == metrics["overall"][field]
 
 
 def test_macro_f1_missed_paper_counts_as_zero_and_absent_class_is_excluded():

@@ -9,10 +9,13 @@ Nothing here is an approved change to Proposal V6 (rev. 6, 7 Dec 2026).
 | Member | BG-C1/1 contract + decisions D-G0-1…12 | Evidence |
 |---|---|---|
 | Oğuz | confirmed (author); **D-G0-14 confirmed 2026-12-16** as written on `feature/caglar-ocr-score` @ `62e0941` | this file, commit on `feature/oguz-data-e4` |
-| Cemre | BG-C1/1 and D-G0-14 confirmed 2026-12-16 | Cemre confirmed both explicitly in her working session. E1 branch `feature/cemre-yolo-e1`, shared merge commit `faa2f4e`. |
-| Çağlar | pending | – |
-| Berra | pending | – |
-| Deniz | pending | – |
+| Cemre | BG-C1/1 and D-G0-14 confirmed 2026-12-16. D-G2-2, D-G0-15 and D-G0-16 confirmed 2026-12-20. | Cemre Karabulut explicitly approved the three proposals in her working session. Reviewed versions are Çağlar `5b9f364` (target IDs), Berra `bcf5db7` (E3) and Deniz `bbe5e1c` (loader, detector and UI). Earlier record on `feature/cemre-yolo-e1` at `d560815`. |
+| Çağlar | BG-C1/1 and D-G0-1…13 confirmed 2026-12-13. Proposed D-G0-14. | Existing sign-off in `docs/decisions.md` on `feature/caglar-ocr-score` at `5b9f364`. |
+| Berra | BG-C1/1 and D-G0-1…14 confirmed 2026-12-15. | Existing sign-off in `docs/decisions.md` on `feature/berra-redaction-e3` at `bcf5db7`. |
+| Deniz | BG-C1/1 and D-G0-1…14 confirmed 2026-12-15. | Existing sign-off in `docs/decisions.md` on `feature/deniz-dip-ui` at `bbe5e1c`. |
+
+This board collects the existing branch records. The three approvals recorded for Cemre
+on 20 December apply to her alone. Team confirmation of those proposals is still pending.
 
 To sign off: add your name, date and commit hash in the row above (via PR), or reply in the team
 chat and Oğuz records the message date here.

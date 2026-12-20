@@ -130,9 +130,16 @@ def evaluate_detector(
     }
     per_sample_rows: list[dict[str, Any]] = []
     match_rows: list[dict[str, Any]] = []
+    # Pool raw counts and matched IoUs, never averages of rounded image metrics.
+    owner_counts: dict[str, dict[str, Any]] = {}
     n_errors = 0
 
     for rec in image_records:
+        owner = rec.get("owner") or rec.get("member") or "unknown"
+        group = owner_counts.setdefault(owner, {
+            "n_total": 0, "n_errors": 0, "tp": 0, "fp": 0, "fn": 0, "ious": [],
+        })
+        group["n_total"] += 1
         img_id = rec["image_id"]
         img_path: Path = rec["image_path"]
         gt_boxes: list[Region] = rec["gt_boxes"]
@@ -141,9 +148,11 @@ def evaluate_detector(
             preds = detector(img_path)
         except Exception as exc:
             n_errors += 1
+            group["n_errors"] += 1
             per_sample_rows.append(
                 {
                     "detector": detector_name,
+                    "owner": owner,
                     "image_id": img_id,
                     "path": rec["rel_path"],
                     "status": "error",
@@ -207,9 +216,14 @@ def evaluate_detector(
             )
 
         img_ious = [iou for _, _, iou in matches]
+        group["tp"] += len(matches)
+        group["fp"] += len(fps)
+        group["fn"] += len(fns)
+        group["ious"].extend(img_ious)
         per_sample_rows.append(
             {
                 "detector": detector_name,
+                "owner": owner,
                 "image_id": img_id,
                 "path": rec["rel_path"],
                 "status": "ok",
@@ -236,10 +250,19 @@ def evaluate_detector(
         sum(c["fn"] for c in per_class_counts.values()),
         all_ious,
     )
+    by_owner = {}
+    for owner, group in sorted(owner_counts.items()):
+        total, errors = group["n_total"], group["n_errors"]
+        by_owner[owner] = {
+            "n_total": total, "n_evaluated": total - errors, "n_errors": errors,
+            "coverage": round((total - errors) / total, 4), "incomplete": errors > 0,
+            **_prf_and_iou(group["tp"], group["fp"], group["fn"], group["ious"]),
+        }
     n_total = len(image_records)
     summary = {
         "overall": overall,
         "by_class": by_class,
+        "by_owner": by_owner,
         "n_total": n_total,
         "n_evaluated": n_total - n_errors,
         "n_errors": n_errors,
@@ -353,6 +376,7 @@ def _load_records(
             )
         record: dict[str, Any] = {
             "image_id": row["image_id"], "rel_path": row["path"],
+            "owner": row["owner"],
             "image_path": img_path, "label_path": label_path,
         }
         if load_labels:
@@ -565,7 +589,7 @@ def run_e1(
         stream.write("\n")
 
     sample_fields = [
-        "detector", "image_id", "path", "status", "error",
+        "detector", "image_id", "owner", "path", "status", "error",
         "n_gt", "n_pred", "tp", "fp", "fn", "mean_iou", "has_failure",
     ]
     with atomic_text_writer(final_out / "per_sample.csv") as stream:
@@ -574,6 +598,17 @@ def run_e1(
         for det_name in detectors:
             for r in per_sample_by_det[det_name]:
                 writer.writerow({k: r[k] for k in sample_fields})
+
+    owner_fields = [
+        "detector", "owner", "n_total", "n_evaluated", "n_errors", "coverage", "incomplete",
+        "tp", "fp", "fn", "precision", "recall", "f1_supplementary", "mean_iou",
+    ]
+    with atomic_text_writer(final_out / "per_owner.csv") as stream:
+        writer = csv.DictWriter(stream, fieldnames=owner_fields)
+        writer.writeheader()
+        for det_name, metrics in summary["detectors"].items():
+            for owner, scores in metrics["by_owner"].items():
+                writer.writerow({"detector": det_name, "owner": owner, **scores})
 
     class_fields = ["detector", "label", "tp", "fp", "fn", "precision", "recall", "f1_supplementary", "mean_iou"]
     with atomic_text_writer(final_out / "per_class.csv") as stream:

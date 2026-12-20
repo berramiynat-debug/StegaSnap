@@ -11,6 +11,16 @@
 
 ---
 
+## 20 December 2026 integration follow-up
+
+- Cemre verified 28 validation and 32 test lines across 12 photos. The files in
+  `data/annotations/cemre/` use original template line IDs under D-G2-2. They cover
+  Cemre's share only. Preserve the annotator and human reviewer when merging.
+- The [QA and Deniz review](../cemre/2026-12-18_QA_ve_Deniz_incelemesi.md) covers
+  the screen policy and December 20 follow-up. Displayed documents remain screens.
+- E1 now exports `per_owner.csv` and JSON `by_owner` metrics. Include the
+  [split limitations](../cemre/COLAB_TRAINING.md#5-reading-e1-results) in the report.
+
 ## 18 December 2026 integration follow-up
 
 - Full annotation QA uses all manifest photo stems. Use `--check-labels --member cemre` for
