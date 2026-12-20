@@ -1,0 +1,583 @@
+{
+  "counts": {
+    "clean": {
+      "expected": 24,
+      "verified": 24,
+      "usable": 24,
+      "invalid_by_reason": {}
+    },
+    "lsb010": {
+      "expected": 24,
+      "verified": 24,
+      "usable": 24,
+      "invalid_by_reason": {}
+    },
+    "lsb050": {
+      "expected": 24,
+      "verified": 24,
+      "usable": 24,
+      "invalid_by_reason": {}
+    }
+  },
+  "n_covers": 24,
+  "complete": true,
+  "coverage": 1.0,
+  "fixture_check": {
+    "expected": 72,
+    "verified": 72,
+    "failed": 0,
+    "failures": [],
+    "missing": []
+  },
+  "pooled": {
+    "n_clean": 24,
+    "n_embedded": 48,
+    "roc_auc": 0.717013888888889,
+    "TN": 24,
+    "FP": 0,
+    "FN": 30,
+    "TP": 18,
+    "confusion_matrix": {
+      "clean": {
+        "clean": 24,
+        "flagged": 0
+      },
+      "embedded": {
+        "clean": 30,
+        "flagged": 18
+      }
+    },
+    "confusion_matrix_list": [
+      [
+        24,
+        0
+      ],
+      [
+        30,
+        18
+      ]
+    ],
+    "balanced_accuracy": 0.6875,
+    "clean_false_positive_rate": 0.0,
+    "recall": 0.375
+  },
+  "per_rate": {
+    "lsb010": {
+      "n_clean": 24,
+      "n_embedded": 24,
+      "roc_auc": 0.5972222222222222,
+      "TN": 24,
+      "FP": 0,
+      "FN": 20,
+      "TP": 4,
+      "confusion_matrix": {
+        "clean": {
+          "clean": 24,
+          "flagged": 0
+        },
+        "embedded": {
+          "clean": 20,
+          "flagged": 4
+        }
+      },
+      "confusion_matrix_list": [
+        [
+          24,
+          0
+        ],
+        [
+          20,
+          4
+        ]
+      ],
+      "balanced_accuracy": 0.5833333333333334,
+      "clean_false_positive_rate": 0.0,
+      "recall": 0.16666666666666666
+    },
+    "lsb050": {
+      "n_clean": 24,
+      "n_embedded": 24,
+      "roc_auc": 0.8368055555555556,
+      "TN": 24,
+      "FP": 0,
+      "FN": 10,
+      "TP": 14,
+      "confusion_matrix": {
+        "clean": {
+          "clean": 24,
+          "flagged": 0
+        },
+        "embedded": {
+          "clean": 10,
+          "flagged": 14
+        }
+      },
+      "confusion_matrix_list": [
+        [
+          24,
+          0
+        ],
+        [
+          10,
+          14
+        ]
+      ],
+      "balanced_accuracy": 0.7916666666666667,
+      "clean_false_positive_rate": 0.0,
+      "recall": 0.5833333333333334
+    }
+  },
+  "paired": {
+    "lsb010": {
+      "n_pairs": 24,
+      "per_cover": {
+        "photo_0b2876d07ac0": -0.0034934149848090228,
+        "photo_0e3368b4239b": -0.004845937093098968,
+        "photo_1447a8e76b94": -0.017821841769748242,
+        "photo_1701e4eecf10": -0.003535376654730908,
+        "photo_1d3f74857678": -0.0029362572564019147,
+        "photo_263a06a8a244": -0.018680784437391518,
+        "photo_32134117445d": -0.00333044264051649,
+        "photo_348019e064d0": -0.006633334689670138,
+        "photo_351839004544": -0.005858103434244782,
+        "photo_39fb6ae1245e": -0.003130594889322918,
+        "photo_3e83ff982839": -0.0030364990234375,
+        "photo_598f567275f4": -0.002828174167209197,
+        "photo_760a4a31aa4e": -0.004909091525607638,
+        "photo_893d91befd94": -0.01159095764160159,
+        "photo_8c1e0cf821b3": -0.006911807590060756,
+        "photo_8e69ebe66ce0": -0.005267037285698779,
+        "photo_a2c04e2f29fb": -0.029121186998155357,
+        "photo_b03d3ff42f4a": -0.006171968248155378,
+        "photo_ce8d58a89cc3": -0.004488627115885407,
+        "photo_d3c3cc60f763": -0.0038002861870659703,
+        "photo_df3b5ae8e7a1": -0.005889468722873256,
+        "photo_e8db32d04cd9": -0.006171756320529513,
+        "photo_ec741bce4021": -0.0047397613525390556,
+        "photo_f3456edf20df": -0.005896250406901039
+      },
+      "share_dropped": 1.0,
+      "mean_delta": -0.007128706684818973,
+      "median_delta": -0.005088064405653209
+    },
+    "lsb050": {
+      "n_pairs": 24,
+      "per_cover": {
+        "photo_0b2876d07ac0": -0.016675737169053812,
+        "photo_0e3368b4239b": -0.02394252353244358,
+        "photo_1447a8e76b94": -0.08978652954101562,
+        "photo_1701e4eecf10": -0.017109764946831602,
+        "photo_1d3f74857678": -0.015146467420789934,
+        "photo_263a06a8a244": -0.09354337056477867,
+        "photo_32134117445d": -0.01699680752224392,
+        "photo_348019e064d0": -0.03367869059244792,
+        "photo_351839004544": -0.028544531928168394,
+        "photo_39fb6ae1245e": -0.015013376871744795,
+        "photo_3e83ff982839": -0.01430426703559028,
+        "photo_598f567275f4": -0.014783859252929688,
+        "photo_760a4a31aa4e": -0.023688634236653645,
+        "photo_893d91befd94": -0.05593787299262155,
+        "photo_8c1e0cf821b3": -0.03168000115288628,
+        "photo_8e69ebe66ce0": -0.026696734958224826,
+        "photo_a2c04e2f29fb": -0.14463043212890622,
+        "photo_b03d3ff42f4a": -0.03263685438368055,
+        "photo_ce8d58a89cc3": -0.021731694539388013,
+        "photo_d3c3cc60f763": -0.016622967190212674,
+        "photo_df3b5ae8e7a1": -0.029991149902343747,
+        "photo_e8db32d04cd9": -0.03151300218370225,
+        "photo_ec741bce4021": -0.02387788560655382,
+        "photo_f3456edf20df": -0.0275228288438585
+      },
+      "share_dropped": 1.0,
+      "mean_delta": -0.03525233268737793,
+      "median_delta": -0.0253196292453342
+    }
+  },
+  "changed_fractions": {
+    "clean": {
+      "n": 24,
+      "expected": 0.0,
+      "mean": 0.0,
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "lsb010": {
+      "n": 24,
+      "expected": 0.05,
+      "mean": 0.04998070663876004,
+      "median": 0.04997984568277995,
+      "min": 0.049853536817762584,
+      "max": 0.050133069356282554
+    },
+    "lsb050": {
+      "n": 24,
+      "expected": 0.25,
+      "mean": 0.2500090378302115,
+      "median": 0.25001658333672416,
+      "min": 0.2497745090060764,
+      "max": 0.25023576948377824
+    }
+  },
+  "split": "test",
+  "scorer": "blackglass.steganalysis:score_png",
+  "scorer_spec": "blackglass.steganalysis:score_png",
+  "reportable": true,
+  "threshold": {
+    "value": 0.028731875949435767,
+    "selected_on": "val",
+    "decision_rule": "score <= threshold",
+    "criterion": "balanced_accuracy",
+    "scorer": "blackglass.steganalysis:score_png",
+    "scorer_version": "1.1.0",
+    "validation_fixture_manifest_sha256": "cd82e13972109bedd798bef4cb14b35591b7795bb18c8046d28c15404fab2735",
+    "created_utc": "2026-12-20T14:15:43.216274+00:00",
+    "sha256": "09e9bd037a7eca83ec960baac845e553b3ffdbeec9cd28c40b0e38740a8392fd"
+  },
+  "near_threshold": {
+    "misclassified": [
+      {
+        "fixture_id": "photo_351839004544__lsb050",
+        "cover_id": "photo_351839004544",
+        "condition": "lsb050",
+        "score": 0.02960968017578125,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.0008778042263454834
+      },
+      {
+        "fixture_id": "photo_0b2876d07ac0__lsb010",
+        "cover_id": "photo_0b2876d07ac0",
+        "condition": "lsb010",
+        "score": 0.03058603074815538,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.001854154798719615
+      },
+      {
+        "fixture_id": "photo_df3b5ae8e7a1__lsb050",
+        "cover_id": "photo_df3b5ae8e7a1",
+        "condition": "lsb050",
+        "score": 0.030775494045681428,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.0020436180962456613
+      },
+      {
+        "fixture_id": "photo_d3c3cc60f763__lsb010",
+        "cover_id": "photo_d3c3cc60f763",
+        "condition": "lsb010",
+        "score": 0.031065622965494793,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.0023337470160590262
+      },
+      {
+        "fixture_id": "photo_32134117445d__lsb010",
+        "cover_id": "photo_32134117445d",
+        "condition": "lsb010",
+        "score": 0.03131908840603299,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.0025872124565972203
+      },
+      {
+        "fixture_id": "photo_e8db32d04cd9__lsb050",
+        "cover_id": "photo_e8db32d04cd9",
+        "condition": "lsb050",
+        "score": 0.032243304782443576,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.003511428833007809
+      },
+      {
+        "fixture_id": "photo_1701e4eecf10__lsb010",
+        "cover_id": "photo_1701e4eecf10",
+        "condition": "lsb010",
+        "score": 0.03238487243652344,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.003652996487087671
+      },
+      {
+        "fixture_id": "photo_b03d3ff42f4a__lsb050",
+        "cover_id": "photo_b03d3ff42f4a",
+        "condition": "lsb050",
+        "score": 0.032570732964409724,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.003838857014973957
+      },
+      {
+        "fixture_id": "photo_8c1e0cf821b3__lsb050",
+        "cover_id": "photo_8c1e0cf821b3",
+        "condition": "lsb050",
+        "score": 0.03259701199001736,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.0038651360405815953
+      },
+      {
+        "fixture_id": "photo_348019e064d0__lsb050",
+        "cover_id": "photo_348019e064d0",
+        "condition": "lsb050",
+        "score": 0.0345094468858507,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.005777570936414931
+      },
+      {
+        "fixture_id": "photo_ce8d58a89cc3__lsb010",
+        "cover_id": "photo_ce8d58a89cc3",
+        "condition": "lsb010",
+        "score": 0.04004393683539497,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.011312060885959204
+      },
+      {
+        "fixture_id": "photo_760a4a31aa4e__lsb010",
+        "cover_id": "photo_760a4a31aa4e",
+        "condition": "lsb010",
+        "score": 0.043585247463650174,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.014853371514214408
+      },
+      {
+        "fixture_id": "photo_0e3368b4239b__lsb010",
+        "cover_id": "photo_0e3368b4239b",
+        "condition": "lsb010",
+        "score": 0.043760087754991316,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.015028211805555549
+      },
+      {
+        "fixture_id": "photo_ec741bce4021__lsb010",
+        "cover_id": "photo_ec741bce4021",
+        "condition": "lsb010",
+        "score": 0.04430537753634983,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.015573501586914066
+      },
+      {
+        "fixture_id": "photo_8e69ebe66ce0__lsb010",
+        "cover_id": "photo_8e69ebe66ce0",
+        "condition": "lsb010",
+        "score": 0.04774835374620226,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.019016477796766493
+      },
+      {
+        "fixture_id": "photo_f3456edf20df__lsb010",
+        "cover_id": "photo_f3456edf20df",
+        "condition": "lsb010",
+        "score": 0.04957050747341579,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.020838631523980026
+      },
+      {
+        "fixture_id": "photo_351839004544__lsb010",
+        "cover_id": "photo_351839004544",
+        "condition": "lsb010",
+        "score": 0.05229610866970486,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.023564232720269095
+      },
+      {
+        "fixture_id": "photo_df3b5ae8e7a1__lsb010",
+        "cover_id": "photo_df3b5ae8e7a1",
+        "condition": "lsb010",
+        "score": 0.05487717522515192,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.02614529927571615
+      },
+      {
+        "fixture_id": "photo_893d91befd94__lsb050",
+        "cover_id": "photo_893d91befd94",
+        "condition": "lsb050",
+        "score": 0.05708991156684027,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.028358035617404503
+      },
+      {
+        "fixture_id": "photo_8c1e0cf821b3__lsb010",
+        "cover_id": "photo_8c1e0cf821b3",
+        "condition": "lsb010",
+        "score": 0.057365205552842885,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.02863332960340712
+      },
+      {
+        "fixture_id": "photo_e8db32d04cd9__lsb010",
+        "cover_id": "photo_e8db32d04cd9",
+        "condition": "lsb010",
+        "score": 0.057584550645616316,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.02885267469618055
+      },
+      {
+        "fixture_id": "photo_b03d3ff42f4a__lsb010",
+        "cover_id": "photo_b03d3ff42f4a",
+        "condition": "lsb010",
+        "score": 0.0590356190999349,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.03030374315049913
+      },
+      {
+        "fixture_id": "photo_348019e064d0__lsb010",
+        "cover_id": "photo_348019e064d0",
+        "condition": "lsb010",
+        "score": 0.06155480278862848,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.03282292683919272
+      },
+      {
+        "fixture_id": "photo_1447a8e76b94__lsb050",
+        "cover_id": "photo_1447a8e76b94",
+        "condition": "lsb050",
+        "score": 0.09027099609375,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.06153912014431423
+      },
+      {
+        "fixture_id": "photo_263a06a8a244__lsb050",
+        "cover_id": "photo_263a06a8a244",
+        "condition": "lsb050",
+        "score": 0.09396955702039932,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.06523768107096355
+      },
+      {
+        "fixture_id": "photo_893d91befd94__lsb010",
+        "cover_id": "photo_893d91befd94",
+        "condition": "lsb010",
+        "score": 0.10143682691786023,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.07270495096842446
+      },
+      {
+        "fixture_id": "photo_a2c04e2f29fb__lsb050",
+        "cover_id": "photo_a2c04e2f29fb",
+        "condition": "lsb050",
+        "score": 0.14424875047471789,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.11551687452528211
+      },
+      {
+        "fixture_id": "photo_1447a8e76b94__lsb010",
+        "cover_id": "photo_1447a8e76b94",
+        "condition": "lsb010",
+        "score": 0.16223568386501738,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.1335038079155816
+      },
+      {
+        "fixture_id": "photo_263a06a8a244__lsb010",
+        "cover_id": "photo_263a06a8a244",
+        "condition": "lsb010",
+        "score": 0.16883214314778647,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.1401002671983507
+      },
+      {
+        "fixture_id": "photo_a2c04e2f29fb__lsb010",
+        "cover_id": "photo_a2c04e2f29fb",
+        "condition": "lsb010",
+        "score": 0.25975799560546875,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.23102611965603298
+      }
+    ],
+    "closest": [
+      {
+        "fixture_id": "photo_1d3f74857678__lsb010",
+        "cover_id": "photo_1d3f74857678",
+        "condition": "lsb010",
+        "score": 0.028706868489583332,
+        "actual": "embedded",
+        "flagged": true,
+        "correct": true,
+        "distance": 2.500745985243441e-05
+      },
+      {
+        "fixture_id": "photo_598f567275f4__lsb010",
+        "cover_id": "photo_598f567275f4",
+        "condition": "lsb010",
+        "score": 0.028240627712673615,
+        "actual": "embedded",
+        "flagged": true,
+        "correct": true,
+        "distance": 0.0004912482367621512
+      },
+      {
+        "fixture_id": "photo_f3456edf20df__lsb050",
+        "cover_id": "photo_f3456edf20df",
+        "condition": "lsb050",
+        "score": 0.027943929036458332,
+        "actual": "embedded",
+        "flagged": true,
+        "correct": true,
+        "distance": 0.0007879469129774344
+      },
+      {
+        "fixture_id": "photo_351839004544__lsb050",
+        "cover_id": "photo_351839004544",
+        "condition": "lsb050",
+        "score": 0.02960968017578125,
+        "actual": "embedded",
+        "flagged": false,
+        "correct": false,
+        "distance": 0.0008778042263454834
+      }
+    ]
+  }
+}

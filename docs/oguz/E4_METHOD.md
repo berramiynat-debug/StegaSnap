@@ -142,6 +142,10 @@ Figures: `outputs/e4/test/20261220T215115Z_0229023/figures/score_distribution.pn
 `confusion_pooled.png`, `confusion_lsb010.png`, `confusion_lsb050.png`, `example_histograms.png`,
 `near_threshold.png`, `rate_comparison.png`, `changed_fractions.png`. Provenance: `run_manifest.json` in the same run directory.
 
+Copies kept in the repository for the report: `docs/oguz/e4_results/` holds `score_distribution.png`,
+`paired_scores.png`, `rate_comparison.png` (the clean false-positive bar is 0, so it does not show) and
+`metrics_test.json` (byte-identical copy of the run's `metrics.json`).
+
 ## 6. Scope and limitations (for the discussion)
 
 - The flag applies to the tested protocol only: spatial-domain LSB replacement in 8-bit RGB PNGs at
