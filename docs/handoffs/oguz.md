@@ -3,11 +3,13 @@
 - **Contract:** BG-C1/1, `docs/contracts/BG-C1.md`, SHA-256
   `ffca0d1a203ac1816e86d3f5b35d4099acd69f0db7abfaaf0f0e28b6d06910b5` (verified by test).
 - **Branch:** `feature/oguz-data-e4` · **base commit:** `2888b8e` (pre-BG-C1 phases 0–4) ·
-  **current commit:** the commit that adds this file (see `git log -1`).
-- **Date:** 2026-12-12 · **Environment:** Windows 11, Python 3.11.9 `.venv`, CPU only.
-- **Authorization:** verbal instructor approval reported by Oğuz (corrected 2026-12-20); written evidence not
-  yet in the repo (decision D-G0-1, MANUAL_ACTION_REQUIRED). Team sign-off of BG-C1/1 pending for
-  Cemre, Çağlar, Berra, Deniz (`docs/decisions.md`, sign-off board).
+  **current commit:** the commit that updates this file (see `git log -1`).
+- **Date:** first written 2026-12-12, status updated 2026-12-21 (§5–§8) · **Environment:** Windows 11,
+  Python 3.11.9 `.venv`, CPU only.
+- **Authorization:** verbal instructor approval reported by Oğuz (corrected 2026-12-20); no written
+  evidence in the repo, and Oğuz decided on 2026-12-21 not to request one (decision D-G0-1).
+  Team sign-offs are recorded on the members' own branches; the board in `docs/decisions.md` is
+  merged at integration.
 
 ## 1. Scope
 
@@ -18,7 +20,7 @@ and archive check.
 Not owned and not touched: `blackglass/detection/*`, `eval/e1.py` (Cemre), classical detector and
 app (Deniz), OCR, E2 and **the E4 score + threshold** (Çağlar), redaction and E3 (Berra).
 
-## 2. Changed files (this handoff)
+## 2. Changed files (G0/G1 handoff, 2026-12-12)
 
 | File | Change |
 |---|---|
@@ -39,7 +41,7 @@ app (Deniz), OCR, E2 and **the E4 score + threshold** (Çağlar), redaction and 
 
 `tests/test_smoke.py` no longer assumes `e1` is missing (Cemre's branch ships it; see her handoff §4).
 
-## 3. Commands and real outputs (executed 2026-12-12)
+## 3. Commands and real outputs (G1, executed 2026-12-12; current status in §5)
 
 Setup: `py -3.11 -m venv .venv; .venv\Scripts\Activate.ps1; pip install -r requirements.txt`.
 `pip freeze` equals `requirements-lock.txt` exactly; `pip check`: "No broken requirements found."
@@ -103,60 +105,67 @@ These dry-run numbers prove the code path only. They are not E4 results.
 - **All (transcription):** `manifests/transcription_assignments.csv` after the split freeze;
   ground truth format `schemas/target_line.schema.json`.
 
-## 5. Gate readiness (reported separately)
+## 5. Gate readiness (status 2026-12-21)
 
 | Gate | Oğuz status | Evidence / missing |
 |---|---|---|
-| G0 contract | IMPLEMENTED_INTEGRATION_PENDING | contract file + hash test, contracts.py, schemas, decisions.md, CLI; waiting for 4 sign-offs and approval evidence file |
-| G1 tools | COMPLETE (real CPU evidence) | QA, manifest, split, fixtures, E4 with 87 passing tests; real QA run; dry-run pipeline |
-| G2 data/config freeze | BLOCKED | needs team photos (188 of 192 missing; deadline 13 Dec evening), then QA → split freeze → val fixtures → recipe freeze |
-| G3 E4 official | BLOCKED | needs Çağlar's `score_png` + frozen threshold and verified test fixtures |
-| G4 delivery | BLOCKED | needs G3 + all modules; clean-install archive check with Deniz |
+| G0 contract | COMPLETE (Oğuz side) | contract hash test, contracts.py, schemas, decisions.md; sign-offs live on each member's branch and are merged at integration |
+| G1 tools | COMPLETE | QA, manifest, split, fixtures, E4; 235 tests pass, 4 skipped (Tesseract not installed) on `6592c60` |
+| G2 data/config freeze | COMPLETE | photo QA 192/192, 20 Berra photos excluded (D-G2-1), manifest 196 rows (172 photos, 24 screenshots, SHA-256 `284e7cda…`), split v1 (SHA-256 `d9879d24…`, `987a745`/`9f4e863`, 16 Dec), recipe `e3ff54fb…`, val fixtures 72/72 (`cd82e139…`) |
+| G3 E4 official | COMPLETE | test fixtures 72/72 (`0229023`); single test run `outputs/e4/test/20261220T215115Z_0229023`: pooled balanced accuracy 0.688, clean FPR 0/24, recall 0.375 (0.10: 0.583, 0.50: 0.792); copies in `docs/oguz/e4_results/`, text in `docs/oguz/E4_METHOD.md` |
+| G4 delivery | IN PROGRESS | requirements merged (`6592c60`); still open: integration merge, clean-install archive check with Deniz, report and slides |
+
+Other deliverables done since 12 Dec: 40 own photos; 40 YOLO labels (`data/labels/`, Cemre's member
+QA 40/40); target lines val 176 and test 68 (`data/annotations/oguz/`, human-verified); 13
+screenshots for the E2 screenshot cohort; second-person review of Cemre's 20-sample label pack
+(16 reviewed, Oğuz's own 4 left to another member); Çağlar's branch merged (`9aa1bef`).
 
 ## 6. Requirements traceability
 
 | Source | Requirement | Implementation | Test / evidence | Status |
 |---|---|---|---|---|
-| Proposal p. 9, BG-C1 §1 | written instructor approval before implementation | D-G0-1 | verbal only (Oğuz, corrected 2026-12-20); no written file | MANUAL_ACTION_REQUIRED |
+| Proposal p. 9, BG-C1 §1 | written instructor approval before implementation | D-G0-1 | verbal only (Oğuz, corrected 2026-12-20); no written file, not requested (2026-12-21) | ACCEPTED_RISK |
 | BG-C1 §3, O1 | shared typed contract, versioned + tested | `blackglass/contracts.py`, `docs/contracts/BG-C1.md` | `test_contracts.py` (hash, ScoreResult rules, decision rule) | IMPLEMENTED_INTEGRATION_PENDING (sign-off) |
 | O1 | schemas, fictional examples, class map with Cemre | `schemas/`, D-G0-6 | `test_schema_examples_validate`, class-map test | IMPLEMENTED_INTEGRATION_PENDING |
 | O1, BG-C1 §4 | CLI dispatcher + per-experiment registration, standard options, run manifest | `eval/__main__.py`, `eval/_common.py` | `test_common.py`, `test_smoke.py` | COMPLETE |
-| O1 | Python 3.11 venv, pinned deps, lock | `requirements*.txt` | freeze == lock, `pip check` clean | COMPLETE (own pins); others' pins pending |
+| O1 | Python 3.11 venv, pinned deps, lock | `requirements*.txt` | clean 3.11 venv from the lock == lock, `pip check` clean (`6592c60`) | COMPLETE (all members' pins merged; torch 2.16.0 CPU locked) |
 | O1 | Tesseract 5 install/check notes Win/Linux, Colab, offline | README §1 | documentation; Tesseract not installed on this PC | COMPLETE (docs) |
 | O1 | gitignore raw data, secrets, outputs, caches | `.gitignore` | `git status` | COMPLETE |
-| O2 | QA: names, owner/template/NN, magic, decode, dup, near-dup, GPS yes/no, size/orientation, traversal, counts | `blackglass/data/qa.py` | `test_qa.py` (18); real run above | COMPLETE (tool); official run BLOCKED on photos |
+| O2 | QA: names, owner/template/NN, magic, decode, dup, near-dup, GPS yes/no, size/orientation, traversal, counts | `blackglass/data/qa.py` | `test_qa.py` (18); official run 192/192 (`987a745`) | COMPLETE |
 | O2, BG-C1 §4 | versioned manifest with BG-C1 fields, no GPS coordinates | `manifest.py` schema 2 | `test_manifest.py`, manifest rows validate against schema | COMPLETE |
-| O2 | capture 40 own photos (10 templates × 4) | manual | 4 of 40 present (+1 extra) | MANUAL_ACTION_REQUIRED (Oğuz) |
-| O3 | ~70/15/15 by capture group, deterministic, no leakage, frozen once, counts | `split.py` | `test_split.py` (6) | COMPLETE (tool); freeze BLOCKED on photos |
+| O2 | capture 40 own photos (10 templates × 4) | manual | 40 of 40 in the manifest | COMPLETE |
+| O3 | ~70/15/15 by capture group, deterministic, no leakage, frozen once, counts | `split.py` | `test_split.py` (6); split v1 frozen 16 Dec | COMPLETE |
 | O3 | val/test assignment export, summary with hashes | `split summary`, `export-assignments` | `test_summary_and_transcription_assignments` | COMPLETE |
-| O4 / Proposal §3.5 | clean + 0.10/0.50 variants, floor, seeded positions w/o replacement, same encoder, verify, recipe freeze | `stego/fixtures.py` | `test_fixtures.py`; dry-run 18/18 verified | COMPLETE (tool); val/test fixtures BLOCKED on split |
-| O5 / Proposal E4 | pooled + per-rate, same clean controls, BA, clean FPR, recall, confusion, invalid bucket, figures, no test refit | `eval/e4.py` | `test_e4.py`; dry-run outputs | IMPLEMENTED_INTEGRATION_PENDING (real scorer) |
-| O5 | CPU fixture round-trip + score smoke with Çağlar's component | – | – | BLOCKED (Çağlar) |
-| O6 | handoff, traceability, README, method text | this file, README, `E4_METHOD.md` | – | COMPLETE for G1 |
-| O6 | report sections (setup, E4 results), slides, archive check | – | – | BLOCKED (G3/G4) |
+| O4 / Proposal §3.5 | clean + 0.10/0.50 variants, floor, seeded positions w/o replacement, same encoder, verify, recipe freeze | `stego/fixtures.py` | `test_fixtures.py`; val 72/72 and test 72/72 verified | COMPLETE |
+| O5 / Proposal E4 | pooled + per-rate, same clean controls, BA, clean FPR, recall, confusion, invalid bucket, figures, no test refit | `eval/e4.py` | `test_e4.py`; official test run with Çağlar's scorer | COMPLETE |
+| O5 | CPU fixture round-trip + score smoke with Çağlar's component | – | val re-run with `score_png` 1.1.0 reproduced the frozen val result (0.719 / 0.583 / 0.854) | COMPLETE |
+| O6 | handoff, traceability, README, method text | this file, README, `E4_METHOD.md` | – | COMPLETE |
+| O6 | report sections (setup, E4 results), slides, archive check | `docs/oguz/E4_METHOD.md`, `docs/oguz/e4_results/` | – | IN PROGRESS (text and figures done; slides and archive check open) |
 
 ## 7. Known issues
 
 - `docs/decisions.md` D-G0-4: `contracts.py` should re-export `Region` after Cemre's branch merges.
+- `email_view_001` photos show birth date 02.04.2008; the frozen template and its ground truth say
+  03.04.2008. Target-line references follow the photos.
 - Near-duplicate flags compare all photos pairwise; the four photos of one template may trigger
   advisory flags by design (`manual_confirmation_required`), never errors.
-- Template-screenshot dry runs give clean scores near 1.0 (flat graphics); expect much more
-  overlap on real photos, especially at 0.10.
-- Nobody has pinned OpenCV / Ultralytics / pytesseract / Gradio yet (D-G0-13).
+- The E4 test run manifest records `dirty: true` only because `outputs/e4/` was untracked; tracked
+  files matched `0229023` (noted in `E4_METHOD.md`).
+- Cemre trained YOLO on Python 3.13.5 with torch 2.14.1+cu130; the lock pins torch 2.16.0 CPU. E1
+  validation should be repeated once in the locked environment.
 
-## 8. Blockers, next owner, resume
+## 8. Open items, owner, resume
 
-| Blocker | Who | Resume |
+| Open item | Who | Resume |
 |---|---|---|
-| Team photos (deadline 13 Dec evening) | all members | Oğuz downloads Drive `Photos` into `data/raw/photos`, runs `python -m blackglass.data.qa --strict`, reports issues to owners |
-| Split freeze | Oğuz | `manifest build --strict` → `split freeze --version v1 --seed 42` → `split summary --version v1` → `split export-assignments` → commit manifests |
-| Val fixtures + recipe | Oğuz | `fixtures freeze-recipe --seed 42 --max-side 2048` → `fixtures build --splits val` → `fixtures verify` → hand to Çağlar |
-| Score + threshold | Çağlar | deliver `score_png` + `configs/validation-selected/e4_threshold.json` |
-| Official E4 | Oğuz | `fixtures build --splits test` → `fixtures verify` → `python -m blackglass.eval e4 --split val` (check) → `python -m blackglass.eval e4 --split test` once |
-| Sign-offs / approval evidence | all / Oğuz | fill the board in `docs/decisions.md` |
+| Integration merge | Oğuz with each owner | conflicts with Oğuz's branch: Cemre (`decisions.md`, `requirements.txt`), Deniz (`README.md`, `decisions.md`, `requirements.txt`), Berra (`.gitattributes`, `decisions.md`, plus E1/E2/detection files with Cemre). Keep `requirements.txt` from `6592c60` |
+| Label review of Oğuz's 4 samples | Cemre or Deniz | QA.csv rows with owner `oguz` |
+| E1 check in the locked environment | Cemre | load `weights/yolo11n_blackglass.pt` with torch 2.16.0 CPU, repeat the val selection |
+| Clean-install archive check | Oğuz with Deniz | fresh `py -3.11 -m venv`, `pip install -r requirements-lock.txt`, `python -m pytest -q`, app smoke |
+| Report and slides | all; Berra edits | E4 part: `docs/oguz/E4_METHOD.md` and `docs/oguz/e4_results/` |
 
 Resume prompt: read the work package, `docs/decisions.md`, `docs/handoffs/*.md`; re-run
-`python -m pytest -q`; continue from the first BLOCKED row whose dependency has arrived.
+`python -m pytest -q`; continue with the first open item in §8.
 
 ## 9. Proposed commit and PR
 
