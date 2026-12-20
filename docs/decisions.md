@@ -10,7 +10,7 @@ Nothing here is an approved change to Proposal V6 (rev. 6, 7 Dec 2026).
 |---|---|---|
 | Oğuz | confirmed (author); **D-G0-14 confirmed 2026-12-16** as written on `feature/caglar-ocr-score` @ `62e0941` | this file, commit on `feature/oguz-data-e4` |
 | Cemre | pending | her handoff (`feature/cemre-yolo-e1`, `docs/handoffs/cemre.md`) already implements the same Box/Region/class map, but no explicit sign-off yet |
-| Çağlar | pending | – |
+| Çağlar | confirmed 2026-12-13 (BG-C1/1 + D-G0-1…13; proposes D-G0-14) | recorded by Claude on Çağlar's explicit instruction in Çağlar's working session; branch `feature/caglar-ocr-score`, base commit `5a87124` |
 | Berra | pending | – |
 | Deniz | pending | – |
 
@@ -125,6 +125,25 @@ One shared `requirements.txt` (pins `==`) managed by Oğuz; owners send their te
 (Ultralytics/torch/PyYAML – Cemre; OpenCV/pytesseract – Çağlar/Deniz; Gradio – Deniz). Versions are
 never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 
+### D-G0-14 · OCR, CER normalisation and E2 tuning policy (proposed by Çağlar, confirm at G0)
+- **OCR:** Tesseract 5 (`--oem 1`), `lang=tur+eng` (templates contain Turkish; with `eng` alone a
+  fictional Turkish line lost every Turkish character, CER 0.222 vs 0.000). `psm 3` for regions,
+  `psm 7` for E2 line crops. Word confidence on Tesseract's 0..100 scale; `conf < 0`, NaN and empty
+  text excluded. Language data variant: `tessdata_fast`.
+- **Modes:** `raw`, `gray_scale2x`, `clahe`, `adaptive` (cumulative), as in BG-C1. Tiny-crop policy:
+  adaptive block = largest odd value <= shorter (upscaled) side, minimum 3; shorter side < 3 px skips
+  thresholding.
+- **Normalisation (E2 and E3):** Unicode NFC, case-sensitive, whitespace collapsed and trimmed,
+  punctuation kept (`blackglass/text_metrics.py`). Empty reference: excluded with reason. Empty
+  successful OCR: CER 1. OCR failure: unavailable, never CER 0.
+- **E2 comparison basis:** paired cohort (lines read successfully in all four modes); all-ok numbers and
+  coverage reported separately.
+- **E2 tuning (val only):** stage 1 CLAHE clip x tile by mean CER of `clahe`; stage 2 block x C by
+  mean CER of `adaptive`; tie-break median CER, then grid order. Frozen in
+  `configs/validation-selected/ocr_preprocessing.json` before test.
+- **Status:** confirmed by Çağlar (2026-12-13), Berra and Deniz (2026-12-15, on their branches) and Oğuz
+  (2026-12-16); **pending** Cemre.
+
 ### D-G2-1 · Photo ingest, exclusions and split v1 freeze (decided by Oğuz 2026-12-16)
 - **Source:** Drive folder "Photos(çekilen fotoğraflar)", downloaded as one zip on 2026-12-15 22:38 UTC
   (194 files = 192 assigned + 2 extra). Copied byte-for-byte into `data/raw/photos/` (git-ignored).
@@ -154,6 +173,28 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   `manifests/e4_fixtures.csv` SHA-256 `cd82e13972109bedd798bef4cb14b35591b7795bb18c8046d28c15404fab2735`. The PNGs are git-ignored; they are
   rebuilt bit-identically with `python -m blackglass.stego.fixtures build --splits val` from the same
   photos, manifest and recipe, and `fixtures verify` checks every hash. Test fixtures not built yet.
+
+### D-G2-2 · Canonical target_id for val/test target lines (proposed by Çağlar, 2026-12-20)
+- **Status:** Proposed, pending team confirmation. Implemented on `feature/caglar-ocr-score`
+  (`blackglass/eval/target_ids.py`, `blackglass/eval/e2.py::check_cohort`, `tests/test_target_ids.py`).
+- **Problem:** two conventions share the spelling `<template_id>/tNN`. Cemre's files (16 Dec) use NN =
+  position among the template's target lines; the 18 Dec E2 check and Codex drafts use NN = original
+  `line_id`. For `hr_table_*` 7 of 13 positions are also valid line ids (`t07`..`t13`), for `student_form_*`
+  5 of 10, `email_view_*` 3 of 18, `employee_badge_*` 1 of 3, so a string alone cannot say which line it is.
+  Measured on Cemre's 60 records: 56 fail the line_id reading, 4 would bind to the wrong line
+  (`employee_badge_008/t02` = line 4, not line 2).
+- **Rule:** official files `data/annotations/targets_<split>.jsonl` use only
+  `target_id = <template_id>/L<line_id:02d>` with the original template `line_id`. E2 (and E3 through the
+  same files) rejects any other spelling, including `tNN`.
+- **Legacy files** are converted, never edited in place:
+  `python -m blackglass.eval.target_ids convert --scheme {ordinal,line_id} --input <file> --output <new>`.
+  The scheme is named explicitly (no auto-detection); an image in the file must list each of its target lines
+  exactly once; duplicates, out-of-range numbers, missing template prefixes and mixed spellings are refused;
+  a mapping CSV records the source SHA-256 and every source → canonical id. Verified lines whose
+  reference text differs from the template line are listed for review only; template text is never copied
+  into `reference_text`.
+- **Not changed:** schema `bg-c1-target-line/1` (target_id stays a free string), `status`, D-G0-8.
+  Conversion does not make a record human-verified: `annotator`/`verified_by` keep their meaning.
 
 ### D-G2-3 · Paper templates photographed from screens: no re-shoot (decided by Oğuz 2026-12-20)
 - **Decision:** option A of Çağlar's 20 Dec audit (section 2, `docs/reviews/2026-12-20_caglar_data_audit.md` on
