@@ -105,6 +105,22 @@ def test_verify_decodes_export_and_handles_partial(monkeypatch):
     assert r.verify_redaction(image, b"broken", [line]).status == "error"
 
 
+def test_runtime_outside_token_is_diagnostic_only(monkeypatch):
+    from blackglass.contracts import Word
+
+    image = np.full((16, 32, 3), 240, np.uint8)
+    line = TextLine("l", "r", (1, 1, 28, 7), "T.C. No: 12345", ())
+    elsewhere = Word("w", "r", (4, 10, 9, 15), "No:", 95)
+    page = OCRResult(OCRStatus.OK, (elsewhere,), (TextLine("o", "r", elsewhere.box, "No:", ("w",)),))
+    monkeypatch.setattr(ocr, "ocr", lambda pixels, *a, **k:
+                        page if pixels.shape == image.shape else OCRResult(OCRStatus.OK))
+    masked = r.redact(image, [Selection("line", "l", line.box)], margin_px=0)
+    result = r.verify_redaction(image, r.export_png(masked.image_rgb), [line])
+    assert result.status == "ok"
+    for row in result.per_target:
+        assert row["readable"] and row["outside_only"] and not row["regional_readable"]
+
+
 def test_missing_baseline(monkeypatch):
     image = np.zeros((12, 15, 3), np.uint8)
     monkeypatch.setattr(ocr, "ocr", lambda *a, **k: OCRResult(OCRStatus.OK))

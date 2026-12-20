@@ -155,6 +155,14 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   whitespace token from the reference in full-image OCR. Retain punctuation and
   repeated tokens, flag collisions. Use the same expanded GT crop on each side of
   the export. Any unavailable reading is unknown. Report counts and bounds.
+- **B-1 diagnostic, pending team approval (17 December)**. Çağlar's
+  [cross-review](https://github.com/berramiynat-debug/StegaSnap/blob/feature/caglar-ocr-score/docs/reviews/2026-12-15_berra_cross_review.md)
+  found a unique matching label elsewhere can survive complete coverage. For a secondary
+  measure, require positive-area intersection of the full-page OCR word with the expanded
+  target crop. Keep the CER branch. Report inside, outside, both and outside-only evidence
+  separately. The prototype writes diagnostics without affecting eligibility, the primary
+  rate, margin selection or UI decisions. Agree the overlap rule, secondary denominator
+  and UI wording before reporting a secondary result.
 - **Validation only** Proposed margins 0, 2, 4 and 8 original pixels. Minimize mean
   residual fraction over four complete conditions, then total extra union area,
   then margin. No selection with a missing denominator. Record the decision and

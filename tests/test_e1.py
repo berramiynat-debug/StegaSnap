@@ -1,0 +1,262 @@
+"""Comprehensive CPU tests for Cemre's work package (BG-C1 / C1 / C2 / C3)."""
+
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from blackglass.data.manifest import COLUMNS
+from blackglass.detection.dataset import prepare_yolo_dataset
+from blackglass.detection.labels import (
+    canonical_box_to_yolo,
+    load_yolo_boxes,
+    qa_annotations,
+    validate_yolo_label_file,
+    yolo_to_canonical_box,
+)
+from blackglass.detection.train_yolo import select_confidence_threshold
+from blackglass.detection.types import Region, canonicalize_box, validate_canonical_box
+from blackglass.detection.yolo import YoloDetector, detect, load_canonical_rgb, parse_ultralytics_results
+from blackglass.eval import e1
+
+
+def test_canonical_box_floor_ceil_clip_and_invalid() -> None:
+    assert canonicalize_box((1.9, 2.8, 10.1, 20.2), width=100, height=50) == (1, 2, 11, 21)
+    assert canonicalize_box((-5.0, -3.0, 120.0, 60.0), width=100, height=50) == (0, 0, 100, 50)
+    # Degenerate or fully out-of-bounds
+    assert canonicalize_box((10.0, 10.0, 10.0, 20.0), width=100, height=50) is None
+    assert canonicalize_box((150.0, 10.0, 200.0, 20.0), width=100, height=50) is None
+    with pytest.raises(ValueError):
+        canonicalize_box((float("nan"), 0.0, 10.0, 10.0), width=100, height=50)
+    with pytest.raises(ValueError):
+        validate_canonical_box((0, 0, 101, 50), width=100, height=50)
+
+
+def test_load_canonical_rgb_rejects_alpha_and_bad_dtype() -> None:
+    rgba = Image.new("RGBA", (20, 10), (255, 0, 0, 128))
+    with pytest.raises(ValueError, match="alpha"):
+        load_canonical_rgb(rgba)
+    bad_arr = np.zeros((10, 20, 3), dtype=np.float32)
+    with pytest.raises(ValueError, match="uint8"):
+        load_canonical_rgb(bad_arr)
+    good_arr = np.zeros((10, 20, 3), dtype=np.uint8)
+    assert load_canonical_rgb(good_arr).shape == (10, 20, 3)
+
+
+def test_mocked_ultralytics_parsing_nonsquare_and_deterministic_ids() -> None:
+    class _FakeTensor:
+        def __init__(self, data: list[list[float]] | list[float]) -> None:
+            self._data = data
+
+        def tolist(self) -> list[list[float]] | list[float]:
+            return self._data
+
+    boxes = SimpleNamespace(
+        xyxy=_FakeTensor([[10.2, 5.8, 100.1, 80.3], [200.0, 20.0, 399.9, 199.4]]),
+        cls=_FakeTensor([1.0, 0.0]),
+        conf=_FakeTensor([0.55, 0.90]),
+    )
+    fake_results = [SimpleNamespace(boxes=boxes)]
+    regions = parse_ultralytics_results(fake_results, width=400, height=200)
+    assert len(regions) == 2
+    assert regions[0].id == "yolo_000"
+    assert regions[0].label == "screen"
+    assert regions[0].confidence == pytest.approx(0.90)
+    assert regions[0].box == (200, 20, 400, 200)
+    assert regions[1].id == "yolo_001"
+    assert regions[1].label == "paper_document"
+    assert regions[1].box == (10, 5, 101, 81)
+    assert parse_ultralytics_results([SimpleNamespace(boxes=None)], width=400, height=200) == []
+
+
+def test_yolo_detector_errors_and_backend_validation(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        YoloDetector(weights_path=tmp_path / "missing.pt").predict(np.zeros((20, 20, 3), dtype=np.uint8))
+
+    empty_pt = tmp_path / "empty.pt"
+    empty_pt.write_bytes(b"")
+    with pytest.raises(ValueError, match="empty"):
+        YoloDetector(weights_path=empty_pt).predict(np.zeros((20, 20, 3), dtype=np.uint8))
+
+    with pytest.raises(ValueError, match="Unsupported backend"):
+        detect(np.zeros((20, 20, 3), dtype=np.uint8), backend="classical")
+
+
+def test_round_trip_yolo_and_canonical_box() -> None:
+    box = (100, 50, 300, 250)
+    cx, cy, w, h = canonical_box_to_yolo(box, width=800, height=400)
+    recovered = yolo_to_canonical_box(cx, cy, w, h, width=800, height=400)
+    assert recovered == box
+
+
+def test_matching_exact_threshold_wrong_class_duplicates_and_ties() -> None:
+    # Exact IoU = 0.5: GT [0,0,100,100] (area 10000), pred [50,0,150,100] (inter 5000, union 15000 -> 0.333)
+    # Better: GT [0,0,100,100], pred [0,0,50,100] (inter 5000, union 10000 -> exact IoU = 0.5)
+    gt = [
+        Region(id="gt_0", box=(0, 0, 100, 100), label="screen", confidence=None),
+        Region(id="gt_1", box=(200, 0, 300, 100), label="paper_document", confidence=None),
+    ]
+    preds = [
+        Region(id="p_b", box=(0, 0, 50, 100), label="screen", confidence=0.8),
+        Region(id="p_a", box=(0, 0, 50, 100), label="screen", confidence=0.6),  # tie IoU=0.5 -> p_a wins by ID
+        Region(id="p_wrong_cls", box=(200, 0, 300, 100), label="screen", confidence=0.99),
+    ]
+    matches, fps, fns = e1.match_detections(preds, gt, iou_threshold=0.5)
+    assert len(matches) == 1
+    assert matches[0][0].id == "p_a"
+    assert matches[0][2] == pytest.approx(0.5)
+    assert {fp.id for fp in fps} == {"p_b", "p_wrong_cls"}
+    assert {fn.id for fn in fns} == {"gt_1"}
+
+    # Empty GT and empty preds
+    m2, fp2, fn2 = e1.match_detections([], [])
+    assert m2 == [] and fp2 == [] and fn2 == []
+
+
+def test_label_qa_checks_all_c1_rules(tmp_path: Path) -> None:
+    labels_dir = tmp_path / "labels"
+    photos_dir = tmp_path / "photos"
+    labels_dir.mkdir()
+    photos_dir.mkdir()
+
+    (labels_dir / "dup.txt").write_text("0 0.5 0.5 0.4 0.4\n0 0.5 0.5 0.4 0.4\n", encoding="utf-8")
+    (labels_dir / "bad.txt").write_text("9 1.5 0.5 0.0 0.2\n", encoding="utf-8")
+    (labels_dir / "good.txt").write_text("1 0.5 0.5 0.4 0.4\n", encoding="utf-8")
+    Image.new("RGB", (50, 50)).save(photos_dir / "good.jpg")
+    Image.new("RGB", (50, 50)).save(photos_dir / "missing_lbl.jpg")
+
+    manifest_path = tmp_path / "manifest.csv"
+    with manifest_path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(COLUMNS))
+        writer.writeheader()
+        for idx, split in enumerate(("train", "test")):
+            writer.writerow({
+                "image_id": f"p_{idx}", "path": f"photos/p_{idx}.jpg", "kind": "photo",
+                "template_id": "t1", "template_type": "invoice", "capture_group": "leak_group",
+                "member": "cemre", "source": "team-own", "licence": "team-own",
+                "width": "50", "height": "50", "sha256": "a" * 64, "gt_path": "", "split": split,
+            })
+
+    report = qa_annotations(labels_dir, photos_dir=photos_dir, manifest_path=manifest_path)
+    assert report["status"] == "failed"
+    joined = "\n".join(report["errors"])
+    assert "duplicate annotation box" in joined
+    assert "missing label for photo stem: missing_lbl" in joined
+    assert "capture_group leakage" in joined
+    assert "duplicate sha256" in joined
+
+
+def test_e1_end_to_end_outputs_and_error_coverage(tmp_path: Path) -> None:
+    photos_dir = tmp_path / "data" / "raw" / "photos"
+    screens_dir = tmp_path / "data" / "templates" / "screens"
+    labels_dir = tmp_path / "data" / "labels"
+    manifests_dir = tmp_path / "manifests"
+    for d in (photos_dir, screens_dir, labels_dir, manifests_dir):
+        d.mkdir(parents=True)
+
+    Image.new("RGB", (400, 300), color=(200, 200, 200)).save(photos_dir / "invoice_001__cemre__01.jpg")
+    Image.new("RGB", (400, 300), color=(240, 240, 240)).save(screens_dir / "email_view_003.png")
+    (labels_dir / "invoice_001__cemre__01.txt").write_text("1 0.5 0.5 0.5 0.5\n", encoding="utf-8")
+
+    with (manifests_dir / "dataset_manifest.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(COLUMNS))
+        writer.writeheader()
+        writer.writerow({
+            "image_id": "photo_111111111111", "path": "data/raw/photos/invoice_001__cemre__01.jpg",
+            "kind": "photo", "template_id": "invoice_001", "template_type": "invoice",
+            "capture_group": "invoice_001", "member": "cemre", "source": "team-own",
+            "licence": "team-own", "width": "400", "height": "300",
+            "sha256": "a" * 64, "gt_path": "", "split": "test",
+        })
+        writer.writerow({
+            "image_id": "screenshot_222222222222", "path": "data/templates/screens/email_view_003.png",
+            "kind": "screenshot", "template_id": "email_view_003", "template_type": "email_view",
+            "capture_group": "email_view_003", "member": "generator", "source": "generated",
+            "licence": "generated", "width": "400", "height": "300",
+            "sha256": "b" * 64, "gt_path": "", "split": "test",
+        })
+
+    def mock_classical(_path: Path) -> list[Region]:
+        raise RuntimeError("simulated detector failure")
+
+    def mock_yolo(_path: Path) -> list[Region]:
+        return [
+            Region(id="yolo_000", box=(100, 75, 300, 225), label="paper_document", confidence=0.92),
+        ]
+
+    summary = e1.run_e1(root=tmp_path, split="test", classical_fn=mock_classical, yolo_fn=mock_yolo)
+    assert summary["n_photos"] == 1
+    assert summary["incomplete"] is True
+    assert summary["detectors"]["classical"]["n_errors"] == 1
+    assert summary["detectors"]["classical"]["coverage"] == 0.0
+    assert summary["detectors"]["classical"]["overall"]["precision"] is None
+    assert summary["detectors"]["yolo"]["overall"]["precision"] == 1.0
+    assert summary["detectors"]["yolo"]["overall"]["recall"] == 1.0
+
+    out_dir = Path(summary["output_dir"])
+    for fname in ("metrics.json", "per_sample.csv", "per_class.csv", "matches.csv", "run_manifest.json"):
+        assert (out_dir / fname).exists()
+    manifest_json = json.loads((out_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    assert manifest_json["contract_version"] == "BG-C1"
+    assert manifest_json["incomplete"] is True
+
+
+def test_prepare_yolo_dataset_and_macro_f1_threshold(tmp_path: Path) -> None:
+    photos_dir = tmp_path / "data" / "raw" / "photos"
+    screens_dir = tmp_path / "data" / "templates" / "screens"
+    labels_dir = tmp_path / "data" / "labels"
+    manifests_dir = tmp_path / "manifests"
+    for d in (photos_dir, screens_dir, labels_dir, manifests_dir):
+        d.mkdir(parents=True)
+
+    img_path = photos_dir / "invoice_001__cemre__01.jpg"
+    Image.new("RGB", (200, 200)).save(img_path)
+    Image.new("RGB", (200, 200)).save(screens_dir / "email_view_003.png")
+    (labels_dir / "invoice_001__cemre__01.txt").write_text("1 0.5 0.5 0.5 0.5\n", encoding="utf-8")
+
+    with (manifests_dir / "dataset_manifest.csv").open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(COLUMNS))
+        writer.writeheader()
+        writer.writerow({
+            "image_id": "photo_1", "path": "data/raw/photos/invoice_001__cemre__01.jpg",
+            "kind": "photo", "template_id": "invoice_001", "template_type": "invoice",
+            "capture_group": "invoice_001", "member": "cemre", "source": "team-own",
+            "licence": "team-own", "width": "200", "height": "200",
+            "sha256": "a" * 64, "gt_path": "", "split": "train",
+        })
+        writer.writerow({
+            "image_id": "screen_1", "path": "data/templates/screens/email_view_003.png",
+            "kind": "screenshot", "template_id": "email_view_003", "template_type": "email_view",
+            "capture_group": "email_view_003", "member": "generator", "source": "generated",
+            "licence": "generated", "width": "200", "height": "200",
+            "sha256": "b" * 64, "gt_path": "", "split": "train",
+        })
+
+    counts = prepare_yolo_dataset(root=tmp_path)
+    assert counts == {"train": 1, "val": 0, "test": 0}
+    assert (tmp_path / "data" / "yolo_dataset" / "dataset_info.json").exists()
+
+    records = [{
+        "image_id": "photo_val",
+        "rel_path": "val.jpg",
+        "image_path": img_path,
+        "gt_boxes": [Region(id="gt_0", box=(20, 20, 120, 120), label="screen", confidence=None)],
+    }]
+
+    def mock_predict(_path: Path) -> list[Region]:
+        return [
+            Region(id="p0", box=(20, 20, 120, 120), label="screen", confidence=0.65),
+            Region(id="p1", box=(150, 150, 190, 190), label="paper_document", confidence=0.20),
+        ]
+
+    res = select_confidence_threshold(records, mock_predict, candidates=(0.15, 0.40, 0.60))
+    assert res["criterion"] == "macro_f1"
+    # Tie between 0.40 and 0.60 -> higher conf (0.60) wins deterministically
+    assert res["conf"] == 0.60
+    assert res["val_metrics"]["macro_f1"] == pytest.approx(1.0)

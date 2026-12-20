@@ -1,6 +1,6 @@
 # Redaction and residual readability
 
-Report contribution for RQ3 · Berra · BG-C1/1 · 15 December 2026
+Report contribution for RQ3 · Berra · BG-C1/1 · 20 December 2026
 
 ## 4.1 Digital image processing
 
@@ -14,13 +14,56 @@ We use the shared Tesseract 5 wrapper (see Smith, 2007 for the OCR engine). The 
 
 ## Experimental setup and analysis plan
 
+E2 and E3 require one reviewed record for each target line in every photo and designated screenshot in the manifest split. A line with multiple sensitive fields counts once. We check the original template line number, image hash and box bounds. Screenshots retain the original dimensions and each box must overlap its template line by positive area. Camera perspective changes the coordinates of photos. We count reviewed illegible lines in the coverage report and exclude them from OCR scoring. Both experiments use page segmentation mode 7 for individual lines. E2 freezes its crop padding during validation. E3 expands the reference crops and masks by the E3 margin alone.
+
 Policy `bg-c1-e3/1` awaits team confirmation. Each eligible line enters four paired conditions formed by crossing annotated or pipeline boxes with raw or cumulative adaptive preprocessing. For the pipeline we select all returned lines in the primary detector's regions, or in a full-image region for designated screenshots. No target annotation guides the pipeline. A missed selection leaves those pixels unchanged unless another box covers them. This automated strategy may conceal more content than a person would choose.
 
-In each condition we compare the identical expanded reference crop before masking and after decoding the PNG. We also read both full images. Text is case-sensitive, normalized to Unicode NFC with whitespace collapsed and punctuation retained. A line is readable when crop character error rate (Levenshtein edit distance divided by reference length) is at most 0.2 or an exact reference token occurs anywhere in the full-image OCR. Tokens are separated by whitespace. A common token elsewhere can make the rule positive even with complete local coverage. We flag repeated matches for inspection and retain the original rule.
+In each condition we compare the identical expanded reference crop before masking and after decoding the PNG. We also read both full images. Text is case-sensitive, normalized to Unicode NFC with whitespace collapsed and punctuation retained. A line is readable when crop character error rate (Levenshtein edit distance divided by reference length) is at most 0.2 or an exact reference token occurs anywhere in the full-image OCR. Tokens are separated by whitespace. A common token elsewhere can make the rule positive even with complete local coverage.
+
+### B-1 diagnostic pending D-G0-15
+
+The full-page OCR already returns canonical word boxes. A word belongs to the crop when their half-open rectangles share positive area. Contact along an edge alone places the word outside. The same token can occur in both locations. We retain the original full-page token test and record the following evidence for each target before and after masking.
+
+| Field | Interpretation |
+|---|---|
+| `matched_tokens`, `full_match` | Exact matches anywhere in the full-page text |
+| `regional_tokens`, `regional_match` | Matching words intersecting the expanded target |
+| `outside_tokens`, `outside_match` | Matching words elsewhere, including mixed cases |
+| `outside_only` | At least one match outside and none inside |
+| `mixed_match` | Matching words both inside and outside |
+| `repeated`, `ambiguous` | Repetition on the page, then repetition on the page or in the references |
+| `collision` | Review flag for ambiguity or an outside match |
+| `regional_readable` | Crop CER ≤ 0.2 or a regional match, subject to complete evidence |
+
+For example, masking `T.C. No: 12345` can leave one `No:` in `Personel No: 123`. With an empty successful crop reading the CER is 1.0. This gives a primary positive and a regional negative even though `repeated` is false. Missing or inconsistent word locations leave the spatial flags unknown. An OCR error leaves readability unknown.
+
+The per-condition summary counts matches across all targets for each phase. The candidate `regional_rate` uses its own regionally readable baseline and is unavailable with incomplete observations or an empty baseline. Since the two baselines can differ, `residual_from_outside_only` counts primary residuals explained solely by outside words on the **primary** baseline. A difference between the two rates alone cannot give that count. These diagnostics have no role in tuning, primary completeness or the primary plot. Runtime verification uses the supplied selection box, since it receives no experiment margin. Its primary warning is unchanged.
+
+### Primary analysis
 
 For each condition let B count initially readable lines, R count those still readable, and U count initially readable lines with unavailable post-mask observations. We report R/B for complete observations with B positive. If data are incomplete we show bounds R/B to (R+U)/B conditional on known baseline readability, and count unknown baselines separately. Zero B has no rate. We report unreadable baselines, illegible exclusions, misses, collisions, kind counts, coverage, area and errors. The proposed validation objective minimizes mean residual share across four conditions, then total additional masked area, then margin. A test run uses the frozen margin and settings.
 
 ## Results and limitations
+
+### Camera angle and collateral masking
+
+The axis-aligned rectangle around an oblique text line can contain letters from adjacent lines. In E2 those letters may cause extra OCR insertions. In E3 the annotated strategy fills the entire rectangle, so even a zero-margin mask can remove adjacent text. Measuring the area added by the margin alone misses this loss. The pipeline uses its own detected lines and may produce different overlaps.
+
+We counted a target once when its unexpanded rectangle shared positive area with at least one other target rectangle in the same image. Touching edges do not count. The [annotation audit](QA_2026-12-20.md) found the following counts before any OCR evaluation.
+
+| Annotation set | Boxes intersecting another target | Scope |
+|---|---:|---|
+| Çağlar, all | 51/72 (70.8%) | Validation and test, including 13 illegible rows |
+| Çağlar, verified only | 38/59 (64.4%) | Same files after excluding illegible rows |
+| Berra, provisional | 10/72 (13.9%) | Four test photos of one email template, pending human review. All ten occur in shot 02. |
+
+These fractions measure rectangle geometry. Two boxes may overlap only in blank space. Conversely, unannotated text can be lost even when no two target boxes touch. In the oblique `email_view_002__berra__02.jpg`, masking only the sender name `L10` cut into the subject directly below it (`L11`), which has no target box. Masking `L35` also obscured part of the recipient line `L36`. Both examples used the original photo and the redaction routine with zero extra pixels. These inspections establish a failure mode, without estimating its frequency across the dataset or its effect on CER. The primary protocol keeps axis-aligned boxes without rectification.
+
+### Capture conditions
+
+Berra's five active `03` photographs do not consistently meet the intended distant framing of roughly one third of the frame. We retain the sequence numbers for traceability and make no inference about robustness at a distance from those shots. Twenty additional photographs show paper templates on a laptop display. Split v1 excludes them. Admitting them as screens would add no evidence about physical paper. Under the current capture audit there are no printed-paper test examples, which precludes a test estimate for that class.
+
+### Evaluation status
 
 Official validation and test results are pending the frozen inputs listed in [the handoff](../handoffs/berra.md). The CPU checks use fictional fixtures and carry no dataset-level performance claim. At G3 insert the four rows from the test `condition_summary.csv` with B, R, U, bounds and missingness. Cite the manifest hash and selected validation run. Use the condition plot and one observed failure overlay if available. Check missed regions, uncovered strokes and repeated-token collisions against the per-line file before attributing a cause. Restrict the interpretation to this dataset, backend and Tesseract configuration. Successful OCR verification cannot guarantee privacy.
 

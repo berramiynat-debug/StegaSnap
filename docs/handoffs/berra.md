@@ -1,6 +1,6 @@
 # BLACKGLASS technical handoff — Berra
 
-15 December 2026 · COMP 4360 · feature/berra-redaction-e3 · redaction, export, verification, RQ3
+20 December 2026 · COMP 4360 · feature/berra-redaction-e3 · redaction, export, verification, RQ3
 
 ## Scope and gate decision
 
@@ -9,12 +9,12 @@
 Reviewed the complete Berra work package, common BG-C1, integration runbook, Proposal V6 (7 Dec, pp. 1–9), capture guide (10 Dec, pp. 1–4), decisions, status board, Oğuz, Cemre and Çağlar handoffs and the 13 Dec cross-review. BG-C1/1 matches the common text in all five packages and runbook, SHA-256 `ffca0d1a203ac1816e86d3f5b35d4099acd69f0db7abfaaf0f0e28b6d06910b5`. D-G0-1 records Oğuz's 12 Dec report of written instructor approval. Oğuz still needs to file the evidence. Development follows the available G0 interfaces and the integration review. It does not close team sign-off.
 
 - Base `e70ae6836ea3ce01f232a7d4b0eebe7d6244ea4e` includes Çağlar `c7ff83f` and Oğuz `59947b9`. Code revision `107ea669049127a1458ffdc54488f67b9ad14b46`. Use `git rev-parse HEAD` for the enclosing documentation revision.
-- New code and tests in `blackglass/redaction.py`, `blackglass/eval/e3.py`, `tests/test_redaction.py` and `tests/test_e3.py`. [Report and slides](../berra/METHOD.md), [offline demo](../berra/offline_demo.py), this handoff, Berra's status row and [decision record](../decisions.md) accompany the code. No change to common contracts, pins, loaders, detector, UI, OCR, E1/E2/E4 or other owners' modules.
-- No Deniz branch or real integrated detector in this checkout. Cemre's `a798bc3` was inspected separately. No other branch was rewritten. Local photos, QA, generated examples, binaries and real outputs stay out of Git.
+- Integration base `f2490c1`. This branch incorporates Cemre's E1, YOLO and supporting files from `a798bc3` and Deniz's classical detector, imaging and tests from `feature/deniz-dip-ui`. The E2 coverage check matches Çağlar's `5b9f364`. Commit `bcf5db7` contains the 20 active labels. The integration is ready for owner review on `feature/berra-redaction-e3`.
+- [Method and B-1 field definitions](../berra/METHOD.md), [offline demo](../berra/offline_demo.py) and [decision record](../decisions.md). Local photos, real outputs and weights stay out of Git.
 
 ## B1 capture and review
 
-Ten groups × four actual camera images, suffix `__berra__01.jpg` through `__berra__04.jpg`. The capture guide specifies straight, oblique, distant and challenging conditions respectively.
+Ten groups × four actual camera images, suffix `__berra__01.jpg` through `__berra__04.jpg`. Shot 03 was intended to be distant. The five active 03 shots do not establish that condition. See the [20 December data and E3 audit](../berra/QA_2026-12-20.md) for the comparison with Oğuz's split v1, the conditional A scenario and the 72 target drafts.
 
 | Assigned media | Template IDs | Disposition |
 |---|---|---|
@@ -25,9 +25,9 @@ Raw archive preserved. GPS was removed from separate copies without changing dec
 
 From the repository root, `python -m blackglass.data.qa --photos ../BLACKGLASS_Berra_40_GPS_Temiz --out ../Berra_QA --strict` exited 0. Local `../Berra_QA/20261214T143016Z/qa_summary.json` (`bg-photo-qa/1`) reports Berra 40 expected, 40 present, zero missing or extra, zero errors or warnings and an empty GPS quarantine. The subset excludes the other owners. This is not the official manifest.
 
-On 15 December the shared Photos listing showed all 40 expected filenames across two checks, including the eight student_form entries. It also showed `email_view_002__berra__01 (1).jpg` alongside the canonical 01. No additional upload or deletion was needed for the 40 names. Oğuz should compare both files to the local canonical SHA-256 `d3c3cc60f7637fb82f6927d3c214f78bca2df0c57f3129af3053e86a48a57631`, quarantine any duplicate and verify GPS again on ingestion. The visible filenames do not establish byte equality.
+The 15 December QA hashes match all 40 separate local files. D-G2-1 confirms Oğuz already excluded the exact duplicate of `email_view_002__berra__01.jpg` and the 20 screen captures of paper templates. The active 20 consist of 16 train and four test photos. No live assignments changed during this review.
 
-Cemre supplies the reviewed class map and labeling workflow. Berra must review each canonical photo in CVAT/Label Studio, mark visible regions, export one normalized YOLO label file per accepted photo and submit for review. After Oğuz freezes groups, Berra and a second reviewer verify assigned validation/test line boxes and fictional transcriptions per D-G0-8. Mark illegible lines with empty text and status `illegible`. No generated photos or inferred labels were substituted.
+The 20 active screen labels were published in [bcf5db7](https://github.com/berramiynat-debug/StegaSnap/commit/bcf5db736badf1523ad78fbc48fd02158118070a). Member QA passed for all 20. The [visual QA sample](../berra/QA_2026-12-20.md#yolo-labels-for-split-v1) awaits two reviewers. The 72 `email_view_002` test line crops are ready for the human check required by BG-C1 §4. The local review page exports the actual reviewer and records unreadable lines as `illegible` with empty text. Keep drafts separate from approved inputs.
 
 ## B2/B3 integration for Deniz and Çağlar
 
@@ -57,15 +57,55 @@ Verification reopens the bytes and uses Çağlar's `ocr.ocr` in raw and cumulati
 ## B4 dependencies and exact resume procedure
 
 1. Team confirms D-G0-14 and D-G0-15, including token policy, candidate list, objective, backend and detector config. Oğuz records the final decision. No proposed settings are preinstalled.
-2. Oğuz delivers `manifests/dataset_manifest.csv` (`bg-c1-manifest/2`, canonical orientation, real file hashes and licensed relative paths), `manifests/split_v1.json` (v1, grouped by template) and the referenced files. Agree the designated screenshot subset with Çağlar. Each photo in the evaluated split needs target records. Only designated screenshots with target records enter E3.
-3. Owners deliver human-verified `data/annotations/targets_val.jsonl` and separately `targets_test.jsonl` (`bg-c1-target-line/1`). Check the same cohort as E2, including all designated screenshots and all illegible exclusions. Keep test references away from runtime selection. Çağlar supplies `configs/validation-selected/ocr_preprocessing.json` selected on val. Deniz or Cemre supplies the agreed `blackglass.detection.<backend>.detect(rgb, backend=..., config=...)` and frozen settings, including relative `weights` for YOLO.
+2. Oğuz delivers `manifests/dataset_manifest.csv` (`bg-c1-manifest/2`, canonical orientation, real file hashes and licensed relative paths), `manifests/split_v1.json` (v1, grouped by template) and the referenced files. Each photo and each designated screenshot in the evaluated split needs a record for every template line carrying a target.
+3. Owners deliver human-verified `data/annotations/targets_val.jsonl` and separately `targets_test.jsonl` (`bg-c1-target-line/1`). Keep test references away from runtime selection. Çağlar's E2 validation run and the detector owner's validation run must produce the records below.
 4. After approval, place `configs/e3_policy.json` with fields `policy` = `bg-c1-e3/1`, `decision` = actual recorded approval reference, `backend` = `classical` or `yolo`, `detector` = approved config object, `candidates` = agreed distinct nonnegative integer margins. The reference is a manual governance check. The CLI checks format and presence, not authority.
 5. Run `python -m blackglass.eval e3 --split val --tune`. Inspect every trial. Selection requires complete observations and positive denominators. Freeze `configs/validation-selected/e3.json` with trials, margin, validation target digest, shared input hashes and detector settings. The runner refuses to overwrite this file. Publish the config and run hashes before test. Record any protocol changes as a new decision and version.
 6. Once G3 is authorized, run `python -m blackglass.eval e3 --split test` with no tuning. Preserve unique `outputs/e3/<split>/<run_id>/` folders. Inspect `metrics.json`, per-line `per_sample.csv`, `condition_summary.csv`, `failure_cases.csv`, `run_manifest.json`, `figures/conditions.png` and per-image comparison PNGs. Orange boxes show expanded reference crops and blue boxes show recognized lines. Review partial exposure and repeated matches manually. Keep fictional examples only. Publish counts and limitations even for incomplete runs. A technical rerun requires a documented reason and version, with no test-driven adjustments.
 
-[Method and interpretation](../berra/METHOD.md) defines the four conditions, union-area cost, exact OR rule, failures, bounds, selection misses and collision handling. Pipeline choices do not use target annotations. Screenshot bypass and synthetic adapters do not demonstrate a trained photo detector.
+### Validation inputs and comparisons
+
+All paths in this table are under `configs/validation-selected/`. E3 reads the selected backend and OCR. E1 uses both detectors by default. Missing or incompatible records stop evaluation with `BLOCKED`. No production records are supplied by the synthetic tests.
+
+| Producer | File | What is checked |
+|---|---|---|
+| Cemre, `python -m blackglass.detection.train_yolo select-threshold` | `yolo_threshold.json` | Validation winner by macro F1, precision and confidence, matching IoU, manifest and weight SHA-256. New records include the split digest. Both runners use CPU and NMS IoU 0.50. The old `configs/yolo_threshold.json` location is unused by E1/E3. |
+| Deniz, `python -m blackglass.detection.classical tune --split val` | `classical_detection.json` | Schema, complete resolved parameters, parameter digest, selected trial, score, mean IoU, box count, manifest and split hashes. The last lexicographic tie-break stays with the producer because the file stores only digests for other candidates. |
+| Çağlar, `python -m blackglass.eval e2 --split val --tune` | `ocr_preprocessing.json` | Full-record checksum, OCR version, PSM 7, crop padding, fixed options, grid, line count and hashes for manifest, split and validation inputs. For the team E2 layout the local loader checks templates and rebuilds the validation cohort digest. |
+| Berra after D-G0-15 | `e3.json` | Candidate trials, selected margin, effective detector and OCR settings, validation targets and cohort. `frozen_inputs` binds the exact manifest, split, detector config and OCR config files plus weights for YOLO. |
+
+The E3 policy's detector fields assert expected values. The shared loader supplies the effective parameters. YOLO needs a repository-relative `weights` path. E1 checks an existing E3 freeze for its shared backend on test. Compare E1 `run_manifest.json → validation_selected` with E3 `frozen_inputs`. A changed file, even a whitespace edit, invalidates a frozen digest.
+
+Both runners use `e2.check_cohort(targets, images, split, root)` before excluding illegible rows. In this checkout the implementation lives in `blackglass/eval/_cohort.py`. Both block incomplete coverage before OCR. The `cohort` field in each metrics file counts required images by kind and required and covered lines. The sorted `cohort_sha256` covers split, image identities and digests, target IDs, references, boxes, region IDs and statuses. E2's paired successful subset and E3's readable baseline can differ after OCR.
+
+For a specific E2 run, add `--e2-metrics <path-to-E2-metrics.json>` to E3. It checks split, cohort and OCR settings before inference and records the file hash. If the E2 metrics omit `cohort_sha256`, keep the corresponding `run_manifest.json` beside them. E3 compares the file hashes of the manifest, split and targets as well as the coverage report and settings. Without that argument E3 checks the E2 validation record and publishes the current input digest.
+
+E2 reuses the frozen `crop_pad_px` and rejects a different `--pad`. E3 records `e2_crop_pad_px` and `line_psm` for comparison. Its own `margin_px` determines the mask and reference crop expansion.
+
+One run owns one lazy `YoloDetector` and an in-memory cache of immutable region tuples keyed by image ID, verified image SHA-256, backend, detector file SHA-256 and optional weight digest. A valid empty result is reusable. Failures remain unavailable. Each margin recomputes selection OCR, reference crops, masks, PNG encoding, decoding and post-export OCR. Screenshots bypass photo detection.
 
 ## Test evidence and reproduction
+
+### 20 December feedback
+
+All 266 tests passed with zero skips in 91.04 s on the serial CPU setup below. The [audit](../berra/QA_2026-12-20.md) records expected line counts by source, checksum tests, provisional overlap counts and the limits of the capture conditions. The older preflight notes below describe the local checkout at their respective dates.
+
+### 17 December integration checks
+
+The serial CPU run of `python -m pytest -q -rs --tb=short` in the environment below passed **245 tests in 65.16 s**, with zero skips and one AnyIO warning about pytest's deprecated `CallSpec2` alias. Using an absolute tessdata path containing `ü` had made language discovery fail during the first focused run. The relative path below enabled both real OCR tests.
+
+| Check | Result |
+|---|---|
+| Fictional two-line page with real Tesseract 5.4.0, `tur+eng` | Raw and adaptive each gave crop CER 0 before masking. After the PNG round trip, CER was 1.0. The only matched token was `No:`, with `repeated=False`, `readable=True`, `outside_only=True` and `regional_readable=False`. The original pixels were unchanged. |
+| Reproduction geometry | White 1050 × 360 RGB, Arial 62 px. Draw `T.C. No: 12345` at (48,35) and `Personel No: 123` at (48,215) using Pillow. Redact (35,32,655,125) with an illustrative 4 px margin. Read the expanded crop and page before and after export. |
+| Detection and caching | Real `YoloDetector` with a fake Ultralytics model on one synthetic photo and two margins gave one load, one prediction, eight new exports and 24 verification OCR calls. Separate runs created fresh models. Classical tuning and prediction ran on synthetic images. |
+| E2/E3 cohort | Synthetic validation and test input digests, target counts and illegible exclusions agreed. Changing a reference under the same target ID was blocked against the supplied E2 test metrics. |
+| Failure handling | Missing or changed records, wrong weights, mismatched threshold, losing classical candidate, invalid target rows and mid-run changes blocked. The suite covers PNG metadata, pixel identity, OCR unknowns and all four conditions. |
+| Workspace preflight | E1 test exited 2. E3 validation tuning and test both exited 1. All reported `BLOCKED` at missing `manifests/split_v1.json`. The target JSONL files, validation records, E3 approval file and model weights are absent. Ultralytics was unavailable in this environment. |
+
+These are regression checks. No official photo cohort, trained YOLO inference, selected margin or test rate has been verified. The historical runs below describe the earlier implementation.
+
+### Environment and 15 December baseline
 
 Windows, Python 3.11.9, CPU. From the repository root, create a clean environment using `py -3.11 -m venv .venv` and `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` on a machine with sufficient space. Supply Tesseract 5 and tessdata_fast English and Turkish language files. For this workstation, the tested PowerShell settings and commands were as follows.
 
@@ -109,8 +149,8 @@ The initial run used some older packages and passed 182 tests. After pin alignme
 | BG-C1 §§2–3 | Shared types, branch and package layout | Contract digest, `tests/test_contracts.py`, full regression | COMPLETE |
 | B1, guide pp.1–4 | Separate GPS-clean camera copies and shared QA | 40 present locally, original pixels preserved | COMPLETE |
 | B1, BG-C1 §7 | Shared folder filename check | 40 of 40 canonical names visible, one extra name flagged for ingestion QA | COMPLETE |
-| B1, BG-C1 §7 | Printed media and shared file contents | Confirm media disposition, remote hashes and additional file with Oğuz and Cemre | MANUAL_ACTION_REQUIRED |
-| B1, D-G0-6/8 | Physical-region labels and paired line GT | Human review, transcription and second check still required | MANUAL_ACTION_REQUIRED |
+| B1, BG-C1 §7 | Printed media and shared file contents | Hashes and duplicate resolved. Await media decision on 20 excluded screen captures | MANUAL_ACTION_REQUIRED |
+| B1, D-G0-6/8 and D-G2-2 | Physical-region labels and paired line GT | 20/20 active labels passed member QA. 72/72 line drafts checked for geometry and identifiers. Visual sample review and human line verification pending | MANUAL_ACTION_REQUIRED |
 | B2, V6 §§3.1, 3.7 | `map_box`, `resolve_selections` | `test_current_run_and_geometry`, `test_invalid_before_margin` cover stale ID, padding, offset, scaling, malformed and outside boxes | COMPLETE |
 | B2, V6 §§3.4, 3.8 | `redact`, `expand_box`, `union_mask` | `test_union_clip_rgb_and_immutability`, `test_invalid_options` verify exact inside and outside, original, overlap, clipping, no-op and RGB | COMPLETE |
 | B2, V6 §3.4 | `export_png`, `decode_export` | `test_clean_export_crc_and_trailing_bytes` covers metadata, RGB8, integrity, bounds and pixel equality | COMPLETE |
@@ -123,16 +163,16 @@ The initial run used some older packages and passed 182 tests. After pin alignme
 | B4, G2 | Actual detector, policy and margin selection | Requires agreed D-G0-15, split, verified validation GT, detector settings and validation-selected OCR | BLOCKED |
 | B4, G3 | Official test E3 and qualitative review | Freeze and test cohort missing | BLOCKED |
 | B5, BG-C1 §6 | Handoff, method, references, CPU fallback and slide text | This document, METHOD.md and executed offline_demo.py | COMPLETE |
-| B5, D-G0-12 | Review of Cemre and integration guidance | Findings below. Çağlar's review of this branch still due | IMPLEMENTED_INTEGRATION_PENDING |
+| B5, D-G0-12 | Review of Cemre and integration guidance | Çağlar's 15 December review evaluated. B-1 diagnostic and B-3 model reuse tested. Team decisions open. | IMPLEMENTED_INTEGRATION_PENDING |
 | B5, G4 | Joint abstract, discussion, full report consistency review and rehearsal | Need E1–E4 evidence, team draft, confirmed IDs, deck and integrated UI | BLOCKED |
 | D-G0-13 | Berra workstation dependency versions | 35 version entries checked, zero mismatches. No changes to Oğuz's files | COMPLETE |
 | G4 | Clean archive reproduction | Separate machine or clean environment required for Oğuz's release check | BLOCKED |
 
 ## Cross-review and proposed PR
 
-Cemre `a798bc3` has the compatible screen/paper class mapping. The E1 path-based detector call needs coordination with the BG-C1 RGB adapter. Check the plain Pillow/HEIC path, canonical orientation and copied training inputs before training. Freeze confidence settings on validation. The old standalone snapshot also had a dispatcher test assuming E1 was missing (46 passed, 1 failed, 1 skipped on the previous snapshot). The integrated shared test now uses a deliberately missing name and passed here. Cemre owns those detector changes. No current E1 run is claimed. Çağlar should review the OCR evidence and failure propagation here. Berra can reproduce OCR issues with the real-engine tests and relay cases to Çağlar without forking his wrapper.
+The E1 path-based call still needs an owner check on the actual camera formats, especially HEIC. E3 passes canonical RGB to the same predictor. Confirm the new threshold path with Cemre and Deniz, including any UI consumer of the old path. Compare the reviewed E2 and E3 inputs with Çağlar and agree on the secondary denominator. Oğuz and the team still need to record D-G0-15 and resolve the capture deviation.
 
-**Proposed commit** — Implement BG-C1 opaque redaction, verified PNG export and paired E3 evaluation.
+**Proposed commit** — Share validation inputs across E1–E3, report token locations and reuse original detections.
 
 **Proposed PR** — Integrate redaction and E3 against the shared contracts and Çağlar's OCR. Review pixel replacement, PNG structure and paired accounting with the supplied CPU tests. Coordinate the prerequisite OCR branch with Oğuz before integration. Keep the detector choice and tuning proposal open until the team records its decision. No datasets, model weights, approved margin or experimental results are bundled.
 

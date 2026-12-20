@@ -15,7 +15,7 @@ from PIL import Image
 
 from blackglass import ocr as engine
 from blackglass.contracts import (
-    Box, OCRResult, OCRStatus, RGBImage, RedactionResult, Selection, VerificationResult,
+    Box, OCRResult, OCRStatus, RGBImage, RedactionResult, Selection, VerificationResult, Word,
 )
 from blackglass.text_metrics import cer, normalize_text, tokens
 
@@ -162,7 +162,7 @@ def export_png(redacted_rgb: RGBImage) -> bytes:
 
 
 def read_area(image, mode, config, *, line=False) -> OCRResult:
-    params = {**(config or {}), "psm": 7} if line else config
+    params = {**(config or {}), "psm": engine.LINE_PSM} if line else config
     return engine.ocr(image, [engine.full_image_region(image)], preprocessing=mode, config=params)
 
 
@@ -172,8 +172,9 @@ def text_of(result: OCRResult) -> str | None:
     return normalize_text(" ".join(line.text for line in result.lines))
 
 
-def evidence(reference: str, crop: str | None, full: str | None) -> dict:
-    """Record both tests. An unavailable OCR view makes the observation incomplete."""
+def evidence(reference: str, crop: str | None, full: str | None, *,
+             words: Sequence[Word] = (), box: Box | None = None) -> dict:
+    """Proposal V6 uses full text. Word locations are independent B-1 diagnostics."""
     if not normalize_text(reference):
         raise ValueError("empty reference")
     score = cer(reference, crop)[0] if crop is not None else None
@@ -182,7 +183,33 @@ def evidence(reference: str, crop: str | None, full: str | None) -> dict:
     readable = None
     if score is not None and full is not None:
         readable = score <= 0.2 or bool(matches)
+    inside, outside = Counter(), Counter()
+    if box is not None and matches:
+        left, top, right, bottom = box
+        for word in words:
+            if (not isinstance(word.box, (tuple, list)) or len(word.box) != 4
+                    or not all(type(n) is int for n in word.box)):
+                continue
+            x1, y1, x2, y2 = word.box
+            if not (0 <= x1 < x2 and 0 <= y1 < y2):
+                continue
+            overlap = max(left, x1) < min(right, x2) and max(top, y1) < min(bottom, y2)
+            bucket = inside if overlap else outside
+            bucket.update(t for t in tokens(word.text) if t in matches)
+
+    # Missing/partial word geometry must never turn a line-level match into a local negative.
+    located = full is not None and all(inside[t] + outside[t] == counts[t] for t in matches)
+    regional_readable = None
+    if readable is not None and located:
+        regional_readable = score <= 0.2 or bool(inside)
     return {"cer": score, "matched_tokens": matches, "readable": readable,
+            "full_match": bool(matches) if full is not None else None,
+            "regional_tokens": sorted(inside), "outside_tokens": sorted(outside),
+            "regional_match": bool(inside) if located else None,
+            "outside_match": bool(outside) if located else None,
+            "outside_only": (bool(outside) and not inside) if located else None,
+            "mixed_match": bool(inside and outside) if located else None,
+            "regional_readable": regional_readable,
             "repeated": any(counts[token] > 1 for token in matches),
             "crop_ok": crop is not None, "full_ok": full is not None}
 
@@ -201,7 +228,8 @@ def verify_redaction(original_rgb: RGBImage, exported_png: bytes, targets: Seque
         return VerificationResult("partial", warnings=("no_selection",))
     rows, warnings = [], set()
     for mode in MODES:
-        full = text_of(read_area(decoded, mode, config))
+        page = read_area(decoded, mode, config)
+        full = text_of(page)
         for target in targets:
             x1, y1, x2, y2 = map_box(target.box, size)
             is_line = getattr(target, "kind", "line") == "line"
@@ -211,7 +239,9 @@ def verify_redaction(original_rgb: RGBImage, exported_png: bytes, targets: Seque
                 baseline = text_of(read_area(original, mode, config, line=is_line))
             crop = text_of(read_area(decoded[y1:y2, x1:x2], mode, config, line=is_line))
             row = {"id": target.id, "mode": mode, "reference_source": "original_ocr",
-                   "readable": None}
+                   "readable": None, "regional_readable": None, "full_match": None,
+                   "regional_match": None, "outside_match": None, "outside_only": None,
+                   "mixed_match": None}
             if baseline is None or crop is None or full is None:
                 warnings.add("ocr_error")
                 row["reason"] = "ocr_error"
@@ -219,7 +249,7 @@ def verify_redaction(original_rgb: RGBImage, exported_png: bytes, targets: Seque
                 warnings.add("missing_baseline")
                 row["reason"] = "missing_baseline"
             else:
-                row.update(evidence(baseline, crop, full))
+                row.update(evidence(baseline, crop, full, words=page.words, box=(x1, y1, x2, y2)))
             rows.append(row)
     status = "ok"
     if warnings:

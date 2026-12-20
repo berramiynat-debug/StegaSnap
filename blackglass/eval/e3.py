@@ -4,23 +4,22 @@ from __future__ import annotations
 
 import argparse
 import csv
-import importlib
 import json
-import re
 import sys
-from collections import Counter, defaultdict
+from collections import Counter
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
 from blackglass import ocr, redaction
 from blackglass.contracts import OCRStatus, Selection
-from blackglass.data import manifest, split
+from blackglass.data import manifest
 from blackglass.eval import _common, e2
+from blackglass.eval._cohort import load_cohort
+from blackglass.eval._detectors import E3_CONFIG as CONFIG_PATH, selected_detector
 from blackglass.text_metrics import NORMALIZATION_POLICY, tokens
 
 POLICY = "bg-c1-e3/1"
-CONFIG_PATH = Path("configs/validation-selected/e3.json")
 STRATEGIES = ("annotated", "pipeline")
 
 
@@ -32,7 +31,7 @@ def _readings(image, targets, boxes, mode, params):
         x1, y1, x2, y2 = box
         line = redaction.read_area(image[y1:y2, x1:x2], mode, params, line=True)
         readings[target.target_id] = redaction.evidence(
-            target.reference, redaction.text_of(line), full_text)
+            target.reference, redaction.text_of(line), full_text, words=full.words, box=box)
     return readings, full
 
 
@@ -101,8 +100,10 @@ def evaluate_image(image, targets, *, kind, regions, params, margin, figures=Non
                 for phase, reading in (("before", before), ("after", after)):
                     values = reading[target.target_id]
                     row.update({f"{phase}_{key}": value for key, value in values.items()})
-                    row[f"{phase}_collision"] = values["repeated"] or any(
+                    ambiguous = values["repeated"] or any(
                         token_counts[word] > 1 for word in values["matched_tokens"])
+                    row[f"{phase}_ambiguous"] = ambiguous
+                    row[f"{phase}_collision"] = ambiguous or values["outside_match"] is True
                 rows.append(row)
     return rows
 
@@ -116,6 +117,16 @@ def summarize(rows):
     images = {r["image_id"]: r for r in rows}
     failures = sum(r["selection_status"].endswith("_error") for r in images.values())
     complete = not (baseline_unknown or failures or any(r["after_readable"] is None for r in rows))
+    # Diagnostic only. Selection and completeness always use the primary rule above.
+    regional = [r for r in rows if r["before_regional_readable"] is True]
+    remaining = sum(r["after_regional_readable"] is True for r in regional)
+    regional_complete = complete and all(
+        r[f"{phase}_regional_readable"] is not None for r in rows for phase in ("before", "after"))
+    diagnostics = {
+        f"{phase}_{field}": sum(r[f"{phase}_{field}"] is True for r in rows)
+        for phase in ("before", "after")
+        for field in ("full_match", "regional_match", "outside_match", "outside_only", "mixed_match", "ambiguous")
+    }
     return {
         "targets": len(rows), "images": len(images), "complete": complete,
         "baseline_readable": denominator, "baseline_unknown": baseline_unknown,
@@ -127,82 +138,18 @@ def summarize(rows):
         "upper": (residual + unknown) / denominator if denominator else None,
         "selection_errors": failures, "missed_targets": sum(r["miss"] for r in rows),
         "collisions": sum(r["before_collision"] or r["after_collision"] for r in rows),
+        **diagnostics,
+        "before_regional_unknown": sum(r["before_regional_readable"] is None for r in rows),
+        "after_regional_unknown": sum(r["after_regional_readable"] is None for r in rows),
+        "regional_baseline_readable": len(regional), "regional_still_readable": remaining,
+        "regional_complete": regional_complete,
+        "regional_rate": remaining / len(regional) if regional and regional_complete else None,
+        "residual_from_outside_only": sum(r["after_readable"] is True and
+                                           r["after_regional_readable"] is False for r in eligible),
         "selected": sum(r["selection_count"] for r in images.values()),
         "area_px": sum(r["area_px"] for r in images.values()),
         "extra_area_px": sum(r["extra_area_px"] for r in images.values()),
     }
-
-
-def _cohort(root, paths, stage):
-    frozen = split._read_frozen(paths["split"], "v1")
-    with paths["manifest"].open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        if not set(manifest.MANIFEST_COLUMNS).issubset(reader.fieldnames or ()):
-            raise ValueError("missing manifest columns")
-        rows = list(reader)
-    issues = split.check_leakage(rows)
-    if issues:
-        raise ValueError(issues[0])
-    images = {}
-    for row in rows:
-        key = row["image_id"]
-        if key in images or row["schema_version"] != manifest.SCHEMA_VERSION:
-            raise ValueError("duplicate image ID or incompatible manifest")
-        if not re.fullmatch("[0-9a-f]{64}", row["sha256"]) or key != f"{row['kind']}_{row['sha256'][:12]}":
-            raise ValueError("invalid content-derived image ID")
-        if (not row["licence"].strip() or row["source"] not in ("team-own", "generated", "supplementary")
-                or row["format"] not in ("JPEG", "PNG", "HEIF") or row["path"] != row["relative_path"]
-                or row["member"] != row["owner"] or Path(row["relative_path"]).is_absolute()
-                or ".." in Path(row["relative_path"]).parts):
-            raise ValueError("invalid provenance, format or manifest aliases")
-        if frozen.groups.get(row["capture_group"]) != row["split"]:
-            raise ValueError("manifest disagrees with frozen split")
-        if row["template_id"] and row["capture_group"] != row["template_id"]:
-            raise ValueError("template and capture group disagree")
-        if row["orientation_policy"] != manifest.ORIENTATION_POLICY or row["kind"] not in ("photo", "screenshot"):
-            raise ValueError("unsupported image policy")
-        images[key] = row
-    with paths["targets"].open(encoding="utf-8") as stream:
-        for line in stream:
-            if not line.strip():
-                continue
-            item = json.loads(line)
-            if (not isinstance(item, dict) or "region_id" not in item
-                    or not isinstance(item["reference_text"], str)
-                    or not isinstance(item["target_id"], str)
-                    or not isinstance(item["image_id"], str)
-                    or not isinstance(item["region_id"], (str, type(None)))):
-                raise ValueError("invalid target-line record")
-    targets = e2.read_targets(paths["targets"])
-    by_image = defaultdict(list)
-    excluded = []
-    for target in targets:
-        row = images.get(target.image_id)
-        if not row or row["split"] != stage:
-            raise ValueError("target is outside the requested split")
-        width, height = int(row["width"]), int(row["height"])
-        if (not target.target_id.strip() or any(type(v) is not int for v in target.box)
-                or target.box[2] > width or target.box[3] > height):
-            raise ValueError("invalid target ID or geometry")
-        if target.status == "illegible":
-            if target.reference:
-                raise ValueError("illegible reference must be empty")
-            excluded.append({"image_id": target.image_id, "target_id": target.target_id,
-                             "reason": "illegible"})
-        else:
-            by_image[target.image_id].append(target)
-    if not by_image:
-        raise ValueError("no verified target lines")
-    required = {key for key, row in images.items()
-                if row["kind"] == "photo" and row["split"] == stage}
-    if required.difference(by_image, (item["image_id"] for item in excluded)):
-        raise ValueError("missing target records for split photos")
-    for key in by_image:
-        row = images[key]
-        photo = (root / row["relative_path"]).resolve()
-        if not photo.is_relative_to(root) or _common.file_sha256(photo) != row["sha256"]:
-            raise ValueError("image path or SHA-256 mismatch")
-    return images, by_image, excluded, frozen.seed
 
 
 def _write_csv(path, rows, columns):
@@ -242,22 +189,35 @@ def _save(directory, rows, metrics):
         json.dump(metrics, stream, indent=2, allow_nan=False)
 
 
-def _run_margin(root, paths, stage, out, cohort, config, params, margin, detect, argv, info):
-    images, by_image, excluded, seed = cohort
+def _photo_detector(settings):
+    """One lazy YOLO instance per invocation. Cache only immutable original-image Regions."""
+    predict = settings.predictor()
+    identity = (settings.backend, settings.hashes["detector_config"], settings.hashes.get("weights"))
+    cache = {}
+
+    def detect(row, rgb):
+        key = (row["image_id"], row["sha256"], identity)
+        if key not in cache:
+            cache[key] = tuple(predict(rgb.copy()))
+        return cache[key]
+
+    return detect
+
+
+def _run_margin(root, paths, stage, out, cohort, config, params, margin, detect, argv, info, input_hashes):
+    images, by_image = cohort.images, cohort.by_image
     directory = _common.unique_run_dir(out, stage)
     figures = directory / "figures"
     figures.mkdir()
     rows = []
     for key, targets in by_image.items():
         row = images[key]
-        rgb = e2.load_canonical_rgb(root / row["relative_path"])
-        if rgb.shape[:2] != (int(row["height"]), int(row["width"])):
-            raise ValueError("decoded dimensions disagree with manifest")
+        rgb = cohort.pixels(root, key)
         if row["kind"] == "screenshot":
             regions = [ocr.full_image_region(rgb)]
         else:
             try:
-                regions = detect(rgb.copy(), backend=config["backend"], config=config["detector"])
+                regions = detect(row, rgb)
             except (ValueError, RuntimeError, OSError, ImportError):
                 regions = None
         rows.extend(evaluate_image(rgb, targets, kind=row["kind"], regions=regions,
@@ -269,21 +229,92 @@ def _run_margin(root, paths, stage, out, cohort, config, params, margin, detect,
             conditions[f"{strategy}/{mode}"] = summarize(subset)
     metrics = {
         "experiment": "e3", "split": stage, "policy": POLICY, "margin_px": margin,
-        "backend": config["backend"], "conditions": conditions, "excluded": excluded,
-        "targets": sum(map(len, by_image.values())) + len(excluded),
+        "backend": config["backend"], "conditions": conditions, "excluded": cohort.excluded,
+        "cohort": cohort.coverage, "cohort_sha256": cohort.sha256,
+        "e2_crop_pad_px": config["e2_crop_pad_px"], "line_psm": config["line_psm"],
+        "regional_diagnostic": "B-1: positive overlap with expanded crop",
+        "targets": sum(map(len, by_image.values())) + len(cohort.excluded),
         "images_by_kind": dict(Counter(images[key]["kind"] for key in by_image)),
         "normalization": NORMALIZATION_POLICY,
         "complete": all(s["complete"] for s in conditions.values()),
     }
+    for key, path in paths.items():
+        if _common.file_sha256(path) != input_hashes[key]:
+            raise ValueError(f"{key} changed during evaluation")
     _save(directory, rows, metrics)
     _common.write_run_manifest(
-        directory, experiment="e3", split=stage, argv=argv, seed=seed, inputs=paths,
+        directory, experiment="e3", split=stage, argv=argv, seed=cohort.seed, inputs=paths,
         config={**config, "margin_px": margin, "ocr": params},
-        extra={"tesseract_version": info["version"], "ocr_version": ocr.OCR_VERSION,
+        extra={"cohort_sha256": cohort.sha256, "tesseract_version": info["version"], "ocr_version": ocr.OCR_VERSION,
                "complete": metrics["complete"], "normalization": NORMALIZATION_POLICY,
                "packages": _common.package_versions(["pillow-heif", "opencv-python-headless"])})
     print(f"E3 {stage}, margin={margin}, complete={metrics['complete']} -> {directory}")
     return metrics, directory
+
+
+def _resolve_detector(root, manifest_path, config, *, tune):
+    backend = config["backend"]
+    requested = config["detector"].copy()
+    weights = None
+    if backend == "yolo":
+        weights = (root / requested.pop("weights")).resolve()
+        if not weights.is_relative_to(root):
+            raise ValueError("expected repo-local YOLO weights")
+    detector = selected_detector(root, manifest_path, backend, weights=weights, requested=requested)
+    resolved = detector.params.copy()
+    if weights is not None:
+        resolved["weights"] = weights.relative_to(root).as_posix()
+    if not tune and config["detector"] != resolved:
+        raise ValueError("frozen detector settings disagree with validation")
+    config["detector"] = resolved
+    return detector
+
+
+def _trial_order(trial):
+    return trial["mean_rate"], trial["extra_area"], trial["margin"]
+
+
+def _margins(config, *, tune):
+    candidates = config["candidates"]
+    if (not isinstance(candidates, list) or not candidates
+            or any(type(m) is not int or m < 0 for m in candidates) or len(set(candidates)) != len(candidates)):
+        raise ValueError("distinct nonnegative integer margins required")
+    if tune:
+        return candidates
+    trials = config["trials"]
+    if (type(config["margin_px"]) is not int or not isinstance(trials, list)
+            or [trial["margin"] for trial in trials] != candidates
+            or any(type(t["margin"]) is not int or type(t["mean_rate"]) not in (int, float)
+                   or not 0 <= t["mean_rate"] <= 1 or type(t["extra_area"]) is not int
+                   or t["extra_area"] < 0 or not isinstance(t["run"], str) or not t["run"].strip()
+                   for t in trials)):
+        raise ValueError("incomplete validation evidence")
+    best = min(trials, key=_trial_order)
+    if best["margin"] != config["margin_px"]:
+        raise ValueError("margin disagrees with validation evidence")
+    return [config["margin_px"]]
+
+
+def _check_e2_run(paths, hashes, stage, cohort, record):
+    """Match the annotated inputs even when the E2 producer reports only coverage counts."""
+    source = json.loads(paths["e2_metrics"].read_text(encoding="utf-8"))
+    if not isinstance(source, dict) or source.get("experiment") != "e2" or source.get("split") != stage:
+        raise ValueError("split differs from the supplied E2 run")
+    if "cohort_sha256" in source:
+        if source["cohort_sha256"] != cohort.sha256:
+            raise ValueError("target cohort differs from the supplied E2 run")
+    else:
+        # The team E2 run stores the exact input digests in the adjacent run manifest.
+        path = paths["e2_metrics"].with_name("run_manifest.json")
+        paths["e2_run_manifest"] = path
+        hashes["e2_run_manifest"] = _common.file_sha256(path)
+        run = json.loads(path.read_text(encoding="utf-8"))
+        if (source.get("cohort") != cohort.coverage or run["experiment"] != "e2" or run["split"] != stage
+                or any(run["inputs"][key]["sha256"] != hashes[key] for key in ("manifest", "split", "targets"))
+                or any(run["config"][key] != source[key] for key in ("params", "line_psm", "crop_pad_px"))):
+            raise ValueError("inputs or config differ from the supplied E2 run")
+    if any(source.get(key) != record[key] for key in ("params", "line_psm", "crop_pad_px")):
+        raise ValueError("preprocessing differs from the supplied E2 run")
 
 
 def run(args, argv):
@@ -298,48 +329,53 @@ def run(args, argv):
              "targets": root / (args.targets or f"data/annotations/targets_{stage}.jsonl"),
              "ocr_config": root / ocr.SELECTED_CONFIG_PATH,
              "policy": root / args.policy if args.tune else selected}
+    if args.e2_metrics:
+        paths["e2_metrics"] = root / args.e2_metrics
     for path in paths.values():
         if not path.is_file():
             raise ValueError(f"missing {path}")
+    input_hashes = {key: _common.file_sha256(path) for key, path in paths.items()}
     config = json.loads(paths["policy"].read_text(encoding="utf-8"))
     if (not isinstance(config, dict) or config["policy"] != POLICY
             or not isinstance(config["decision"], str) or not config["decision"].strip()):
         raise ValueError("approved E3 policy and decision reference required")
-    backend = config["backend"]
-    if backend not in ("classical", "yolo") or not isinstance(config["detector"], dict):
+    if config["backend"] not in ("classical", "yolo") or not isinstance(config["detector"], dict):
         raise ValueError("invalid detector settings")
-    if backend == "yolo":
-        paths["weights"] = root / config["detector"]["weights"]
-        config["detector"]["weights"] = str(paths["weights"])
-    hashes = {key: _common.file_sha256(path) for key, path in paths.items()
-              if key not in ("targets", "policy")}
+    cohort = load_cohort(root, paths, stage, checker=e2.check_cohort)
+    detector = _resolve_detector(root, paths["manifest"], config, tune=args.tune)
+    paths.update(detector.paths)
+    if any(detector.hashes[k] != input_hashes[k] for k in ("manifest", "split")):
+        raise ValueError("manifest or split changed during validation")
+    input_hashes.update(detector.hashes)
+    hashes = {**detector.hashes, "ocr_config": input_hashes["ocr_config"]}
     if not args.tune and (config["selected_on"] != "val" or config["frozen_inputs"] != hashes):
         raise ValueError("expected validation-selected config matching frozen inputs")
-    margins = config["candidates"] if args.tune else [config["margin_px"]]
-    if (not isinstance(margins, list) or not margins
-            or any(type(m) is not int or m < 0 for m in margins) or len(set(margins)) != len(margins)):
-        raise ValueError("distinct nonnegative integer margins required")
-    if not args.tune:
-        trials = config["trials"]
-        if not trials or [trial["margin"] for trial in trials] != config["candidates"]:
-            raise ValueError("incomplete validation evidence")
-        best = min(trials, key=lambda t: (t["mean_rate"], t["extra_area"], t["margin"]))
-        if best["margin"] != config["margin_px"]:
-            raise ValueError("margin disagrees with validation evidence")
-        if stage == "val" and config["validation_targets_sha256"] != _common.file_sha256(paths["targets"]):
-            raise ValueError("validation targets changed after tuning")
-    cohort = _cohort(root, paths, stage)
-    params = e2._read_selected(paths["ocr_config"])
+    margins = _margins(config, tune=args.tune)
+    frozen_ocr = e2._read_frozen(paths["ocr_config"])
+    record = e2._validate_selected(frozen_ocr, root=root, paths=paths, stage=stage, cohort=cohort)
+    if args.e2_metrics:
+        _check_e2_run(paths, input_hashes, stage, cohort, record)
+    # E2's padding is provenance only. E3 expands each reference box by its own trial margin.
+    for key, value in (("e2_crop_pad_px", record["crop_pad_px"]), ("line_psm", record["line_psm"])):
+        if key in config and config[key] != value:
+            raise ValueError(f"E3 {key} differs from E2 validation")
+        config[key] = value
+    if (not args.tune or "ocr" in config) and config.get("ocr") != record["params"]:
+        raise ValueError("E3 preprocessing differs from E2 validation")
+    if not args.tune and (config["validation_targets_sha256"] != record["targets_sha256"]
+                          or config["validation_cohort_sha256"] != record["cohort_sha256"]):
+        raise ValueError("E3 validation cohort differs from E2")
+    params = ocr.resolve_config(record["params"])
     info = ocr.readiness(params)
     if not info["ready"]:
         raise ValueError("Tesseract 5 or required language data unavailable")
     detect = None
-    if any(cohort[0][key]["kind"] == "photo" for key in cohort[1]):
-        detect = importlib.import_module(f"blackglass.detection.{backend}").detect
+    if any(cohort.images[key]["kind"] == "photo" for key in cohort.by_image):
+        detect = _photo_detector(detector)
     trials = []
     for margin in margins:
         metrics, directory = _run_margin(root, paths, stage, root / args.out, cohort, config, params,
-                                         margin, detect, argv, info)
+                                         margin, detect, argv, info, input_hashes)
         stats = list(metrics["conditions"].values())
         if not metrics["complete"]:
             raise ValueError(f"incomplete observations, see {directory}")
@@ -349,11 +385,10 @@ def run(args, argv):
             trials.append({"margin": margin, "mean_rate": sum(s["rate"] for s in stats) / len(stats),
                            "extra_area": sum(s["extra_area_px"] for s in stats), "run": directory.name})
     if args.tune:
-        best = min(trials, key=lambda t: (t["mean_rate"], t["extra_area"], t["margin"]))
+        best = min(trials, key=_trial_order)
         config.update(selected_on="val", margin_px=best["margin"], trials=trials,
-                      frozen_inputs=hashes, validation_targets_sha256=_common.file_sha256(paths["targets"]))
-        if backend == "yolo":
-            config["detector"]["weights"] = str(paths["weights"].relative_to(root))
+                      frozen_inputs=hashes, validation_targets_sha256=input_hashes["targets"],
+                      validation_cohort_sha256=cohort.sha256, ocr=record["params"])
         selected.parent.mkdir(parents=True, exist_ok=True)
         with selected.open("x", encoding="utf-8") as stream:
             json.dump(config, stream, indent=2, allow_nan=False)
@@ -365,6 +400,8 @@ def main(argv=None):
     _common.add_standard_options(parser, default_manifest=e2.DEFAULT_MANIFEST,
                                  default_config=CONFIG_PATH, default_out=Path("outputs/e3"))
     parser.add_argument("--targets", type=Path)
+    parser.add_argument("--e2-metrics", type=Path,
+                        help="Verify split and input cohort against a particular E2 metrics.json")
     parser.add_argument("--tune", action="store_true")
     parser.add_argument("--policy", type=Path, default=Path("configs/e3_policy.json"))
     args = parser.parse_args(argv)
