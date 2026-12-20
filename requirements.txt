@@ -10,8 +10,14 @@ Faker==40.69.0
 pytest==9.2.0
 # optional: HEIC photo support in the manifest (unsupported HEIC is reported, never crashes)
 pillow-heif==1.9.0
-# --- Other members: add your pins below (OpenCV, Ultralytics, pytesseract, Gradio, ...) ---
-# --- Caglar: OCR/preprocessing, E2, E4 score (tested 2026-12-13 on Python 3.13.14, Windows 11) ---
+# --- Shared by Caglar (OCR, E2, E4 score), Deniz (classical detector) and Cemre (YOLO) ---
 opencv-python-headless==5.1.0.95
+# --- Caglar: OCR/preprocessing, E2, E4 score (tested 2026-12-13 on Python 3.13.14, Windows 11) ---
 pytesseract==0.3.13
 # system dependency, not pip: Tesseract 5 with 'tur' and 'eng' language data (see docs/handoffs/caglar.md)
+# --- Cemre: YOLO11n via the Ultralytics distribution built on the headless OpenCV above ---
+ultralytics-opencv-headless==8.4.240
+PyYAML==6.0.3
+# torch is pulled in by ultralytics; the CPU build tested here is pinned in requirements-lock.txt
+# --- Deniz: Gradio app ---
+gradio==6.33.0
