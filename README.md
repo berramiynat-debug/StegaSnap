@@ -1,7 +1,7 @@
 # BLACKGLASS – Image Privacy Review Before Publication
 
 COMP 4360 Image Processing · Final project · Dr. Suphi Uçar
-Team: Çağlar · Berra · Cemre · Deniz · Oğuz
+Group: BLACKGLASS – Berra Senem Mıynat · Cemre Karabulut · Çağlar Mesci · Deniz Şafak · Hüseyin Oğuz Çetin
 
 BLACKGLASS is a local tool that finds screens and paper documents in photos, reads their visible text
 with OCR, lets a reviewer redact selected text with opaque masks, and re-runs OCR to check that the
