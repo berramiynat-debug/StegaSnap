@@ -20,6 +20,7 @@ Each detected region, or the full image for screenshots, is cropped from the can
    - Tiny-crop policy: the block is reduced to the largest odd value that does not exceed the crop's shorter side, and never below 3. Crops shorter than 3 px skip this step.
 
 **Parameter selection.** CLAHE (clip, tile) and threshold (block, C) were selected on validation lines only.
+- Target lines are identified as `<template_id>/L<line_id:02d>` with the template's own line id (D-G2-2), so the same line is compared across all four modes and across members' files.
 - Stage 1 grid: clip ∈ {1, 2, 3, 4}, tile ∈ {4, 8, 16}, scored by the `clahe` mode.
 - Stage 2 grid: block ∈ {15, 21, 31, 41, 51}, C ∈ {2, 5, 10, 15}, with the CLAHE values fixed, scored by the `adaptive` mode.
 - Objective: lowest mean CER. Ties go to the lowest median CER, then to the earliest grid entry.
@@ -90,6 +91,7 @@ Each detected region, or the full image for screenshots, is cropped from the can
 - Rule: maximise balanced accuracy, flagging an image when s ≤ t.
 - Candidates are the unique validation scores plus one value below the minimum. Ties go to the lowest t.
 - t is frozen with the fixture manifest hash and code revision, and reused unchanged for the pooled and per-rate test comparisons.
+- Frozen value (validation only, 2026-12-20, code `7626e19`): t = 0.028731875949435767 from 24 val covers × {clean, 0.10, 0.50}; validation balanced accuracy 0.719 pooled (0.583 at 0.10, 0.854 at 0.50). These are selection-set numbers, not results; test numbers come only from E4.
 
 **Limitations to state in the report.**
 - The score only moves if the cover's pair counts are imbalanced to begin with. Smooth or noisy histograms are already near-balanced: clean scores are low and embedding barely changes them. This is shown in the unit test `test_balanced_cover_limits_signal`. LANCZOS downscaling of covers smooths histograms, so overlap, especially at 0.10 bits per channel value, is expected.

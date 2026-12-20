@@ -7,7 +7,7 @@
 | Branch | `feature/caglar-ocr-score` (package name). Pushed. Includes `feature/oguz-data-e4` up to `59947b9`. |
 | Instructor approval | Oğuz reported it on 2026-12-12 (D-G0-1). The written evidence is not in the repo yet, so it is still MANUAL_ACTION_REQUIRED for Oğuz. |
 | G0 sign-off | **Confirmed by Çağlar on 2026-12-13** in `docs/decisions.md` (BG-C1/1 + D-G0-1…13). Çağlar's OCR/CER/E2 policy is recorded as D-G0-14, confirmed by Berra on 2026-12-15 (on Berra's branch); Oğuz, Cemre and Deniz pending. |
-\g<1>2026-12-18 (Cemre's 17 Dec review fixed, 200 tests; merged Oğuz's split v1); 2026-12-15 (Berra cross-review, labels); full audit 2026-12-13 on Windows 11, Python 3.13.14 venv, Tesseract 5.4.0.20240606 (UB-Mannheim), CPU only |
+| Last update | 2026-12-20 (data/integration audit `docs/reviews/2026-12-20_caglar_data_audit.md`, D-G2-2 target ids, E4 threshold frozen, 235 tests); 2026-12-18 (Cemre's 17 Dec review fixed, 200 tests; merged Oğuz's split v1); 2026-12-15 (Berra cross-review, labels); full audit 2026-12-13 on Windows 11, Python 3.13.14 venv, Tesseract 5.4.0.20240606 (UB-Mannheim), CPU only |
 
 ## Gate readiness (each gate reported separately)
 
@@ -18,12 +18,12 @@
 | G1 E2 runner | **IMPLEMENTED_INTEGRATION_PENDING** | Mock-tested end to end; the real run is blocked (rows below) |
 | G1 Tesseract `tur` language data | **COMPLETE** (this machine) | `tur.traineddata` from `tesseract-ocr/tessdata_fast` (sha256 `7393381111e1…c6b7`, 4,550,554 B) in `C:\Users\cagla\tessdata`, user env `TESSDATA_PREFIX` set with `setx`; `readiness()` → `ready: True ['eng','osd','tur']` |
 | G2 frozen preprocessing parameters | **BLOCKED** | Needs verified val target lines `data/annotations/targets_val.jsonl` (all members, D-G0-8); `eval e2 --split val` → `BLOCKED: no verified target-line ground truth …` |
-| G2 frozen E4 threshold | **BLOCKED** | Needs Oğuz's verified non-dry-run val fixtures `manifests/e4_fixtures.csv`; `steganalysis select` → `BLOCKED: … e4_fixtures.csv` |
-| G2 real CPU smoke on a verified val clean/embedded pair | **BLOCKED** | Same fixtures (A4) |
+| G2 frozen E4 threshold | **COMPLETE** (2026-12-20) | `configs/validation-selected/e4_threshold.json` (commit `7361569`, code `7626e19`): threshold 0.028731875949435767, val BA pooled 0.71875, lsb010 0.5833, lsb050 0.8542; 24 covers × 3. The 72 val PNGs were rebuilt from the original photos with the frozen recipe and each matched its SHA-256 in `e4_fixtures.csv` before it was written (git-ignored `data/fixtures/e4/val/`); no manifest was rewritten. |
+| G2 real CPU smoke on a verified val clean/embedded pair | **COMPLETE** (2026-12-20) | `python -m blackglass.steganalysis score data/fixtures/e4/val/photo_01b2166317ed__{clean,lsb010,lsb050}.png --threshold-file …`: scores 0.02965 / 0.02657 / 0.01554, flagged false / true / true |
 | G3 official E2 | **BLOCKED** | Frozen parameters plus `targets_test.jsonl` |
 | A1 36 photos | **COMPLETE** | 36/36 in Drive Photos with canonical names (listing checked 2026-12-15), original HEIC files. One photo checked on the phone shows no location; Oğuz's QA must confirm GPS for all |
 | A1 box labels | **COMPLETE** | 36 files in `data/labels/` (20 `screen`, 16 `paper_document`), proposed by Claude and approved by Çağlar on 2026-12-15; Cemre's format check passes. Boxes were drawn on 960×1280 / 1200×1600 copies with the same framing as the Drive originals. Screen boxes cover the lid with bezel, without the keyboard. In five dark photos the bezel is invisible, so the box follows the lit panel (`email_view_004__02`, `hr_table_001__01`, `hr_table_006__01`, `profile_settings_003__01`, `profile_settings_008__01`); to be confirmed with Cemre |
-| A1 val/test line transcription | **BLOCKED** | Needs Oğuz's frozen split to know which of the nine templates are val/test |
+| A1 val/test line transcription | **MANUAL_ACTION_REQUIRED** | 72 lines (invoice_002 val 4×5, hr_table_001 test 4×13). Codex drafted boxes and candidate text on 2026-12-18 (not verified: all 59 full candidates equal the template text, 13 partial lines in `hr_table_001__01`, 51/72 boxes intersect a neighbour). Human review page outside the repo: `görüntü işleme\caglar_dogrulama\caglar_72_dogrulama.html`; it exports canonical `targets_{val,test}.jsonl` (D-G2-2) with `verified_by`. Destination after checking: `data/annotations/caglar/`. |
 
 ## Changed files
 
