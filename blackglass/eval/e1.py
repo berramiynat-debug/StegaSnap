@@ -436,6 +436,31 @@ def _check_classical_record(record: dict[str, Any], root: Path, manifest: Path, 
             raise ValueError("Classical labels_sha256 disagrees with validation labels")
 
 
+def _check_e3_freeze(root: Path, manifest: Path, backend: str, config: Path,
+                     params: dict[str, Any], weights: Path | None = None) -> None:
+    """E1 can run before E3. Once frozen, both must use identical detector inputs."""
+    path = root / "configs/validation-selected/e3.json"
+    if not path.exists():
+        return
+    record = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(record, dict) or record.get("backend") not in ("classical", "yolo"):
+        raise ValueError("Invalid E3 backend")
+    if record["backend"] != backend:
+        return
+    hashes = record.get("frozen_inputs")
+    detector = record.get("detector")
+    # E3 also records the local weights path. Compare the file digest across machines.
+    if backend == "yolo" and isinstance(detector, dict):
+        detector = {k: v for k, v in detector.items() if k != "weights"}
+    if record.get("selected_on") != "val" or detector != params or not isinstance(hashes, dict):
+        raise ValueError("E1 settings disagree with E3 freeze")
+    inputs = {"manifest": manifest, "split": root / "manifests/split_v1.json", "detector_config": config}
+    if weights is not None:
+        inputs["weights"] = weights
+    for key, source in inputs.items():
+        _check_config_hash(hashes, key, source)
+
+
 def check_labels(
     labels_dir: Path, photos_dir: Path | None = None, manifest_path: Path | None = None,
     *, member: str | None = None,
@@ -492,6 +517,8 @@ def run_e1(
         classical_config = classical_record.get("params", classical_record)
         if not isinstance(classical_config, dict):
             raise ValueError("Invalid classical config: expected a params object")
+        if split == "test" and classical_config_path is not None:
+            _check_e3_freeze(root, manifest, "classical", classical_config_path, classical_config)
         if classical_fn is not None:
             detectors["classical"] = lambda path, rgb: classical_fn(path)
         elif classical_spec:
@@ -507,6 +534,8 @@ def run_e1(
 
     if detector_mode in ("both", "yolo"):
         config_path, yolo_record = _read_config(config_path, root / DEFAULT_YOLO_CONFIG, split, manifest)
+        if "split_file_sha256" in yolo_record:
+            _check_config_hash(yolo_record, "split_file_sha256", root / "manifests/split_v1.json")
         yolo_conf = yolo_record.get("conf") if config_path else DEFAULT_CONF
         if conf is not None:
             yolo_conf = conf
@@ -515,6 +544,9 @@ def run_e1(
         if split == "test" or "weights_sha256" in yolo_record:
             _check_config_hash(yolo_record, "weights_sha256", weights)
         if split == "test":
+            if config_path is not None:
+                _check_e3_freeze(root, manifest, "yolo", config_path,
+                                 {"conf": yolo_conf, "iou": 0.5, "device": "cpu"}, weights)
             if yolo_record.get("iou_threshold", IOU_THRESHOLD) != IOU_THRESHOLD:
                 raise ValueError("YOLO validation iou_threshold disagrees with E1")
             if "val_metrics" in yolo_record:

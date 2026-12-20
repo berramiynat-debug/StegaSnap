@@ -224,20 +224,36 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "select-threshold":
         manifest = args.root / "manifests" / "dataset_manifest.csv"
-        labels_dir = args.labels_dir or (args.root / "data" / "labels")
+        split_file = args.root / "manifests/split_v1.json"
+        weights = args.root / args.weights
+        out_path = args.root / args.out
+        if out_path.exists():
+            print(f"BLOCKED: threshold already exists: {out_path}", file=sys.stderr)
+            return 1
+        for path in (manifest, split_file, weights):
+            if not path.is_file() or not path.stat().st_size:
+                print(f"BLOCKED: missing or empty input: {path}", file=sys.stderr)
+                return 1
+        labels_dir = args.root / (args.labels_dir or Path("data/labels"))
+        inputs = {"weights_sha256": weights, "manifest_sha256": manifest, "split_file_sha256": split_file}
+        hashes = {key: compute_sha256(path) for key, path in inputs.items()}
         records = _load_records(args.root, manifest, labels_dir, split="val")
         if not records:
             print("No validation photos found in manifest.", file=sys.stderr)
             return 2
-        detector = YoloDetector(args.weights, conf=min(CANDIDATE_CONFS), device="cpu")
+        detector = YoloDetector(weights, conf=min(CANDIDATE_CONFS), device="cpu")
         result = select_confidence_threshold(records, detector.predict)
-        result["weights_sha256"] = compute_sha256(args.weights) if args.weights.exists() else None
-        result["manifest_sha256"] = compute_sha256(manifest) if manifest.exists() else None
-        out_path = args.root / args.out if not args.out.is_absolute() else args.out
+        if any(not path.is_file() or compute_sha256(path) != hashes[key] for key, path in inputs.items()):
+            print("BLOCKED: input changed during threshold selection", file=sys.stderr)
+            return 1
+        result.update(hashes)
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        with atomic_text_writer(out_path) as stream:
-            json.dump(result, stream, indent=2)
-            stream.write("\n")
+        try:
+            with out_path.open("x", encoding="utf-8", newline="\n") as stream:
+                stream.write(json.dumps(result, indent=2) + "\n")
+        except FileExistsError:
+            print(f"BLOCKED: threshold already exists: {out_path}", file=sys.stderr)
+            return 1
         print(f"Selected conf={result['conf']} (macro_f1={result['val_metrics']['macro_f1']}) on val -> {out_path}")
         return 0
 

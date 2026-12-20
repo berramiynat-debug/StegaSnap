@@ -229,7 +229,44 @@ def frozen_root(tmp_path):
     return tmp_path
 
 
+def test_threshold_cli_freezes_root_inputs_once(frozen_root, monkeypatch):
+    target = frozen_root / "candidate.json"
+    split = frozen_root / "manifests/split_v1.json"
+    args = ["select-threshold", "--root", str(frozen_root), "--out", target.name,
+            "--labels-dir", "data/labels"]
+    assert train_yolo.main(args) == 1
+    split.write_text("{}")
+
+    def predict(self, path):
+        assert self.weights_path == frozen_root / e1.DEFAULT_WEIGHTS
+        assert path.name == "val.png"
+        return []
+
+    monkeypatch.setattr(YoloDetector, "predict", predict)
+    assert train_yolo.main(args) == 0
+    saved = target.read_bytes()
+    record = json.loads(saved)
+    assert record["split_file_sha256"] == compute_sha256(split)
+    assert record["weights_sha256"] == compute_sha256(frozen_root / e1.DEFAULT_WEIGHTS)
+    assert train_yolo.main(args) == 1
+    assert target.read_bytes() == saved
+
+
+def test_threshold_blocks_changed_inputs(frozen_root, monkeypatch):
+    split = frozen_root / "manifests/split_v1.json"
+    split.write_text("{}")
+
+    def predict(self, path):
+        split.write_text("{}\n")
+        return []
+
+    monkeypatch.setattr(YoloDetector, "predict", predict)
+    assert train_yolo.main(["select-threshold", "--root", str(frozen_root), "--out", "new.json"]) == 1
+    assert not (frozen_root / "new.json").exists()
+
+
 @pytest.mark.parametrize(("detector", "field", "value"), [
+    ("yolo", "split_file_sha256", "d" * 64),
     ("classical", "selected_on", "test"),
     ("classical", "manifest_sha256", None),
     ("classical", "manifest_sha256", "a" * 64),
@@ -261,6 +298,30 @@ def test_invalid_freeze_blocks_before_inference(frozen_root, capsys, detector, f
     error = capsys.readouterr().err
     assert "E1 BLOCKED" in error and field in error
     assert not (frozen_root / e1.DEFAULT_OUT).exists()
+
+
+@pytest.mark.parametrize("backend", ["classical", "yolo"])
+def test_shared_e3_freeze_requires_identical_settings_and_files(frozen_root, backend):
+    manifest = frozen_root / e1.DEFAULT_MANIFEST
+    split = frozen_root / "manifests/split_v1.json"
+    split.write_text("{}")
+    cfg = frozen_root / (e1.DEFAULT_YOLO_CONFIG if backend == "yolo" else e1.DEFAULT_CLASSICAL_CONFIG)
+    weights = frozen_root / e1.DEFAULT_WEIGHTS if backend == "yolo" else None
+    params = {"conf": 0.3, "iou": 0.5, "device": "cpu"} if weights else {"marker": "frozen"}
+    hashes = {"manifest": compute_sha256(manifest), "split": compute_sha256(split),
+              "detector_config": compute_sha256(cfg)}
+    if weights:
+        hashes["weights"] = compute_sha256(weights)
+    cfg.with_name("e3.json").write_text(json.dumps({
+        "backend": backend, "selected_on": "val", "frozen_inputs": hashes,
+        "detector": {**params, "weights": "weights/model.pt"} if weights else params,
+    }))
+    e1._check_e3_freeze(frozen_root, manifest, backend, cfg, params, weights)
+    with pytest.raises(ValueError, match="E3 freeze"):
+        e1._check_e3_freeze(frozen_root, manifest, backend, cfg, {}, weights)
+    cfg.write_bytes(cfg.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="detector_config"):
+        e1._check_e3_freeze(frozen_root, manifest, backend, cfg, params, weights)
 
 
 def test_all_cannot_mix_test_or_override_its_confidence(frozen_root, capsys):
