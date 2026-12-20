@@ -76,9 +76,9 @@ def _write_inputs(root: Path, split: str = "val") -> None:
     _manifest(root, [("photo_a", split, "photo", "a")], (1, 2))
     (root / "data/annotations").mkdir(parents=True)
     lines = [
-        {"schema_version": "bg-c1-target-line/1", "image_id": "photo_a", "target_id": "t1",
+        {"schema_version": "bg-c1-target-line/1", "image_id": "photo_a", "target_id": "a/L01",
          "box_xyxy": [5, 5, 100, 30], "reference_text": "Ayşe 123", "region_id": None, "status": "verified"},
-        {"schema_version": "bg-c1-target-line/1", "image_id": "photo_a", "target_id": "t2",
+        {"schema_version": "bg-c1-target-line/1", "image_id": "photo_a", "target_id": "a/L02",
          "box_xyxy": [5, 31, 100, 39], "reference_text": "", "region_id": None, "status": "illegible"},
     ]
     (root / f"data/annotations/targets_{split}.jsonl").write_text(
@@ -174,7 +174,7 @@ def test_incomplete_tune_or_test_fails_and_preserves_config(
         tmp_path: Path, mocked: None, monkeypatch: pytest.MonkeyPatch) -> None:
     _manifest(tmp_path, [("v", "val", "photo", "a"), ("t", "test", "photo", "b")])
     for split in ("val", "test"):
-        _targets(tmp_path, split, [_target(split[0], "t1")])
+        _targets(tmp_path, split, [_target(split[0], ("a" if split == "val" else "b") + "/L01")])
     args = ["--root", str(tmp_path), "--split"]
     config = tmp_path / e2.DEFAULT_CONFIG
     assert e2.main([*args, "val", "--tune"]) == 0
@@ -197,8 +197,8 @@ def test_incomplete_tune_or_test_fails_and_preserves_config(
 
 def test_frozen_inputs_checked_before_test_ocr(tmp_path: Path, mocked: None, monkeypatch: pytest.MonkeyPatch) -> None:
     _manifest(tmp_path, [("v", "val", "photo", "a"), ("t", "test", "photo", "b")])
-    val = _targets(tmp_path, "val", [_target("v", "t1")])
-    _targets(tmp_path, "test", [_target("t", "t1", text="separate test reference")])
+    val = _targets(tmp_path, "val", [_target("v", "a/L01")])
+    _targets(tmp_path, "test", [_target("t", "b/L01", text="separate test reference")])
     args = ["--root", str(tmp_path), "--split"]
     assert e2.main([*args, "val", "--tune"]) == 0
     monkeypatch.setattr(ocr_mod, "ocr", lambda *a, **kw: pytest.fail("stale config reached OCR"))
@@ -233,7 +233,7 @@ def test_missing_split_images_are_reported_and_never_complete(tmp_path: Path, mo
     # two val photos and one val screenshot in the manifest, targets for one photo only
     _manifest(tmp_path, [("photo_a", "val", "photo", "a"), ("photo_b", "val", "photo", "b"),
                          ("screenshot_s", "val", "screenshot", "s"), ("photo_t", "train", "photo", "t")])
-    _targets(tmp_path, "val", [_target("photo_a", "t1")])
+    _targets(tmp_path, "val", [_target("photo_a", "a/L01")])
     assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 0  # development run is allowed
     metrics = _run_metrics(tmp_path, "val")
     assert metrics["complete"] is False
@@ -246,43 +246,45 @@ def test_missing_split_images_are_reported_and_never_complete(tmp_path: Path, mo
 
 def test_missing_lines_even_with_all_images_present(tmp_path: Path, mocked: None) -> None:
     _manifest(tmp_path, [("p", "val", "photo", "a"), ("s", "val", "screenshot", "b")], (8, 12))
-    records = [_target("p", "a/t08"), _target("s", "b/t08")]
+    records = [_target("p", "a/L08"), _target("s", "b/L08")]
     _targets(tmp_path, "val", records)
     args = ["--split", "val", "--root", str(tmp_path)]
     assert e2.main(args) == 0
     cohort = _run_metrics(tmp_path, "val")["cohort"]
     assert not cohort["complete"] and not cohort["missing_images"]
     assert (cohort["required_targets"], cohort["covered_targets"]) == (4, 2)
-    assert cohort["missing_targets"] == {"p": ["a/t12"], "s": ["b/t12"]}
+    assert cohort["missing_targets"] == {"p": ["a/L12"], "s": ["b/L12"]}
     assert e2.main([*args, "--tune"]) == 1
     assert not (tmp_path / e2.DEFAULT_CONFIG).exists()
     _targets(tmp_path, "val", records + [
-        _target(i, "t12", "", (5, 31, 100, 39), status="illegible") for i in ("p", "s")])
+        _target(i, f"{t}/L12", "", (5, 31, 100, 39), status="illegible") for i, t in (("p", "a"), ("s", "b"))])
     assert e2.main([*args, "--tune"]) == 0
     assert _run_metrics(tmp_path, "val")["counts"]["illegible_excluded"] == 2
 
 
 @pytest.mark.parametrize("second", [
-    _target("p", "a/t01", box=(5, 31, 100, 39)),  # alias of t1
-    _target("p", "b/t02", box=(5, 31, 100, 39)),  # wrong template
-    _target("p", "t3", box=(5, 31, 100, 39)),     # invented line
-    _target("p", "t2"),                           # reused coordinates
+    _target("p", "a/L1", box=(5, 31, 100, 39)),   # unpadded alias of a/L01
+    _target("p", "b/L02", box=(5, 31, 100, 39)),  # wrong template
+    _target("p", "a/L03", box=(5, 31, 100, 39)),  # invented line
+    _target("p", "a/L02"),                        # reused coordinates
+    _target("p", "a/t02", box=(5, 31, 100, 39)),  # legacy spelling: ordinal or line_id is ambiguous
+    _target("p", "t2", box=(5, 31, 100, 39)),     # legacy local spelling
 ])
 def test_wrong_line_identity_or_geometry(tmp_path: Path, mocked: None, second: dict) -> None:
     _manifest(tmp_path, [("p", "val", "photo", "a")], (1, 2))
-    _targets(tmp_path, "val", [_target("p", "t1"), second])
+    _targets(tmp_path, "val", [_target("p", "a/L01"), second])
     assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
 
 
 def test_in_bounds_screenshot_box_on_wrong_line(tmp_path: Path, mocked: None) -> None:
     _manifest(tmp_path, [("s", "val", "screenshot", "s")])
-    _targets(tmp_path, "val", [_target("s", "s/t01", box=(5, 31, 100, 39))])
+    _targets(tmp_path, "val", [_target("s", "s/L01", box=(5, 31, 100, 39))])
     assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
 
 
 def test_wrong_canonical_size_even_for_illegible_image(tmp_path: Path, mocked: None) -> None:
     _manifest(tmp_path, [("p", "val", "photo", "a"), ("q", "val", "photo", "b")])
-    _targets(tmp_path, "val", [_target("p", "t1"), _target("q", "t1", "", status="illegible")])
+    _targets(tmp_path, "val", [_target("p", "a/L01"), _target("q", "b/L01", "", status="illegible")])
     path = tmp_path / e2.DEFAULT_MANIFEST
     path.write_text(path.read_text().replace("b.png,val,photo,120", "b.png,val,photo,121"))
     assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
@@ -291,8 +293,8 @@ def test_wrong_canonical_size_even_for_illegible_image(tmp_path: Path, mocked: N
 def test_complete_cohort_includes_screenshots_and_illegible_only_images(tmp_path: Path, mocked: None) -> None:
     _manifest(tmp_path, [("photo_a", "val", "photo", "a"), ("photo_b", "val", "photo", "b"),
                          ("screenshot_s", "val", "screenshot", "s")])
-    _targets(tmp_path, "val", [_target("photo_a", "t1"), _target("photo_b", "t1", "", status="illegible"),
-                               _target("screenshot_s", "t1")])
+    _targets(tmp_path, "val", [_target("photo_a", "a/L01"), _target("photo_b", "b/L01", "", status="illegible"),
+                               _target("screenshot_s", "s/L01")])
     assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 0
     metrics = _run_metrics(tmp_path, "val")
     assert metrics["complete"] is True and metrics["cohort"]["missing_images"] == []
@@ -302,9 +304,9 @@ def test_complete_cohort_includes_screenshots_and_illegible_only_images(tmp_path
 def test_test_split_refuses_incomplete_cohort(tmp_path: Path, mocked: None) -> None:
     _manifest(tmp_path, [("photo_v", "val", "photo", "v"), ("photo_a", "test", "photo", "a"),
                          ("photo_b", "test", "photo", "b")])
-    _targets(tmp_path, "val", [_target("photo_v", "t1")])
+    _targets(tmp_path, "val", [_target("photo_v", "v/L01")])
     assert e2.main(["--split", "val", "--tune", "--root", str(tmp_path)]) == 0
-    _targets(tmp_path, "test", [_target("photo_a", "t1")])            # photo_b has no record
+    _targets(tmp_path, "test", [_target("photo_a", "a/L01")])            # photo_b has no record
     assert e2.main(["--split", "test", "--root", str(tmp_path)]) == 1
     assert not (tmp_path / "outputs/e2/test").exists()
 
@@ -321,7 +323,7 @@ def test_test_split_refuses_incomplete_cohort(tmp_path: Path, mocked: None) -> N
 ])
 def test_target_records_are_validated(tmp_path: Path, mocked: None, bad: dict) -> None:
     _manifest(tmp_path, [("photo_a", "val", "photo", "a")])
-    record = _target("photo_a", "t1")
+    record = _target("photo_a", "a/L01")
     for key, value in bad.items():
         if value == "MISSING":
             record.pop(key)
@@ -333,7 +335,7 @@ def test_target_records_are_validated(tmp_path: Path, mocked: None, bad: dict) -
 
 def test_image_sha_mismatch_and_kind_are_checked(tmp_path: Path, mocked: None) -> None:
     _manifest(tmp_path, [("photo_a", "val", "photo", "a")])
-    _targets(tmp_path, "val", [_target("photo_a", "t1")])
+    _targets(tmp_path, "val", [_target("photo_a", "a/L01")])
     Image.fromarray(np.zeros((40, 120, 3), np.uint8)).save(tmp_path / "data/raw/a.png")  # bytes changed
     assert e2.main(["--split", "val", "--root", str(tmp_path)]) == 1
     _manifest(tmp_path, [("photo_a", "val", "other", "a")])
@@ -343,8 +345,8 @@ def test_image_sha_mismatch_and_kind_are_checked(tmp_path: Path, mocked: None) -
 def test_frozen_crop_padding_is_used_on_test_and_a_different_pad_is_refused(
         tmp_path: Path, mocked: None, monkeypatch: pytest.MonkeyPatch) -> None:
     _manifest(tmp_path, [("photo_v", "val", "photo", "v"), ("photo_t", "test", "photo", "t")])
-    _targets(tmp_path, "val", [_target("photo_v", "t1")])
-    _targets(tmp_path, "test", [_target("photo_t", "t1")])
+    _targets(tmp_path, "val", [_target("photo_v", "v/L01")])
+    _targets(tmp_path, "test", [_target("photo_t", "t/L01")])
     assert e2.main(["--split", "val", "--tune", "--pad", "9", "--root", str(tmp_path)]) == 0
     assert json.loads((tmp_path / e2.DEFAULT_CONFIG).read_text(encoding="utf-8"))["crop_pad_px"] == 9
 
@@ -367,7 +369,7 @@ def test_frozen_crop_padding_is_used_on_test_and_a_different_pad_is_refused(
 
 def test_frozen_config_without_valid_padding_is_refused(tmp_path: Path, mocked: None) -> None:
     _manifest(tmp_path, [("photo_t", "test", "photo", "t")])
-    _targets(tmp_path, "test", [_target("photo_t", "t1")])
+    _targets(tmp_path, "test", [_target("photo_t", "t/L01")])
     config = tmp_path / e2.DEFAULT_CONFIG
     config.parent.mkdir(parents=True)
     base = {"selected_on": "val", "params": {}, "line_psm": 7}

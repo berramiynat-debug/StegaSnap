@@ -174,6 +174,28 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   rebuilt bit-identically with `python -m blackglass.stego.fixtures build --splits val` from the same
   photos, manifest and recipe, and `fixtures verify` checks every hash. Test fixtures not built yet.
 
+### D-G2-2 · Canonical target_id for val/test target lines (proposed by Çağlar, 2026-12-20)
+- **Status:** Proposed, pending team confirmation. Implemented on `feature/caglar-ocr-score`
+  (`blackglass/eval/target_ids.py`, `blackglass/eval/e2.py::check_cohort`, `tests/test_target_ids.py`).
+- **Problem:** two conventions share the spelling `<template_id>/tNN`. Cemre's files (16 Dec) use NN =
+  position among the template's target lines; the 18 Dec E2 check and Codex drafts use NN = original
+  `line_id`. For `hr_table_*` 7 of 13 positions are also valid line ids (`t07`..`t13`), for `student_form_*`
+  5 of 10, `email_view_*` 3 of 18, `employee_badge_*` 1 of 3, so a string alone cannot say which line it is.
+  Measured on Cemre's 60 records: 56 fail the line_id reading, 4 would bind to the wrong line
+  (`employee_badge_008/t02` = line 4, not line 2).
+- **Rule:** official files `data/annotations/targets_<split>.jsonl` use only
+  `target_id = <template_id>/L<line_id:02d>` with the original template `line_id`. E2 (and E3 through the
+  same files) rejects any other spelling, including `tNN`.
+- **Legacy files** are converted, never edited in place:
+  `python -m blackglass.eval.target_ids convert --scheme {ordinal,line_id} --input <file> --output <new>`.
+  The scheme is named explicitly (no auto-detection); an image in the file must list each of its target lines
+  exactly once; duplicates, out-of-range numbers, missing template prefixes and mixed spellings are refused;
+  a mapping CSV records the source SHA-256 and every source → canonical id. Verified lines whose
+  reference text differs from the template line are listed for review only; template text is never copied
+  into `reference_text`.
+- **Not changed:** schema `bg-c1-target-line/1` (target_id stays a free string), `status`, D-G0-8.
+  Conversion does not make a record human-verified: `annotator`/`verified_by` keep their meaning.
+
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.
 D-G0-9 supersedes D1 (wording) and the `round` rule used before.

@@ -15,9 +15,11 @@ target-line ground truth JSONL (``schemas/target_line.schema.json``, default
 ``illegible`` lines are counted and excluded.
 
 Cohort: each photo and screenshot needs one annotation per template line with nonempty targets.
-Use ``<template_id>/t<line_id:02d>`` (or local ``t<line_id>``), using the original template line_id.
-Template text is never used as an OCR reference. Missing images and lines are reported in
-``metrics.json``. Both ``--tune`` and ``--split test`` refuse an incomplete cohort.
+``target_id`` must be canonical ``<template_id>/L<line_id:02d>`` with the original template line_id
+(``blackglass.eval.target_ids``, D-G2-2 proposed); legacy ``tNN`` files are converted explicitly with
+``python -m blackglass.eval.target_ids convert``. Template text is never used as an OCR reference.
+Missing images and lines are reported in ``metrics.json``. Both ``--tune`` and ``--split test``
+refuse an incomplete cohort.
 
 Crop padding: ``--tune`` records ``crop_pad_px`` in the frozen config; every later run uses that
 value and refuses a different ``--pad``.
@@ -46,6 +48,7 @@ from blackglass import ocr as ocr_mod
 from blackglass.contracts import OCR_MODES, OCRStatus
 from blackglass.data.manifest import atomic_text_writer, read_csv
 from blackglass.eval import _common
+from blackglass.eval.target_ids import canonical_id, parse_canonical
 from blackglass.text_metrics import NORMALIZATION_POLICY, cer, edit_distance, normalize_text
 
 DEFAULT_MANIFEST = Path("manifests/dataset_manifest.csv")
@@ -166,7 +169,7 @@ def _template_boxes(root: Path, row: Mapping[str, str]) -> dict[str, list[int]]:
         if line["targets"]:
             if not _valid_box(line.get("bbox")):
                 raise ValueError(f"{path}: invalid bbox for line {number}")
-            boxes[f"{template}/t{number:02d}"] = line["bbox"]
+            boxes[canonical_id(template, number)] = line["bbox"]
     if not boxes:
         raise ValueError(f"{path}: no target lines")
     return boxes
@@ -197,9 +200,12 @@ def check_cohort(targets: Sequence[Target], images: Mapping[str, Mapping[str, st
         if not _valid_box(list(t.box)) or t.box[2] > width or t.box[3] > height:
             raise ValueError(f"target {t.target_id}: box {t.box} is outside image {t.image_id} ({width}x{height})")
         template = row["template_id"]
-        match = re.fullmatch(rf"(?:{re.escape(template)}/)?t([0-9]+)", t.target_id)
-        key = f"{template}/t{int(match[1]):02d}" if match else None
-        if key is None or key not in expected[t.image_id]:
+        try:
+            parse_canonical(t.target_id, template)
+        except ValueError as exc:
+            raise ValueError(f"{t.image_id}: {exc}") from None
+        key = t.target_id
+        if key not in expected[t.image_id]:
             raise ValueError(f"{t.image_id}: unexpected target {t.target_id!r} for {template}")
         if key not in remaining[t.image_id]:
             raise ValueError(f"{t.image_id}: duplicate target {key}")
