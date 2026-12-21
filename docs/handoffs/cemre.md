@@ -18,10 +18,9 @@
 | C1 · Labels and QA | [172 label checks, 20 sampled reviews and follow-up notes](../cemre/e1-validation/README.md) | COMPLETE |
 | C2 · Training and CPU validation | [Threshold](../../configs/validation-selected/yolo_threshold.json) and [Python 3.11 repeat](../cemre/e1-validation/cpu_311.json) | COMPLETE |
 | C3 · E1 evaluation | [24 test photos and error analysis](../cemre/e1-test/README.md) | COMPLETE |
-| C4 · Report and presentation contribution | [Report text](../cemre/report-e1.md), [speaker notes](../cemre/sunum.md), [offline demo](../cemre/demo.html) | IMPLEMENTED_INTEGRATION_PENDING |
 | G4 · Team packaging | Merge, model distribution, final report and presentation assembly | MANUAL_ACTION_REQUIRED |
 
-The model is distributed separately. Verify the checksum in the E1 run manifest before loading it. The report text is in English and the presenter notes are in Turkish. The demo uses recorded measurements and requires no photo access. The real E1 test was run once.
+The model is distributed separately. Verify the checksum in the E1 run manifest before loading it. The real E1 test was run once.
 
 ### Merge rehearsal
 
