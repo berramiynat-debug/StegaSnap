@@ -8,14 +8,22 @@ Nothing here is an approved change to Proposal V6 (rev. 6, 7 Dec 2026).
 
 | Member | BG-C1/1 contract + decisions D-G0-1…12 | Evidence |
 |---|---|---|
-| Oğuz | confirmed (author); **D-G0-14 confirmed 2026-12-16** as written on `feature/caglar-ocr-score` @ `62e0941` | this file, commit on `feature/oguz-data-e4` |
+| Oğuz | confirmed (author); **D-G0-14 confirmed 2026-12-16** as written on `feature/caglar-ocr-score` @ `62e0941` | this file, commit on `feature/oguz-data-e4`. D-G0-15 (YOLO, 0.70) and D-G4-2 confirmed 2026-12-21. |
 | Cemre | BG-C1/1 and D-G0-14 confirmed 2026-12-16. D-G2-2, D-G0-15 and D-G0-16 confirmed 2026-12-20. | Cemre Karabulut explicitly approved the three proposals in her working session. Reviewed versions are Çağlar `5b9f364` (target IDs), Berra `bcf5db7` (E3) and Deniz `bbe5e1c` (loader, detector and UI). Earlier record on `feature/cemre-yolo-e1` at `d560815`. |
-| Çağlar | BG-C1/1 and D-G0-1…13 confirmed 2026-12-13. Proposed D-G0-14. | Existing sign-off in `docs/decisions.md` on `feature/caglar-ocr-score` at `5b9f364`. |
-| Berra | BG-C1/1 and D-G0-1…14 confirmed 2026-12-15. | Existing sign-off in `docs/decisions.md` on `feature/berra-redaction-e3` at `bcf5db7`. |
-| Deniz | BG-C1/1 and D-G0-1…14 confirmed 2026-12-15. | Existing sign-off in `docs/decisions.md` on `feature/deniz-dip-ui` at `bbe5e1c`. |
+| Çağlar | BG-C1/1 and D-G0-1…13 confirmed 2026-12-13. Proposed D-G0-14, D-G2-2 and D-G4-2. D-G0-15 (YOLO, 0.70) confirmed 2026-12-21. | Existing sign-off in `docs/decisions.md` on `feature/caglar-ocr-score` at `5b9f364`; team messages of 2026-12-21. |
+| Berra | BG-C1/1 and D-G0-1…14 confirmed 2026-12-15. Proposed D-G0-15 and B-1. | Existing sign-off in `docs/decisions.md` on `feature/berra-redaction-e3` at `bcf5db7`. |
+| Deniz | BG-C1/1 and D-G0-1…14 confirmed 2026-12-15. Proposed D-G0-16. D-G0-15 confirmed 2026-12-21. | Existing sign-off in `docs/decisions.md` on `feature/deniz-dip-ui` at `bbe5e1c`; `docs/handoffs/deniz.md` at `240a190`. |
 
-This board collects the existing branch records. The three approvals recorded for Cemre
-on 20 December apply to her alone. Team confirmation of those proposals is still pending.
+This board collects explicit confirmations only. Since 21 December the open proposals count as approved
+under the team rule D-G4-2:
+
+| Decision | Explicitly confirmed or proposed by | Approved for the others by |
+|---|---|---|
+| D-G0-15, YOLO11n with confidence 0.70 and NMS IoU 0.50 | all five members | not needed |
+| D-G0-15 B-1, secondary diagnostic only | Berra (proposer) | rule D-G4-2 |
+| D-G0-16 | Deniz (proposer), Cemre | rule D-G4-2 |
+| D-G2-2 | Çağlar (proposer), Cemre | rule D-G4-2 |
+| D-G4-1 | Oğuz (author), Çağlar (E2), Deniz (UI) | rule D-G4-2; Berra's E2 check is not reported yet |
 
 To sign off: add your name, date and commit hash in the row above (via PR), or reply in the team
 chat and Oğuz records the message date here.
@@ -155,10 +163,10 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 
 ### D-G0-15 · E3 proposal for team review (Berra, 2026-12-15)
 
-- **Detector proposal, 21 December.** Use Cemre's YOLO11n checkpoint and validation-selected confidence of 0.70 with NMS IoU 0.50 on CPU. The common validation run matched 24/24 objects with YOLO and 8/24 with classical detection. Their macro F1 values were 1.0000 and 0.2581. Use these validation observations to justify the proposed pipeline. Keep the E1 test results in the results section. Cemre and Oğuz approved YOLO with 0.70 on 21 December. Berra proposed it. Çağlar approved it on 21 December. Deniz has not confirmed yet. The report must say that the evidence for `paper_document` is only 4 validation photos (YOLO 4/4, classical 0/4) and that the E1 test has no `paper_document` label (Çağlar's note). Record the team's final choice and remaining policy details before tuning the E3 margin. See [Cemre's validation evidence](https://github.com/berramiynat-debug/StegaSnap/blob/93dbc8f8d68a946d28ab5548bf2ffd1cbb5d7af9/docs/cemre/e1-validation/README.md).
+- **Detector proposal, 21 December.** Use Cemre's YOLO11n checkpoint and validation-selected confidence of 0.70 with NMS IoU 0.50 on CPU. The common validation run matched 24/24 objects with YOLO and 8/24 with classical detection. Their macro F1 values were 1.0000 and 0.2581. Use these validation observations to justify the proposed pipeline. Keep the E1 test results in the results section. Cemre and Oğuz approved YOLO with 0.70 on 21 December. Berra proposed it. Çağlar and Deniz approved it on 21 December, so all five members agree. The report must say that the evidence for `paper_document` is only 4 validation photos (YOLO 4/4, classical 0/4) and that the E1 test has no `paper_document` label (Çağlar's note). See [Cemre's validation evidence](https://github.com/berramiynat-debug/StegaSnap/blob/93dbc8f8d68a946d28ab5548bf2ffd1cbb5d7af9/docs/cemre/e1-validation/README.md).
 
-- **Status** Proposed, pending team confirmation before validation. No primary backend,
-  detector settings or margin have been frozen. Implementation reference `107ea66`.
+- **Status** Approved 2026-12-21: detector by all five members, the policy below under D-G4-2. The margin
+  is not frozen yet; it is selected on validation. Implementation reference `107ea66`.
 - **Policy** `bg-c1-e3/1`. Agree one detector with its owner. Select all OCR lines
   from its regions, independently per raw/adaptive mode, without using annotations.
   Designated screenshots use the full screen. Evaluate the same references in both
@@ -167,7 +175,7 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   whitespace token from the reference in full-image OCR. Retain punctuation and
   repeated tokens, flag collisions. Use the same expanded GT crop on each side of
   the export. Any unavailable reading is unknown. Report counts and bounds.
-- **B-1 diagnostic, pending team approval (17 December)**. Çağlar's
+- **B-1 diagnostic, approved under D-G4-2 as a secondary diagnostic only (proposed 17 December)**. Çağlar's
   [cross-review](https://github.com/berramiynat-debug/StegaSnap/blob/feature/caglar-ocr-score/docs/reviews/2026-12-15_berra_cross_review.md)
   found a unique matching label elsewhere can survive complete coverage. For a secondary
   measure, require positive-area intersection of the full-page OCR word with the expanded
@@ -181,9 +189,8 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   backend before supplying `configs/e3_policy.json`. See [Berra's handoff](handoffs/berra.md).
 
 ### D-G0-16 · Shared canonical visible loader, classical detector interface and UI boundary (Deniz, 2026-12-15)
-- **Status:** Proposed by Deniz; implementation reference `blackglass/imaging.py`,
-  `blackglass/detection/classical.py`, `blackglass/app.py`. Pending team confirmation; not an
-  approved change to Proposal V6.
+- **Status:** Proposed by Deniz, approved 2026-12-21 under D-G4-2; implementation reference `blackglass/imaging.py`,
+  `blackglass/detection/classical.py`, `blackglass/app.py`. Not an approved change to Proposal V6.
 - **Canonical visible loader (`blackglass/imaging.py`):** public `load_visible(raw_bytes)` accepts
   PNG/JPEG only (Pillow `MPO` recorded as `JPEG`), applies `ImageOps.exif_transpose` once (original
   tag recorded in `ImageInfo.exif_orientation`), composites alpha on opaque white `(255,255,255)`
@@ -238,7 +245,7 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   photos, manifest and recipe, and `fixtures verify` checks every hash. The test fixtures were built later (72/72 verified, `0229023`).
 
 ### D-G2-2 · Canonical target_id for val/test target lines (proposed by Çağlar, 2026-12-20)
-- **Status:** Proposed, pending team confirmation. Implemented on `feature/caglar-ocr-score`
+- **Status:** Approved 2026-12-21 under D-G4-2. Implemented on `feature/caglar-ocr-score`
   (`blackglass/eval/target_ids.py`, `blackglass/eval/e2.py::check_cohort`, `tests/test_target_ids.py`).
 - **Problem:** two conventions share the spelling `<template_id>/tNN`. Cemre's files (16 Dec) use NN =
   position among the template's target lines; the 18 Dec E2 check and Codex drafts use NN = original
@@ -271,7 +278,7 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   exclusion reason also applies to 60 photos that are in split v1; the report should say so.
 
 ### D-G4-1 · Integration branch `integration/v1` (Oğuz, 2026-12-21)
-- **Status:** done on Oğuz's side; Çağlar checked the E2 merge on 2026-12-21 and found no problem; Berra (E2) and Deniz (UI) still need to check their part.
+- **Status:** done on Oğuz's side; Çağlar checked the E2 merge on 2026-12-21 and found no problem; Deniz checked the UI merge the same day and found no problem (`docs/handoffs/deniz.md`). Approved under D-G4-2; Berra's E2 check is not reported yet.
 - **Contents:** all five member branches. Cemre's is included up to `2c1a5f7`.
 - **Shared files:** `requirements.txt` and the lock from `6592c60`; `.gitattributes` is the union of all
   branches and stores `data/labels/*.txt` with LF, because the frozen label hashes refer to LF bytes.
@@ -279,7 +286,7 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   same result (YOLO 24/24, classical 8/24). The test split was not run again.
 - **E2 (check: Berra):** Çağlar's runner and freeze checks with Berra's shared cohort module
   `blackglass/eval/_cohort.py`. `verified_by` is mandatory; an incomplete cohort stops with `BLOCKED:`.
-- **UI (check: Deniz):** Berra's E3 record patch (`docs/berra/deniz_e3.patch`) is applied to `blackglass/app.py`.
+- **UI (checked by Deniz):** Berra's E3 record patch (`docs/berra/deniz_e3.patch`) is applied to `blackglass/app.py`.
 - **Target lines:** Çağlar's merged `data/annotations/targets_val.jsonl` and `targets_test.jsonl` (`1940d73`),
   262/262 each, equal to the members' own files.
 - **OCR settings:** Çağlar's frozen `ocr_preprocessing.json` (`aa89279`). It hashes the template ground truth
@@ -288,6 +295,19 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   2026-12-08 by default; all 48 templates equal the frozen set again, images and ground truth.
 - **Tests:** 419 passed with Tesseract 5.4.0 and `tur+eng`, none skipped.
 - **Unchanged:** manifest, split v1, E4 recipe and threshold, detector settings, official E1, E2 and E4 results.
+
+### D-G4-2 · Approval rule for the final round (proposed by Çağlar, 2026-12-21)
+- **Status:** in force from 2026-12-21. Proposed by Çağlar in the team chat, confirmed by Oğuz.
+- **Rule:** a piece of work is approved when an AI review found no open problem and the tests pass. Nobody
+  waits for another member's review. A problem in someone else's file is reported to its owner, who fixes it.
+- **Open proposals:** D-G0-15 with B-1, D-G0-16, D-G2-2 and D-G4-1 count as approved. Members could object
+  until the end of 21 December; no objection had reached Oğuz when this entry was written. Silence is recorded
+  as approval by this rule, not as a personal confirmation.
+- **Shared files:** only Oğuz edits `docs/decisions.md`, `docs/handoffs/status.md`, `README.md`,
+  `requirements*.txt`, `.gitattributes` and `tools/make_delivery.py`. Members push their own files directly to
+  `integration/v1` after a rebase and a passing test run.
+- **Unchanged:** frozen files stay frozen, nothing is tuned on test data, and each official test runs once.
+  E1, E2 and E4 are done; E3 is left.
 
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.

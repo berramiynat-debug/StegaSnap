@@ -1,12 +1,16 @@
 # BLACKGLASS status board (Integration Runbook)
 
-Update after every gate. Each owner edits only their own row; values must point to real evidence.
-Last update: 2026-12-21 by Oğuz (own row only; for the other rows the members' handoff files are newer).
+Final round, 21 December 2026. Oğuz updates all rows from the members' handoff files and the commits on
+`integration/v1` (D-G4-2). Last update: 2026-12-21, up to `5478818`.
 
-| Role | Gate | Branch / commit | Contract | Artifacts (path / hash) | Test evidence | Blockers | Next action (owner) |
-|---|---|---|---|---|---|---|---|
-| Oğuz – data, env, E4 | G0–G3 complete · G4 in progress | `integration/v1` (see `docs/handoffs/oguz.md`) | BG-C1/1 `ffca0d1a…10b5` | manifest `284e7cda…`, split v1 `d9879d24…`, `docs/oguz/e4_results/`, `tools/make_delivery.py` | `pytest`: 417 passed, 0 skipped (Tesseract 5.4.0) | E2/E3 results, report and slides for the final archive | final archive check (Oğuz, Deniz) |
-| Cemre – YOLO, E1 | per `docs/handoffs/cemre.md` | `feature/cemre-yolo-e1` @ `a798bc3` | BG-C1 | see her handoff | her handoff: `tests/test_e1.py` 9 passed | photos, labels, training | sign off decisions.md (Cemre) |
-| Çağlar – OCR, E2, E4 score | G1 complete (code + real Tesseract 5.4.0 smoke) · G2/G3 blocked | `feature/caglar-ocr-score` (see `docs/handoffs/caglar.md`) | BG-C1/1 | `blackglass/ocr.py`, `text_metrics.py`, `steganalysis.py`, `eval/e2.py` | `pytest`: 200 passed, 0 skipped | target-line GT (all val/test owners); original photos to rebuild E4 val fixtures | transcribe 8 photos (invoice_002 val, hr_table_001 test); select E4 threshold (Çağlar) |
-| Deniz – classical, UI | G0 sign-off recorded · G1 complete (code/tests) · G2/G3/G4 blocked | `feature/deniz-dip-ui` @ commit adding `docs/handoffs/deniz.md` (see handoff) | BG-C1/1 `ffca0d1a…10b5` | `blackglass/imaging.py`, `blackglass/detection/classical.py`, `blackglass/app.py`, `docs/deniz/METHOD.md`, `docs/deniz/figures/classical_stages.png`, `docs/reviews/2026-12-15_oguz_cross_review.md`, `docs/decisions.md` D-G0-16 | branch `pytest`: **137 passed**; merged scratch worktree: **231 passed** + real CPU integrated smoke log `docs/deniz/integration_smoke_2026-12-15.log` | D1 36 photos manual; frozen val split/photos/labels for tuning; YOLO weights, frozen OCR/margin/E4 threshold for G2/G4 | capture/upload 36 assigned photos + annotate/transcribe (Deniz); tune classical on val after split freeze (Deniz); merge branches for real app integration (Oğuz/Deniz) |
-| Berra – redaction, E3 | G1 tested · G2/G3 pending | `feature/berra-redaction-e3` | BG-C1/1 | [72 verified lines](../../data/annotations/berra/targets_test.jsonl), [handoff](berra.md), [E1 and E3 integration audit](../berra/INTEGRATION_2026-12-21.md), [report draft](../berra/REPORT_DRAFT.md) | 20/20 human QA confirmed. YOLO checkpoint and threshold match the E1 run. | 76 screenshot lines, merged targets, matching images, D-G0-15 and OCR validation record | Confirm YOLO on validation evidence, complete E2 inputs and freeze the E3 margin on validation |
+| Role | Status | Evidence | Open |
+|---|---|---|---|
+| Oğuz: data, environment, E4 | G0–G3 complete, G4 in progress | manifest `284e7cda…`, split v1 `d9879d24…`, [E4 text](../oguz/E4_METHOD.md), [E4 results](../oguz/e4_results/), [slides](../oguz/SLIDES.md), [archive steps](../oguz/DELIVERY.md), [handoff](oguz.md) | final archive after the PDFs, check with Deniz, then `main` and `v1.0` |
+| Cemre: YOLO, E1 | G0–G3 complete, report text complete | [E1 test](../cemre/e1-test/README.md): YOLO 24/24, classical 9/24; [method text](../cemre/METHOD.md); weights `1bcfb826…3e33` shared on Drive; [handoff](cemre.md) | slides (YOLO, E1) are not in the repository |
+| Çağlar: OCR, E2, E4 score | G0–G3 complete | [frozen OCR settings](../../configs/validation-selected/ocr_preprocessing.json), [E2 validation](../caglar/e2-validation/), [E2 test](../caglar/e2-test/), [E4 threshold](../../configs/validation-selected/e4_threshold.json), [handoff](caglar.md) | E2 numbers in [METHOD.md](../caglar/METHOD.md); slides (OCR, E2) are not in the repository |
+| Deniz: classical detector, UI | G0–G3 complete, UI merge checked, demo and slides delivered | [method text](../deniz/METHOD.md), [slides](../deniz/SLIDES.md), [demo record](../deniz/demo/demo_summary.json), D-G0-15 confirmed, [handoff](deniz.md) | wording of the screenshot demo on slide 4; demo with the frozen E3 margin; archive check with Oğuz |
+| Berra: redaction, E3, report | code complete, E3 inputs and approvals available | [method text](../berra/METHOD.md), [report draft](../berra/REPORT_DRAFT.md), [72 verified lines](../../data/annotations/berra/targets_test.jsonl), [handoff](berra.md) (written before the approvals and the E2 freeze) | `configs/e3_policy.json`, margin on validation, single E3 test run, E2 merge check, `report.pdf`, `presentation.pdf` |
+
+**Critical path:** E3 validation → E3 test → report and slides as PDF → final archive → `main`.
+
+**Tests:** 419 passed, none skipped (`python -m pytest -q tests tests/ui_e3.py`, Oğuz, Tesseract 5.4.0, 2026-12-21, on `5478818` plus this documentation change).
