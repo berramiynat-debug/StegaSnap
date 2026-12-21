@@ -282,10 +282,12 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 - **UI (check: Deniz):** Berra's E3 record patch (`docs/berra/deniz_e3.patch`) is applied to `blackglass/app.py`.
 - **Target lines:** Çağlar's merged `data/annotations/targets_val.jsonl` and `targets_test.jsonl` (`1940d73`),
   262/262 each, equal to the members' own files.
+- **OCR settings:** Çağlar's frozen `ocr_preprocessing.json` (`aa89279`). It hashes the template ground truth
+  with CRLF, so `.gitattributes` now keeps CRLF for those files; an LF copy (archive, Linux) was refused before.
 - **Templates:** `make_templates.py` used the current date for birth dates (found by Çağlar). It now uses
   2026-12-08 by default; all 48 templates equal the frozen set again, images and ground truth.
 - **Tests:** 419 passed with Tesseract 5.4.0 and `tur+eng`, none skipped.
-- **Unchanged:** manifest, split v1, E4 recipe and threshold, detector settings, official E1 and E4 results.
+- **Unchanged:** manifest, split v1, E4 recipe and threshold, detector settings, official E1, E2 and E4 results.
 
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.

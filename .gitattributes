@@ -12,3 +12,6 @@ data/annotations/berra/targets_test.jsonl text eol=lf
 data/annotations/targets_*.jsonl text eol=lf
 # Keep git apply context stable on Windows.
 docs/berra/deniz_e3.patch text eol=lf
+# The frozen OCR record hashes these files with CRLF (made on Windows); keep that on every
+# checkout and in the course archive.
+data/templates/ground_truth/*.json text eol=crlf

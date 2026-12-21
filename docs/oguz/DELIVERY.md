@@ -46,7 +46,9 @@ This was done on Oğuz's computer, not on a second one. The packages may have co
 
 ## Before submission
 
-- [ ] E2 settings frozen, E2 and E3 official results committed
+- [x] E2 settings frozen (`aa89279`)
+- [x] E2 official result committed (`caefb68`)
+- [ ] E3 margin frozen and official result committed
 - [x] Merged `data/annotations/targets_val.jsonl` and `targets_test.jsonl` committed
 - [ ] Group name for the file name confirmed by the team
 - [ ] `report.pdf` and `presentation.pdf` final

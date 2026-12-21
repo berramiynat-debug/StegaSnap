@@ -234,11 +234,11 @@ Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), decisions D-G0-9/10
 | Experiment | Status on 21 December 2026 | Result |
 |---|---|---|
 | E1 | official test done, 24 photos | [`docs/cemre/e1-test/README.md`](docs/cemre/e1-test/README.md) |
-| E2 | target lines complete (val and test 262/262); OCR settings being selected on validation | – |
-| E3 | waiting for the E2 settings, D-G0-15 and the frozen margin | – |
+| E2 | official test done, 229 readable target lines | [`docs/caglar/e2-test/`](docs/caglar/e2-test/), validation in [`docs/caglar/e2-validation/`](docs/caglar/e2-validation/) |
+| E3 | waiting for D-G0-15 and the frozen margin | – |
 | E4 | official test done, 72 PNGs | [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), [`docs/oguz/e4_results/`](docs/oguz/e4_results/) |
 
-The official test runs of E1 and E4 are finished. Do not tune anything on their results or replace
+The official test runs of E1, E2 and E4 are finished. Do not tune anything on their results or replace
 them; use `--split val` to check an installation.
 
 ```powershell
