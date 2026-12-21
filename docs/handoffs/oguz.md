@@ -116,9 +116,9 @@ These dry-run numbers prove the code path only. They are not E4 results.
 | G4 delivery | IN PROGRESS | requirements merged (`6592c60`); still open: integration merge, clean-install archive check with Deniz, report and slides |
 
 Other deliverables done since 12 Dec: 40 own photos; 40 YOLO labels (`data/labels/`, Cemre's member
-QA 40/40); target lines val 176 and test 68 (`data/annotations/oguz/`, human-verified); 13
+QA 40/40); target lines val 214 (176 photo, 38 screenshot) and test 68 (`data/annotations/oguz/`, human-verified); 13
 screenshots for the E2 screenshot cohort; second-person review of Cemre's 20-sample label pack
-(16 reviewed, Oğuz's own 4 left to another member); Çağlar's branch merged (`9aa1bef`).
+(16 reviewed by Oğuz, Oğuz's own 4 approved by Cemre; Deniz also passed all 20, `93dbc8f`); Çağlar's branch merged (`9aa1bef`).
 
 ## 6. Requirements traceability
 
@@ -151,16 +151,16 @@ screenshots for the E2 screenshot cohort; second-person review of Cemre's 20-sam
   advisory flags by design (`manual_confirmation_required`), never errors.
 - The E4 test run manifest records `dirty: true` only because `outputs/e4/` was untracked; tracked
   files matched `0229023` (noted in `E4_METHOD.md`).
-- Cemre trained YOLO on Python 3.13.5 with torch 2.14.1+cu130; the lock pins torch 2.16.0 CPU. E1
-  validation should be repeated once in the locked environment.
+- Cemre trained YOLO on Python 3.13.5 with torch 2.14.1+cu130; the lock pins torch 2.16.0 CPU.
+  Cemre repeated the E1 validation in the locked environment (Python 3.11.9, 87 pins from `6592c60`):
+  identical results for both detectors on 24 photos (`docs/cemre/e1-validation/cpu_311.json`, `93dbc8f`).
 
 ## 8. Open items, owner, resume
 
 | Open item | Who | Resume |
 |---|---|---|
 | Integration merge | Oğuz with each owner | conflicts with Oğuz's branch: Cemre (`decisions.md`, `requirements.txt`), Deniz (`README.md`, `decisions.md`, `requirements.txt`), Berra (`.gitattributes`, `decisions.md`, plus E1/E2/detection files with Cemre). Keep `requirements.txt` from `6592c60` |
-| Label review of Oğuz's 4 samples | Cemre or Deniz | QA.csv rows with owner `oguz` |
-| E1 check in the locked environment | Cemre | load `weights/yolo11n_blackglass.pt` with torch 2.16.0 CPU, repeat the val selection |
+| 38 test screenshot target lines | Çağlar | val 38 done (verified by Oğuz, in `data/annotations/oguz/targets_val.jsonl`); test drafts are ready, a person checks each line against the PNG before they are added |
 | Clean-install archive check | Oğuz with Deniz | fresh `py -3.11 -m venv`, `pip install -r requirements-lock.txt`, `python -m pytest -q`, app smoke |
 | Report and slides | all; Berra edits | E4 part: `docs/oguz/E4_METHOD.md` and `docs/oguz/e4_results/` |
 
