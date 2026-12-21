@@ -3,11 +3,10 @@
 - **Owner:** Cemre (`https://github.com/cemrekarabulut`)
 - **Contract version:** `BG-C1` (SHA-256 UTF-8: `ffca0d1a203ac1816e86d3f5b35d4099acd69f0db7abfaaf0f0e28b6d06910b5`)
 - **Repository:** `https://github.com/berramiynat-debug/StegaSnap`
-- **Branch:** `feature/cemre-yolo-e1`
+- **Integration branch:** `integration/v1`
 - **Base commit (Oğuz G1):** `2888b8e` (`origin/feature/oguz-data-e4`)
-- **Prior Cemre head commit:** `106ee13` (current working tree has BG-C1 upgrades uncommitted until team review/approval)
-- **Date:** 2026-12-12
-- **Authorization status:** Written instructor approval (Proposal V6 p. 9) is **not** evidenced in the repository; implementation authorization confirmation remains pending team verification.
+- **Source feature branch:** `feature/cemre-yolo-e1` at `2c1a5f7`, merged into `integration/v1` at `31cebf9`
+- **Approval record:** [D-G0-1](../decisions.md#d-g0-1--instructor-approval-proposal-v6-p-9)
 
 ---
 
@@ -18,11 +17,14 @@
 | C1 · Labels and QA | [172 label checks, 20 sampled reviews and follow-up notes](../cemre/e1-validation/README.md) | COMPLETE |
 | C2 · Training and CPU validation | [Threshold](../../configs/validation-selected/yolo_threshold.json) and [Python 3.11 repeat](../cemre/e1-validation/cpu_311.json) | COMPLETE |
 | C3 · E1 evaluation | [24 test photos and error analysis](../cemre/e1-test/README.md) | COMPLETE |
-| G4 · Team packaging | Merge, model distribution, final report and presentation assembly | MANUAL_ACTION_REQUIRED |
+| G4 · E1 report contribution | [English methodology, experimental setup and results](../cemre/METHOD.md) | COMPLETE |
+| G4 · YOLO checkpoint delivery | Drive read access verified for Berra, Deniz and Oğuz. The file matches the E1 run manifest. | COMPLETE |
 
 The model is distributed separately. Verify the checksum in the E1 run manifest before loading it. The real E1 test was run once.
 
-### Merge rehearsal
+Oğuz reproduced the E1 validation counts on the integrated code. YOLO matched 24 of 24 validation objects and the classical baseline matched 8 of 24. The official test results are in the separate E1 test report.
+
+### Historical merge rehearsal
 
 An isolated integration preview started from Oğuz `f3aa1e5` (including Çağlar), then considered Cemre `93dbc8f`, Deniz `81735d5` and Berra `2352913`. For the selected tests it retained Cemre's detection and E1 files, Deniz's classical detector, Berra's E2 cohort integration and E2 tests, and the longer `target_ids.py` from Oğuz's branch with the converter. Keep Çağlar's additional regression cases when reconciling the E2 test files. The preview did not test the union of both E2 suites.
 
