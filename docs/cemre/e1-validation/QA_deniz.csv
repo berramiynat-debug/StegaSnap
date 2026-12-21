@@ -1,0 +1,21 @@
+﻿owner,image_id,file,class,reviewer,decision,notes
+deniz,photo_c056b3908335,data/raw/photos/employee_badge_005__deniz__01.jpg,screen,Deniz,pass,Tam kare ekran çekimi; ekrandaki belge screen olarak doğru etiketlenmiş.
+deniz,photo_51f61bc5b4d6,data/raw/photos/email_view_005__deniz__02.jpg,screen,Deniz,pass,Eğik çekimde çerçeve ve dört köşe kapsanmış; klavye hariç.
+deniz,photo_767def928afb,data/raw/photos/invoice_003__deniz__03.jpg,screen,Deniz,pass,Laptop ekranı sıkı sarılmış; arka plandaki kapalı TV etiketlenmemiş (deniz03.jpg ek 9 karede de kontrol edildi).
+deniz,photo_4031fc76cd32,data/raw/photos/hr_table_007__deniz__04.jpg,screen,Deniz,pass,Eğik çekimde çerçeve ve dört köşe sıkı; klavye hariç.
+oguz,photo_67c8cbcafb68,data/raw/photos/employee_badge_006__oguz__01.JPG,screen,Deniz,pass,Ekrandaki belge screen olarak doğru etiketlenmiş; çerçeve sınırları sıkı.
+oguz,photo_0cbc75135092,data/raw/photos/employee_badge_001__oguz__02.JPG,screen,Deniz,pass,Eğik çekimde ekran ve çerçeve doğru sarılmış; klavye hariç.
+oguz,photo_5fa5ff165a0f,data/raw/photos/email_view_006__oguz__03.JPG,screen,Deniz,pass,Uzak çekimde ekran ve çerçeve sıkı; klavye hariç.
+oguz,photo_1447a8e76b94,data/raw/photos/student_form_002__oguz__04.JPG,screen,Deniz,pass,Karanlık çekimde aydınlık panel sıkı sarılmış; kılavuza uygun.
+cemre,photo_aa4a687c8ac8,data/raw/photos/email_view_008__cemre__01.HEIC,screen,Deniz,pass,Düz çekimde ekran ve çerçeve sıkı; klavye hariç.
+cemre,photo_fe89bc3248df,data/raw/photos/student_form_004__cemre__02.HEIC,screen,Deniz,pass,Eğik çekimde ekrandaki form screen olarak doğru etiketlenmiş; dört köşe kapsanmış.
+cemre,photo_1701e4eecf10,data/raw/photos/invoice_006__cemre__03.HEIC,screen,Deniz,pass,Uzak çekimde ekrandaki fatura screen olarak doğru etiketlenmiş; klavye hariç.
+cemre,photo_be5626052892,data/raw/photos/email_view_003__cemre__04.HEIC,screen,Deniz,pass,Ekran ve çerçeve sınırları sıkı ve doğru.
+caglar,photo_5fef16b726c3,data/raw/photos/employee_badge_004__caglar__01.HEIC,paper_document,Deniz,pass,Basılı rozet paper_document olarak doğru sınıflandırılmış; kenarlar sıkı.
+caglar,photo_ccaf27b7f22a,data/raw/photos/employee_badge_004__caglar__02.HEIC,paper_document,Deniz,pass,Eğik basılı rozet dört köşesiyle sıkı kapsanmış; sınıf doğru.
+caglar,photo_36f44a720a27,data/raw/photos/hr_table_006__caglar__03.HEIC,screen,Deniz,pass,Karanlık çekimde ekran sınırları doğru; klavye hariç.
+caglar,photo_868943ea2d2b,data/raw/photos/hr_table_006__caglar__04.HEIC,screen,Deniz,pass,Karanlık ve eğik çekimde dört köşe kapsanmış; klavye hariç.
+berra,photo_e16ed29ea78f,data/raw/photos/profile_settings_006__berra__01.jpg,screen,Deniz,pass,Yakın tam kare ekran çekimi; sınırlar ve sınıf doğru.
+berra,photo_71a9f657786a,data/raw/photos/profile_settings_006__berra__02.jpg,screen,Deniz,pass,Eğik yakın çekimde görünür ekran alanı doğru kapsanmış.
+berra,photo_f3456edf20df,data/raw/photos/email_view_002__berra__03.jpg,screen,Deniz,pass,Ekran ve çerçeve sıkı sarılmış; alttaki klavye dışarıda bırakılmış.
+berra,photo_8633e660fe08,data/raw/photos/profile_settings_006__berra__04.jpg,screen,Deniz,pass,Yakın tam kare ekran çekimi; sınırlar ve sınıf doğru.

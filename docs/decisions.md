@@ -9,10 +9,13 @@ Nothing here is an approved change to Proposal V6 (rev. 6, 7 Dec 2026).
 | Member | BG-C1/1 contract + decisions D-G0-1…12 | Evidence |
 |---|---|---|
 | Oğuz | confirmed (author); **D-G0-14 confirmed 2026-12-16** as written on `feature/caglar-ocr-score` @ `62e0941` | this file, commit on `feature/oguz-data-e4` |
-| Cemre | pending | her handoff (`feature/cemre-yolo-e1`, `docs/handoffs/cemre.md`) already implements the same Box/Region/class map, but no explicit sign-off yet |
-| Çağlar | confirmed 2026-12-13 (BG-C1/1 + D-G0-1…13; proposes D-G0-14) | recorded by Claude on Çağlar's explicit instruction in Çağlar's working session; branch `feature/caglar-ocr-score`, base commit `5a87124` |
-| Berra | pending | – |
-| Deniz | pending | – |
+| Cemre | BG-C1/1 and D-G0-14 confirmed 2026-12-16. D-G2-2, D-G0-15 and D-G0-16 confirmed 2026-12-20. | Cemre Karabulut explicitly approved the three proposals in her working session. Reviewed versions are Çağlar `5b9f364` (target IDs), Berra `bcf5db7` (E3) and Deniz `bbe5e1c` (loader, detector and UI). Earlier record on `feature/cemre-yolo-e1` at `d560815`. |
+| Çağlar | BG-C1/1 and D-G0-1…13 confirmed 2026-12-13. Proposed D-G0-14. | Existing sign-off in `docs/decisions.md` on `feature/caglar-ocr-score` at `5b9f364`. |
+| Berra | BG-C1/1 and D-G0-1…14 confirmed 2026-12-15. | Existing sign-off in `docs/decisions.md` on `feature/berra-redaction-e3` at `bcf5db7`. |
+| Deniz | BG-C1/1 and D-G0-1…14 confirmed 2026-12-15. | Existing sign-off in `docs/decisions.md` on `feature/deniz-dip-ui` at `bbe5e1c`. |
+
+This board collects the existing branch records. The three approvals recorded for Cemre
+on 20 December apply to her alone. Team confirmation of those proposals is still pending.
 
 To sign off: add your name, date and commit hash in the row above (via PR), or reply in the team
 chat and Oğuz records the message date here.
@@ -115,6 +118,12 @@ recorded with empty text and excluded from CER, never guessed. Schema:
 new directory with `metrics.json`, `per_sample.csv`, `run_manifest.json`, `figures/`. Helpers in
 `blackglass/eval/_common.py` (unique run dir, git commit + dirty flag, versions, Tesseract version,
 hardware). Schema of `run_manifest.json`: `schemas/run_manifest.schema.json`.
+
+- **E1 adapter (C-2):** E1 decodes each photo to canonical RGB once for detection and
+  calls Deniz's classical detector with `detect(image_rgb, backend="classical", config=params)`.
+  This follows `blackglass.detection.classical:detect` on Deniz's branch (`a4fdc25`, D-G0-16).
+  E1 reuses one `YoloDetector` and passes the same canonical RGB to `predict_regions`.
+  For test, E1 requires validation-selected settings for each enabled backend.
 
 ### D-G0-12 · Cross-review rotation (BG-C1 §2, proposed direction reviewer → reviewed)
 Çağlar reviews Berra, Berra reviews Cemre, Cemre reviews Deniz, Deniz reviews Oğuz, Oğuz reviews

@@ -1,0 +1,5 @@
+detector,label,tp,fp,fn,precision,recall,f1_supplementary,mean_iou
+classical,screen,9,5,15,0.6429,0.375,0.4737,0.7856
+classical,paper_document,0,1,0,0.0,,0.0,
+yolo,screen,24,0,0,1.0,1.0,1.0,0.9654
+yolo,paper_document,0,0,0,,,,

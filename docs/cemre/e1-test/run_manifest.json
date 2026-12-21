@@ -1,0 +1,219 @@
+{
+  "contract_version": "BG-C1/1",
+  "experiment": "e1",
+  "split": "test",
+  "command": "python -m blackglass.eval e1 --root . --split test --detector both --weights weights/yolo11n_blackglass.pt --config configs/validation-selected/yolo_threshold.json --classical-config configs/validation-selected/classical_detection.json --labels-dir data/labels --out outputs/e1",
+  "argv": [
+    "python",
+    "-m",
+    "blackglass.eval",
+    "e1",
+    "--root",
+    ".",
+    "--split",
+    "test",
+    "--detector",
+    "both",
+    "--weights",
+    "weights/yolo11n_blackglass.pt",
+    "--config",
+    "configs/validation-selected/yolo_threshold.json",
+    "--classical-config",
+    "configs/validation-selected/classical_detection.json",
+    "--labels-dir",
+    "data/labels",
+    "--out",
+    "outputs/e1"
+  ],
+  "seed": null,
+  "inputs": {
+    "manifest": {
+      "path": "manifests/dataset_manifest.csv",
+      "sha256": "284e7cdaaf0de6bbb8f1074d41d8a679030a8871b534cc21fb5d0fe141c3f8d2"
+    },
+    "split": {
+      "path": "manifests/split_v1.json",
+      "sha256": "d9879d248cc5d40c7f362b0343735088224bc1bc93f83ea42c4700d1811af0f6"
+    },
+    "weights": {
+      "path": "weights/yolo11n_blackglass.pt",
+      "sha256": "1bcfb826171a2085e5bd81af9052b932dda2ef12f259beb84a7d0ded84743e33"
+    },
+    "yolo_config": {
+      "path": "configs/validation-selected/yolo_threshold.json",
+      "sha256": "9dd7cd0e2af5d134dde833c159a0614a856c4da76621018b2526acce3a6ccf7c"
+    },
+    "classical_config": {
+      "path": "configs/validation-selected/classical_detection.json",
+      "sha256": "4bc04a386bb5273199aa8d389e86257f00b718477268763d2c6a6c3693a3d56d"
+    },
+    "label/photo_0b2876d07ac0": {
+      "path": "data/labels/employee_badge_008__cemre__02.txt",
+      "sha256": "d3da56cc21586e61be513c532e921e95748a820c6d6cabdb463ce2f7e1da55b2"
+    },
+    "label/photo_0e3368b4239b": {
+      "path": "data/labels/hr_table_001__caglar__03.txt",
+      "sha256": "a02288309cdcd42cc02e2f35fe798a237ee6ebbd35469c3ebde17324c25cab71"
+    },
+    "label/photo_1447a8e76b94": {
+      "path": "data/labels/student_form_002__oguz__04.txt",
+      "sha256": "81a9a8da7cd142fde3e6bdeb45822bb88fc786aab198d000b0a4887e7a1598d3"
+    },
+    "label/photo_1701e4eecf10": {
+      "path": "data/labels/invoice_006__cemre__03.txt",
+      "sha256": "2aba0014efa94f3a2b44501626d21a7d64e4fa1299f2c95417afa8735f782860"
+    },
+    "label/photo_1d3f74857678": {
+      "path": "data/labels/employee_badge_008__cemre__01.txt",
+      "sha256": "9aee77657760be01b0ca26cfb6c74773a1bab5823dd57da87829ed8e40d0c1fa"
+    },
+    "label/photo_263a06a8a244": {
+      "path": "data/labels/hr_table_001__caglar__01.txt",
+      "sha256": "d020a066d0d1ac4d8bf341c8e0140d8dd856a0ef7d297ec77d8d9a2eee0c2660"
+    },
+    "label/photo_32134117445d": {
+      "path": "data/labels/invoice_006__cemre__02.txt",
+      "sha256": "c40f18e60882809f9fb50c4ba5419d7c5b47a62cb66d61c71d4e272ca590c24d"
+    },
+    "label/photo_348019e064d0": {
+      "path": "data/labels/student_form_002__oguz__02.txt",
+      "sha256": "b0f30dd6bb2da016e4a49cc3d1f24a282a9455e74bac517550b1d15b1c469fd4"
+    },
+    "label/photo_351839004544": {
+      "path": "data/labels/profile_settings_005__oguz__02.txt",
+      "sha256": "4a19da859b39657ca4663616f162318211051319a71083c8486ef769af696e2f"
+    },
+    "label/photo_39fb6ae1245e": {
+      "path": "data/labels/student_form_002__oguz__01.txt",
+      "sha256": "4ddf4d257b69f4046f1026d7f3437f8d383b078868417c457042972e9d2980f5"
+    },
+    "label/photo_3e83ff982839": {
+      "path": "data/labels/email_view_002__berra__04.txt",
+      "sha256": "4ddf4d257b69f4046f1026d7f3437f8d383b078868417c457042972e9d2980f5"
+    },
+    "label/photo_598f567275f4": {
+      "path": "data/labels/invoice_006__cemre__01.txt",
+      "sha256": "14bd61ea35e982c128502a849abdbd41e2b56fd6e04a73e693023027cf69e6b5"
+    },
+    "label/photo_760a4a31aa4e": {
+      "path": "data/labels/student_form_002__oguz__03.txt",
+      "sha256": "f75f4e2ab72a22abf5519ff430be746a78516f396ac5d611b5751b3e2f7aa035"
+    },
+    "label/photo_893d91befd94": {
+      "path": "data/labels/hr_table_001__caglar__02.txt",
+      "sha256": "ff521d6d92cd1a480c9b784ed7f404a6b4fb046908aada9dccb1ab62b4e8e173"
+    },
+    "label/photo_8c1e0cf821b3": {
+      "path": "data/labels/hr_table_001__caglar__04.txt",
+      "sha256": "e657bd1a234f90c04e5ff04b12a98ba2ff503e24463d3182b8344949b9a52f02"
+    },
+    "label/photo_8e69ebe66ce0": {
+      "path": "data/labels/profile_settings_005__oguz__03.txt",
+      "sha256": "e3c16af9688a393efd7dea712ce993c46c36c75331d53b53e8ae8051e7f6971e"
+    },
+    "label/photo_a2c04e2f29fb": {
+      "path": "data/labels/profile_settings_005__oguz__04.txt",
+      "sha256": "5bd88adc55e82ec638d419a160b89e452dc6d49ac5ffcb484b88ac3fda1da662"
+    },
+    "label/photo_b03d3ff42f4a": {
+      "path": "data/labels/invoice_006__cemre__04.txt",
+      "sha256": "eac9c7df2fb4d47488bc1d910ecf8f22f73a87de54386b0ef8b6fcc73d4dc1b0"
+    },
+    "label/photo_ce8d58a89cc3": {
+      "path": "data/labels/employee_badge_008__cemre__03.txt",
+      "sha256": "ea16e8a12f3d0e3511d62da816838c0a0cc1af0b663543c0d45362f0d34039da"
+    },
+    "label/photo_d3c3cc60f763": {
+      "path": "data/labels/email_view_002__berra__01.txt",
+      "sha256": "4ddf4d257b69f4046f1026d7f3437f8d383b078868417c457042972e9d2980f5"
+    },
+    "label/photo_df3b5ae8e7a1": {
+      "path": "data/labels/profile_settings_005__oguz__01.txt",
+      "sha256": "4a840a7c0ff03674c72394563610aa68b0b00cc73b1de7af4c4021be70d0b8a8"
+    },
+    "label/photo_e8db32d04cd9": {
+      "path": "data/labels/employee_badge_008__cemre__04.txt",
+      "sha256": "3824374b10d8f1a9c61b338afd02a630ed541563e6c9ba8daf7e28645d29d7cd"
+    },
+    "label/photo_ec741bce4021": {
+      "path": "data/labels/email_view_002__berra__02.txt",
+      "sha256": "4ddf4d257b69f4046f1026d7f3437f8d383b078868417c457042972e9d2980f5"
+    },
+    "label/photo_f3456edf20df": {
+      "path": "data/labels/email_view_002__berra__03.txt",
+      "sha256": "7e32236df48aafd04abf38b7285affe542ae2d91d9d2e42fbc90b1f6e1ee30e9"
+    }
+  },
+  "config": {
+    "detector_mode": "both",
+    "yolo_conf": 0.7,
+    "classical_spec": "blackglass.detection.classical:detect",
+    "classical_params": {
+      "gaussian_ksize": 7,
+      "gaussian_sigma": 1.5,
+      "canny_low": 70.0,
+      "canny_high": 180.0,
+      "close_ksize": 5,
+      "close_iterations": 2,
+      "approx_epsilon_ratio": 0.04,
+      "min_area_fraction": 0.02,
+      "min_area_px": 0,
+      "dedup_iou": 0.5,
+      "dark_v_max": 80,
+      "colored_sat_min": 40,
+      "dark_fraction_threshold": 0.25,
+      "mean_sat_threshold": 40.0,
+      "colored_fraction_threshold": 0.02
+    },
+    "iou_threshold": 0.5,
+    "max_overlays": 8
+  },
+  "extra": {
+    "incomplete": false,
+    "matching_rule": "highest_iou_greedy_tie_by_pred_id_gt_id",
+    "overlay_selection_rule": "failure_cases_first_then_image_id_asc",
+    "packages": {
+      "ultralytics-opencv-headless": "8.4.240",
+      "pillow-heif": "1.9.0"
+    },
+    "portable_paths": true,
+    "source_revisions": {
+      "blackglass/imaging.py": "81735d5",
+      "blackglass/detection/classical.py": "81735d5",
+      "classical_config": "81735d5",
+      "labels": {
+        "oguz": "00a7085",
+        "deniz": "81735d5",
+        "cemre": "dff75e5",
+        "berra": "b4a105f",
+        "caglar": "5b9f364"
+      }
+    }
+  },
+  "git": {
+    "commit": "6b5f48badc7cb0aef641012d39924834f7c59124",
+    "dirty": false
+  },
+  "python": "3.13.5",
+  "packages": {
+    "numpy": "2.4.6",
+    "pillow": "13.0.0",
+    "pandas": "3.1.2",
+    "matplotlib": "3.11.2",
+    "scikit-learn": "1.9.1",
+    "opencv-python-headless": "5.1.0.95",
+    "opencv-python": null,
+    "pytesseract": "0.3.13",
+    "ultralytics": null,
+    "gradio": null,
+    "torch": "2.15.0"
+  },
+  "tesseract": null,
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "cpu_count": 20
+  },
+  "created_utc": "2026-12-20T21:52:12.154163+00:00"
+}
