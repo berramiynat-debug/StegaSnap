@@ -1,0 +1,2003 @@
+{
+  "experiment": "e2",
+  "split": "val",
+  "metric": "CER = (S + D + I) / reference characters (NFC, whitespace collapsed)",
+  "normalization": "NFC; case-sensitive; whitespace collapsed and trimmed; punctuation kept",
+  "modes": [
+    "raw",
+    "gray_scale2x",
+    "clahe",
+    "adaptive"
+  ],
+  "cumulative": true,
+  "complete": true,
+  "cohort": {
+    "required_images": 27,
+    "covered_images": 27,
+    "missing_images": [],
+    "complete": true,
+    "required_targets": 262,
+    "covered_targets": 262,
+    "missing_targets": {},
+    "required_by_kind": {
+      "photo": 24,
+      "screenshot": 3
+    },
+    "missing_by_kind": {
+      "photo": 0,
+      "screenshot": 0
+    }
+  },
+  "cohort_sha256": "d70b3ac43c047047c0ce9e08d78d6b6f156d36a7416a1adc5229b518a48f8a7f",
+  "excluded": [
+    {
+      "image_id": "photo_52175aa6c633",
+      "target_id": "email_view_001/L25",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_52175aa6c633",
+      "target_id": "email_view_001/L31",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_52175aa6c633",
+      "target_id": "email_view_001/L49",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L05",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L06",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L07",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L08",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L10",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L11",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L12",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L13",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L15",
+      "reason": "illegible"
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "target_id": "student_form_007/L17",
+      "reason": "illegible"
+    }
+  ],
+  "comparison_basis": "paired cohort: lines with successful OCR in all four modes; all_ok kept separately",
+  "per_mode": {
+    "raw": {
+      "attempted": 249,
+      "unavailable": 0,
+      "coverage": 1.0,
+      "all_ok": {
+        "n": 249,
+        "sum_cer": 89.16837742097391,
+        "mean_cer": 0.3581059334175659,
+        "median_cer": 0.058823529411764705,
+        "exact_match_rate": 0.37349397590361444,
+        "char_weighted_cer": 0.32445029891579696,
+        "edits": 3202,
+        "ref_chars": 9869
+      },
+      "paired_cohort": {
+        "n": 249,
+        "sum_cer": 89.16837742097391,
+        "mean_cer": 0.3581059334175659,
+        "median_cer": 0.058823529411764705,
+        "exact_match_rate": 0.37349397590361444,
+        "char_weighted_cer": 0.32445029891579696,
+        "edits": 3202,
+        "ref_chars": 9869
+      },
+      "by_kind": {
+        "photo": {
+          "n": 211,
+          "sum_cer": 89.10775061132749,
+          "mean_cer": 0.4223116142716943,
+          "median_cer": 0.12359550561797752,
+          "exact_match_rate": 0.2796208530805687,
+          "char_weighted_cer": 0.3886457573547289,
+          "edits": 3197,
+          "ref_chars": 8226
+        },
+        "screenshot": {
+          "n": 38,
+          "sum_cer": 0.06062680964641749,
+          "mean_cer": 0.0015954423591162496,
+          "median_cer": 0.0,
+          "exact_match_rate": 0.8947368421052632,
+          "char_weighted_cer": 0.0030432136335970784,
+          "edits": 5,
+          "ref_chars": 1643
+        }
+      },
+      "n": 249,
+      "mean_cer": 0.3581059334175659,
+      "median_cer": 0.058823529411764705
+    },
+    "gray_scale2x": {
+      "attempted": 249,
+      "unavailable": 0,
+      "coverage": 1.0,
+      "all_ok": {
+        "n": 249,
+        "sum_cer": 89.11635687391059,
+        "mean_cer": 0.35789701555787384,
+        "median_cer": 0.07142857142857142,
+        "exact_match_rate": 0.3253012048192771,
+        "char_weighted_cer": 0.3160401256459621,
+        "edits": 3119,
+        "ref_chars": 9869
+      },
+      "paired_cohort": {
+        "n": 249,
+        "sum_cer": 89.11635687391059,
+        "mean_cer": 0.35789701555787384,
+        "median_cer": 0.07142857142857142,
+        "exact_match_rate": 0.3253012048192771,
+        "char_weighted_cer": 0.3160401256459621,
+        "edits": 3119,
+        "ref_chars": 9869
+      },
+      "by_kind": {
+        "photo": {
+          "n": 211,
+          "sum_cer": 88.93395583268601,
+          "mean_cer": 0.4214879423350048,
+          "median_cer": 0.12244897959183673,
+          "exact_match_rate": 0.22748815165876776,
+          "char_weighted_cer": 0.37782640408460977,
+          "edits": 3108,
+          "ref_chars": 8226
+        },
+        "screenshot": {
+          "n": 38,
+          "sum_cer": 0.18240104122457063,
+          "mean_cer": 0.004800027400646596,
+          "median_cer": 0.0,
+          "exact_match_rate": 0.868421052631579,
+          "char_weighted_cer": 0.006695069993913573,
+          "edits": 11,
+          "ref_chars": 1643
+        }
+      },
+      "n": 249,
+      "mean_cer": 0.35789701555787384,
+      "median_cer": 0.07142857142857142
+    },
+    "clahe": {
+      "attempted": 249,
+      "unavailable": 0,
+      "coverage": 1.0,
+      "all_ok": {
+        "n": 249,
+        "sum_cer": 90.88286592444868,
+        "mean_cer": 0.3649914294154566,
+        "median_cer": 0.1,
+        "exact_match_rate": 0.3253012048192771,
+        "char_weighted_cer": 0.32333569763907183,
+        "edits": 3191,
+        "ref_chars": 9869
+      },
+      "paired_cohort": {
+        "n": 249,
+        "sum_cer": 90.88286592444868,
+        "mean_cer": 0.3649914294154566,
+        "median_cer": 0.1,
+        "exact_match_rate": 0.3253012048192771,
+        "char_weighted_cer": 0.32333569763907183,
+        "edits": 3191,
+        "ref_chars": 9869
+      },
+      "by_kind": {
+        "photo": {
+          "n": 211,
+          "sum_cer": 90.70046488322411,
+          "mean_cer": 0.42986002314324223,
+          "median_cer": 0.20689655172413793,
+          "exact_match_rate": 0.22748815165876776,
+          "char_weighted_cer": 0.38657913931436905,
+          "edits": 3180,
+          "ref_chars": 8226
+        },
+        "screenshot": {
+          "n": 38,
+          "sum_cer": 0.18240104122457063,
+          "mean_cer": 0.004800027400646596,
+          "median_cer": 0.0,
+          "exact_match_rate": 0.868421052631579,
+          "char_weighted_cer": 0.006695069993913573,
+          "edits": 11,
+          "ref_chars": 1643
+        }
+      },
+      "n": 249,
+      "mean_cer": 0.3649914294154566,
+      "median_cer": 0.1
+    },
+    "adaptive": {
+      "attempted": 249,
+      "unavailable": 0,
+      "coverage": 1.0,
+      "all_ok": {
+        "n": 249,
+        "sum_cer": 131.21255397595428,
+        "mean_cer": 0.526958048096202,
+        "median_cer": 0.5,
+        "exact_match_rate": 0.18875502008032127,
+        "char_weighted_cer": 0.4194953896038099,
+        "edits": 4140,
+        "ref_chars": 9869
+      },
+      "paired_cohort": {
+        "n": 249,
+        "sum_cer": 131.21255397595428,
+        "mean_cer": 0.526958048096202,
+        "median_cer": 0.5,
+        "exact_match_rate": 0.18875502008032127,
+        "char_weighted_cer": 0.4194953896038099,
+        "edits": 4140,
+        "ref_chars": 9869
+      },
+      "by_kind": {
+        "photo": {
+          "n": 211,
+          "sum_cer": 131.13971828620112,
+          "mean_cer": 0.6215152525412375,
+          "median_cer": 0.9629629629629629,
+          "exact_match_rate": 0.06635071090047394,
+          "char_weighted_cer": 0.5025528811086798,
+          "edits": 4134,
+          "ref_chars": 8226
+        },
+        "screenshot": {
+          "n": 38,
+          "sum_cer": 0.07283568975315441,
+          "mean_cer": 0.0019167286777145899,
+          "median_cer": 0.0,
+          "exact_match_rate": 0.868421052631579,
+          "char_weighted_cer": 0.0036518563603164943,
+          "edits": 6,
+          "ref_chars": 1643
+        }
+      },
+      "n": 249,
+      "mean_cer": 0.526958048096202,
+      "median_cer": 0.5
+    }
+  },
+  "counts": {
+    "targets": 262,
+    "verified": 249,
+    "illegible_excluded": 13,
+    "images": 26,
+    "paired_cohort": 249,
+    "verified_by_kind": {
+      "photo": 211,
+      "screenshot": 38
+    }
+  },
+  "preprocessing_raised_cer": {
+    "gray_scale2x": 60,
+    "clahe": 62,
+    "adaptive": 117
+  },
+  "regression_examples": {
+    "gray_scale2x": [
+      {
+        "image_id": "photo_01b2166317ed",
+        "target_id": "student_form_007/L15",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_96498113c2ea",
+        "target_id": "employee_badge_001/L02",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L12",
+        "raw_cer": 0.32608695652173914,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L10",
+        "raw_cer": 0.2702702702702703,
+        "cer": 0.6486486486486487
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L43",
+        "raw_cer": 0.08333333333333333,
+        "cer": 0.3333333333333333
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L12",
+        "raw_cer": 0.4782608695652174,
+        "cer": 0.6739130434782609
+      },
+      {
+        "image_id": "photo_fee25490975c",
+        "target_id": "invoice_002/L11",
+        "raw_cer": 0.8108108108108109,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L19",
+        "raw_cer": 0.5454545454545454,
+        "cer": 0.7272727272727273
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L19",
+        "raw_cer": 0.8181818181818182,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L36",
+        "raw_cer": 0.0,
+        "cer": 0.15555555555555556
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L44",
+        "raw_cer": 0.8461538461538461,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L06",
+        "raw_cer": 0.23076923076923078,
+        "cer": 0.38461538461538464
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L09",
+        "raw_cer": 0.8589743589743589,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L16",
+        "raw_cer": 0.8666666666666667,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L16",
+        "raw_cer": 0.8666666666666667,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L13",
+        "raw_cer": 0.0,
+        "cer": 0.125
+      },
+      {
+        "image_id": "photo_fee25490975c",
+        "target_id": "invoice_002/L09",
+        "raw_cer": 0.6896551724137931,
+        "cer": 0.8103448275862069
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L45",
+        "raw_cer": 0.8823529411764706,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L45",
+        "raw_cer": 0.8823529411764706,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L07",
+        "raw_cer": 0.8823529411764706,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L19",
+        "raw_cer": 0.8823529411764706,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L10",
+        "raw_cer": 0.0,
+        "cer": 0.09090909090909091
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L07",
+        "raw_cer": 0.0,
+        "cer": 0.08695652173913043
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L35",
+        "raw_cer": 0.02127659574468085,
+        "cer": 0.10638297872340426
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L43",
+        "raw_cer": 0.9166666666666666,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L17",
+        "raw_cer": 0.0,
+        "cer": 0.08
+      },
+      {
+        "image_id": "photo_37e1c0720893",
+        "target_id": "profile_settings_007/L15",
+        "raw_cer": 0.0,
+        "cer": 0.07692307692307693
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L22",
+        "raw_cer": 0.9230769230769231,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L42",
+        "raw_cer": 0.9259259259259259,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L11",
+        "raw_cer": 0.0,
+        "cer": 0.06666666666666667
+      },
+      {
+        "image_id": "screenshot_2a50582d830f",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.012345679012345678,
+        "cer": 0.07407407407407407
+      },
+      {
+        "image_id": "screenshot_3b2f1fa5349d",
+        "target_id": "profile_settings_007/L17",
+        "raw_cer": 0.0,
+        "cer": 0.058823529411764705
+      },
+      {
+        "image_id": "photo_0cbc75135092",
+        "target_id": "employee_badge_001/L02",
+        "raw_cer": 0.0,
+        "cer": 0.05555555555555555
+      },
+      {
+        "image_id": "photo_0cbc75135092",
+        "target_id": "employee_badge_001/L05",
+        "raw_cer": 0.35,
+        "cer": 0.4
+      },
+      {
+        "image_id": "photo_e2909c0825b1",
+        "target_id": "employee_badge_001/L04",
+        "raw_cer": 0.0,
+        "cer": 0.05
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L41",
+        "raw_cer": 0.14285714285714285,
+        "cer": 0.19047619047619047
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L41",
+        "raw_cer": 0.7142857142857143,
+        "cer": 0.7619047619047619
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L35",
+        "raw_cer": 0.9574468085106383,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L43",
+        "raw_cer": 0.9583333333333334,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fee25490975c",
+        "target_id": "invoice_002/L10",
+        "raw_cer": 0.5185185185185185,
+        "cer": 0.5555555555555556
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.04938271604938271,
+        "cer": 0.08641975308641975
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L10",
+        "raw_cer": 0.03571428571428571,
+        "cer": 0.07142857142857142
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L18",
+        "raw_cer": 0.8837209302325582,
+        "cer": 0.9186046511627907
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L11",
+        "raw_cer": 0.896551724137931,
+        "cer": 0.9310344827586207
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L46",
+        "raw_cer": 0.8333333333333334,
+        "cer": 0.8666666666666667
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L46",
+        "raw_cer": 0.3,
+        "cer": 0.3333333333333333
+      },
+      {
+        "image_id": "photo_211c434f1e0a",
+        "target_id": "invoice_002/L11",
+        "raw_cer": 0.05405405405405406,
+        "cer": 0.08108108108108109
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.0,
+        "cer": 0.025974025974025976
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L09",
+        "raw_cer": 0.038461538461538464,
+        "cer": 0.0641025641025641
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L15",
+        "raw_cer": 0.024096385542168676,
+        "cer": 0.04819277108433735
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L15",
+        "raw_cer": 0.891566265060241,
+        "cer": 0.9156626506024096
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L12",
+        "raw_cer": 0.0,
+        "cer": 0.02247191011235955
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L08",
+        "raw_cer": 0.8831168831168831,
+        "cer": 0.8961038961038961
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L08",
+        "raw_cer": 0.0,
+        "cer": 0.012987012987012988
+      },
+      {
+        "image_id": "screenshot_2a50582d830f",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.012987012987012988,
+        "cer": 0.025974025974025976
+      },
+      {
+        "image_id": "photo_645ce46ca101",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.1038961038961039,
+        "cer": 0.11688311688311688
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.0,
+        "cer": 0.012345679012345678
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L07",
+        "raw_cer": 0.03529411764705882,
+        "cer": 0.047058823529411764
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L19",
+        "raw_cer": 0.011764705882352941,
+        "cer": 0.023529411764705882
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L14",
+        "raw_cer": 0.8876404494382022,
+        "cer": 0.898876404494382
+      }
+    ],
+    "clahe": [
+      {
+        "image_id": "photo_892e48e754b4",
+        "target_id": "profile_settings_007/L10",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_96498113c2ea",
+        "target_id": "employee_badge_001/L02",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_ea3e062b3121",
+        "target_id": "invoice_002/L09",
+        "raw_cer": 0.1206896551724138,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L12",
+        "raw_cer": 0.32608695652173914,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L19",
+        "raw_cer": 0.5454545454545454,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L11",
+        "raw_cer": 0.0,
+        "cer": 0.36666666666666664
+      },
+      {
+        "image_id": "photo_01b2166317ed",
+        "target_id": "student_form_007/L15",
+        "raw_cer": 0.0,
+        "cer": 0.34782608695652173
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L07",
+        "raw_cer": 0.0,
+        "cer": 0.30434782608695654
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L10",
+        "raw_cer": 0.18181818181818182,
+        "cer": 0.45454545454545453
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L43",
+        "raw_cer": 0.08333333333333333,
+        "cer": 0.3333333333333333
+      },
+      {
+        "image_id": "photo_693b9dfbd60c",
+        "target_id": "employee_badge_001/L05",
+        "raw_cer": 0.8,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L06",
+        "raw_cer": 0.23076923076923078,
+        "cer": 0.4230769230769231
+      },
+      {
+        "image_id": "photo_fee25490975c",
+        "target_id": "invoice_002/L11",
+        "raw_cer": 0.8108108108108109,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L19",
+        "raw_cer": 0.03529411764705882,
+        "cer": 0.21176470588235294
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L11",
+        "raw_cer": 0.034482758620689655,
+        "cer": 0.20689655172413793
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L12",
+        "raw_cer": 0.0,
+        "cer": 0.16853932584269662
+      },
+      {
+        "image_id": "photo_a201155ec7d8",
+        "target_id": "invoice_002/L11",
+        "raw_cer": 0.0,
+        "cer": 0.16216216216216217
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L05",
+        "raw_cer": 0.19230769230769232,
+        "cer": 0.34615384615384615
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L07",
+        "raw_cer": 0.03529411764705882,
+        "cer": 0.18823529411764706
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L08",
+        "raw_cer": 0.38095238095238093,
+        "cer": 0.5238095238095238
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L10",
+        "raw_cer": 0.03571428571428571,
+        "cer": 0.17857142857142858
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L09",
+        "raw_cer": 0.8589743589743589,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L09",
+        "raw_cer": 0.038461538461538464,
+        "cer": 0.1794871794871795
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L16",
+        "raw_cer": 0.8666666666666667,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L16",
+        "raw_cer": 0.8666666666666667,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L15",
+        "raw_cer": 0.024096385542168676,
+        "cer": 0.1566265060240964
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L13",
+        "raw_cer": 0.0,
+        "cer": 0.125
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L10",
+        "raw_cer": 0.8809523809523809,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L45",
+        "raw_cer": 0.8823529411764706,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L45",
+        "raw_cer": 0.8823529411764706,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.04938271604938271,
+        "cer": 0.16049382716049382
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L14",
+        "raw_cer": 0.02247191011235955,
+        "cer": 0.12359550561797752
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L11",
+        "raw_cer": 0.0,
+        "cer": 0.1
+      },
+      {
+        "image_id": "photo_96498113c2ea",
+        "target_id": "employee_badge_001/L04",
+        "raw_cer": 0.0,
+        "cer": 0.1
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L08",
+        "raw_cer": 0.8571428571428571,
+        "cer": 0.9523809523809523
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L19",
+        "raw_cer": 0.8181818181818182,
+        "cer": 0.9090909090909091
+      },
+      {
+        "image_id": "photo_289eee6dc46c",
+        "target_id": "profile_settings_007/L13",
+        "raw_cer": 0.0,
+        "cer": 0.08333333333333333
+      },
+      {
+        "image_id": "photo_58a05ea9a579",
+        "target_id": "profile_settings_007/L10",
+        "raw_cer": 0.0,
+        "cer": 0.08333333333333333
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L10",
+        "raw_cer": 0.2702702702702703,
+        "cer": 0.35135135135135137
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L17",
+        "raw_cer": 0.0,
+        "cer": 0.08
+      },
+      {
+        "image_id": "photo_37e1c0720893",
+        "target_id": "profile_settings_007/L15",
+        "raw_cer": 0.0,
+        "cer": 0.07692307692307693
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L08",
+        "raw_cer": 0.03896103896103896,
+        "cer": 0.1038961038961039
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.0,
+        "cer": 0.06172839506172839
+      },
+      {
+        "image_id": "screenshot_2a50582d830f",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.012345679012345678,
+        "cer": 0.07407407407407407
+      },
+      {
+        "image_id": "screenshot_3b2f1fa5349d",
+        "target_id": "profile_settings_007/L17",
+        "raw_cer": 0.0,
+        "cer": 0.058823529411764705
+      },
+      {
+        "image_id": "photo_e2909c0825b1",
+        "target_id": "employee_badge_001/L04",
+        "raw_cer": 0.0,
+        "cer": 0.05
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L46",
+        "raw_cer": 0.3,
+        "cer": 0.35
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L41",
+        "raw_cer": 0.14285714285714285,
+        "cer": 0.19047619047619047
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L18",
+        "raw_cer": 0.08139534883720931,
+        "cer": 0.12790697674418605
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L14",
+        "raw_cer": 0.8876404494382022,
+        "cer": 0.9325842696629213
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L35",
+        "raw_cer": 0.9574468085106383,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L43",
+        "raw_cer": 0.9583333333333334,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L44",
+        "raw_cer": 0.8461538461538461,
+        "cer": 0.8846153846153846
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L11",
+        "raw_cer": 0.896551724137931,
+        "cer": 0.9310344827586207
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L15",
+        "raw_cer": 0.891566265060241,
+        "cer": 0.9156626506024096
+      },
+      {
+        "image_id": "photo_892e48e754b4",
+        "target_id": "profile_settings_007/L25",
+        "raw_cer": 0.12244897959183673,
+        "cer": 0.14285714285714285
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.06493506493506493,
+        "cer": 0.07792207792207792
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.0,
+        "cer": 0.012987012987012988
+      },
+      {
+        "image_id": "screenshot_2a50582d830f",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.012987012987012988,
+        "cer": 0.025974025974025976
+      },
+      {
+        "image_id": "photo_645ce46ca101",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.1038961038961039,
+        "cer": 0.11688311688311688
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L18",
+        "raw_cer": 0.8837209302325582,
+        "cer": 0.8953488372093024
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L12",
+        "raw_cer": 0.0,
+        "cer": 0.011235955056179775
+      }
+    ],
+    "adaptive": [
+      {
+        "image_id": "photo_01b2166317ed",
+        "target_id": "student_form_007/L15",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_0cbc75135092",
+        "target_id": "employee_badge_001/L02",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_289eee6dc46c",
+        "target_id": "profile_settings_007/L10",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_289eee6dc46c",
+        "target_id": "profile_settings_007/L13",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_289eee6dc46c",
+        "target_id": "profile_settings_007/L15",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_289eee6dc46c",
+        "target_id": "profile_settings_007/L19",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_289eee6dc46c",
+        "target_id": "profile_settings_007/L21",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_289eee6dc46c",
+        "target_id": "profile_settings_007/L25",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_37e1c0720893",
+        "target_id": "profile_settings_007/L10",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_37e1c0720893",
+        "target_id": "profile_settings_007/L13",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_37e1c0720893",
+        "target_id": "profile_settings_007/L15",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_37e1c0720893",
+        "target_id": "profile_settings_007/L19",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_37e1c0720893",
+        "target_id": "profile_settings_007/L21",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_37e1c0720893",
+        "target_id": "profile_settings_007/L25",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_58a05ea9a579",
+        "target_id": "profile_settings_007/L13",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_58a05ea9a579",
+        "target_id": "profile_settings_007/L19",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_58a05ea9a579",
+        "target_id": "profile_settings_007/L21",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L11",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_892e48e754b4",
+        "target_id": "profile_settings_007/L10",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_96498113c2ea",
+        "target_id": "employee_badge_001/L02",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_e2909c0825b1",
+        "target_id": "employee_badge_001/L02",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_ea3e062b3121",
+        "target_id": "invoice_002/L10",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L16",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L22",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L42",
+        "raw_cer": 0.0,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_a201155ec7d8",
+        "target_id": "invoice_002/L09",
+        "raw_cer": 0.017241379310344827,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_a201155ec7d8",
+        "target_id": "invoice_002/L10",
+        "raw_cer": 0.037037037037037035,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_289eee6dc46c",
+        "target_id": "profile_settings_007/L17",
+        "raw_cer": 0.058823529411764705,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_37e1c0720893",
+        "target_id": "profile_settings_007/L17",
+        "raw_cer": 0.058823529411764705,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_58a05ea9a579",
+        "target_id": "profile_settings_007/L17",
+        "raw_cer": 0.058823529411764705,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L31",
+        "raw_cer": 0.07142857142857142,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fee25490975c",
+        "target_id": "invoice_002/L08",
+        "raw_cer": 0.07142857142857142,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L43",
+        "raw_cer": 0.08333333333333333,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L41",
+        "raw_cer": 0.14285714285714285,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L10",
+        "raw_cer": 0.18181818181818182,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L06",
+        "raw_cer": 0.23076923076923078,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L44",
+        "raw_cer": 0.23076923076923078,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_892e48e754b4",
+        "target_id": "profile_settings_007/L25",
+        "raw_cer": 0.12244897959183673,
+        "cer": 0.7959183673469388
+      },
+      {
+        "image_id": "photo_0cbc75135092",
+        "target_id": "employee_badge_001/L05",
+        "raw_cer": 0.35,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L45",
+        "raw_cer": 0.35294117647058826,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fee25490975c",
+        "target_id": "invoice_002/L12",
+        "raw_cer": 0.46153846153846156,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fee25490975c",
+        "target_id": "invoice_002/L10",
+        "raw_cer": 0.5185185185185185,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_ea3e062b3121",
+        "target_id": "invoice_002/L11",
+        "raw_cer": 0.10810810810810811,
+        "cer": 0.5675675675675675
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L19",
+        "raw_cer": 0.5454545454545454,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L15",
+        "raw_cer": 0.6086956521739131,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_fee25490975c",
+        "target_id": "invoice_002/L09",
+        "raw_cer": 0.6896551724137931,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L09",
+        "raw_cer": 0.0,
+        "cer": 0.2692307692307692
+      },
+      {
+        "image_id": "photo_693b9dfbd60c",
+        "target_id": "employee_badge_001/L04",
+        "raw_cer": 0.75,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L10",
+        "raw_cer": 0.02702702702702703,
+        "cer": 0.2702702702702703
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L46",
+        "raw_cer": 0.3,
+        "cer": 0.5
+      },
+      {
+        "image_id": "photo_693b9dfbd60c",
+        "target_id": "employee_badge_001/L05",
+        "raw_cer": 0.8,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L19",
+        "raw_cer": 0.8181818181818182,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L14",
+        "raw_cer": 0.033707865168539325,
+        "cer": 0.20224719101123595
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L46",
+        "raw_cer": 0.8333333333333334,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.0,
+        "cer": 0.15584415584415584
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L36",
+        "raw_cer": 0.8444444444444444,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L44",
+        "raw_cer": 0.8461538461538461,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_a201155ec7d8",
+        "target_id": "invoice_002/L12",
+        "raw_cer": 0.0,
+        "cer": 0.15384615384615385
+      },
+      {
+        "image_id": "photo_ea3e062b3121",
+        "target_id": "invoice_002/L12",
+        "raw_cer": 0.0,
+        "cer": 0.15384615384615385
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L07",
+        "raw_cer": 0.023529411764705882,
+        "cer": 0.17647058823529413
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L11",
+        "raw_cer": 0.0,
+        "cer": 0.14942528735632185
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.0,
+        "cer": 0.14814814814814814
+      },
+      {
+        "image_id": "photo_ea3e062b3121",
+        "target_id": "invoice_002/L08",
+        "raw_cer": 0.07142857142857142,
+        "cer": 0.21428571428571427
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L28",
+        "raw_cer": 0.0,
+        "cer": 0.14285714285714285
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L12",
+        "raw_cer": 0.0,
+        "cer": 0.1348314606741573
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L16",
+        "raw_cer": 0.8666666666666667,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L16",
+        "raw_cer": 0.8666666666666667,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L07",
+        "raw_cer": 0.0,
+        "cer": 0.13043478260869565
+      },
+      {
+        "image_id": "photo_7448c7727c20",
+        "target_id": "student_form_007/L13",
+        "raw_cer": 0.0,
+        "cer": 0.125
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L15",
+        "raw_cer": 0.04819277108433735,
+        "cer": 0.1686746987951807
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L10",
+        "raw_cer": 0.8809523809523809,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L45",
+        "raw_cer": 0.8823529411764706,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L07",
+        "raw_cer": 0.8823529411764706,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L19",
+        "raw_cer": 0.8823529411764706,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L08",
+        "raw_cer": 0.8831168831168831,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_211c434f1e0a",
+        "target_id": "invoice_002/L11",
+        "raw_cer": 0.05405405405405406,
+        "cer": 0.16216216216216217
+      },
+      {
+        "image_id": "photo_fee25490975c",
+        "target_id": "invoice_002/L11",
+        "raw_cer": 0.8108108108108109,
+        "cer": 0.918918918918919
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L16",
+        "raw_cer": 0.011627906976744186,
+        "cer": 0.11627906976744186
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L18",
+        "raw_cer": 0.8837209302325582,
+        "cer": 0.9883720930232558
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L08",
+        "raw_cer": 0.0,
+        "cer": 0.1038961038961039
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L11",
+        "raw_cer": 0.896551724137931,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L11",
+        "raw_cer": 0.0,
+        "cer": 0.1
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L41",
+        "raw_cer": 0.7142857142857143,
+        "cer": 0.8095238095238095
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L15",
+        "raw_cer": 0.891566265060241,
+        "cer": 0.9759036144578314
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L43",
+        "raw_cer": 0.9166666666666666,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L10",
+        "raw_cer": 0.047619047619047616,
+        "cer": 0.13095238095238096
+      },
+      {
+        "image_id": "photo_58a05ea9a579",
+        "target_id": "profile_settings_007/L10",
+        "raw_cer": 0.0,
+        "cer": 0.08333333333333333
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L16",
+        "raw_cer": 0.9186046511627907,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_645ce46ca101",
+        "target_id": "hr_table_008/L16",
+        "raw_cer": 0.05813953488372093,
+        "cer": 0.13953488372093023
+      },
+      {
+        "image_id": "photo_17896875eafd",
+        "target_id": "student_form_007/L17",
+        "raw_cer": 0.0,
+        "cer": 0.08
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L09",
+        "raw_cer": 0.8589743589743589,
+        "cer": 0.9358974358974359
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L22",
+        "raw_cer": 0.9230769230769231,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_a201155ec7d8",
+        "target_id": "invoice_002/L08",
+        "raw_cer": 0.14285714285714285,
+        "cer": 0.21428571428571427
+      },
+      {
+        "image_id": "photo_4135635c34d9",
+        "target_id": "email_view_001/L45",
+        "raw_cer": 0.8823529411764706,
+        "cer": 0.9411764705882353
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L49",
+        "raw_cer": 0.0,
+        "cer": 0.058823529411764705
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L14",
+        "raw_cer": 0.8876404494382022,
+        "cer": 0.9438202247191011
+      },
+      {
+        "image_id": "photo_a201155ec7d8",
+        "target_id": "invoice_002/L11",
+        "raw_cer": 0.0,
+        "cer": 0.05405405405405406
+      },
+      {
+        "image_id": "photo_96498113c2ea",
+        "target_id": "employee_badge_001/L05",
+        "raw_cer": 0.0,
+        "cer": 0.05
+      },
+      {
+        "image_id": "photo_e2909c0825b1",
+        "target_id": "employee_badge_001/L04",
+        "raw_cer": 0.0,
+        "cer": 0.05
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.9259259259259259,
+        "cer": 0.9753086419753086
+      },
+      {
+        "image_id": "photo_645ce46ca101",
+        "target_id": "hr_table_008/L18",
+        "raw_cer": 0.03488372093023256,
+        "cer": 0.08139534883720931
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L18",
+        "raw_cer": 0.08139534883720931,
+        "cer": 0.12790697674418605
+      },
+      {
+        "image_id": "photo_fb62e68277d4",
+        "target_id": "email_view_001/L36",
+        "raw_cer": 0.0,
+        "cer": 0.044444444444444446
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L35",
+        "raw_cer": 0.9574468085106383,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_52175aa6c633",
+        "target_id": "email_view_001/L43",
+        "raw_cer": 0.9583333333333334,
+        "cer": 1.0
+      },
+      {
+        "image_id": "photo_211c434f1e0a",
+        "target_id": "invoice_002/L12",
+        "raw_cer": 0.0,
+        "cer": 0.038461538461538464
+      },
+      {
+        "image_id": "photo_58a05ea9a579",
+        "target_id": "profile_settings_007/L15",
+        "raw_cer": 0.0,
+        "cer": 0.038461538461538464
+      },
+      {
+        "image_id": "photo_892e48e754b4",
+        "target_id": "profile_settings_007/L15",
+        "raw_cer": 0.0,
+        "cer": 0.038461538461538464
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.04938271604938271,
+        "cer": 0.08641975308641975
+      },
+      {
+        "image_id": "photo_21d173915736",
+        "target_id": "email_view_001/L42",
+        "raw_cer": 0.9259259259259259,
+        "cer": 0.9629629629629629
+      },
+      {
+        "image_id": "photo_2dfc7565f368",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.06493506493506493,
+        "cer": 0.09090909090909091
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L17",
+        "raw_cer": 0.922077922077922,
+        "cer": 0.948051948051948
+      },
+      {
+        "image_id": "photo_a602ee4b5b63",
+        "target_id": "hr_table_008/L12",
+        "raw_cer": 0.9325842696629213,
+        "cer": 0.9550561797752809
+      },
+      {
+        "image_id": "screenshot_2a50582d830f",
+        "target_id": "hr_table_008/L13",
+        "raw_cer": 0.012345679012345678,
+        "cer": 0.024691358024691357
+      },
+      {
+        "image_id": "photo_89e793308ccc",
+        "target_id": "hr_table_008/L19",
+        "raw_cer": 0.011764705882352941,
+        "cer": 0.023529411764705882
+      },
+      {
+        "image_id": "screenshot_2a50582d830f",
+        "target_id": "hr_table_008/L16",
+        "raw_cer": 0.0,
+        "cer": 0.011627906976744186
+      },
+      {
+        "image_id": "photo_645ce46ca101",
+        "target_id": "hr_table_008/L12",
+        "raw_cer": 0.12359550561797752,
+        "cer": 0.1348314606741573
+      }
+    ]
+  },
+  "params": {
+    "lang": "tur+eng",
+    "oem": 1,
+    "psm": 3,
+    "scale": 2.0,
+    "clahe_clip": 1.0,
+    "clahe_tile": 4,
+    "adaptive_block": 31,
+    "adaptive_c": 15,
+    "timeout_s": 60
+  },
+  "line_psm": 7,
+  "crop_pad_px": 4,
+  "tuning_trials": [
+    {
+      "stage": "clahe",
+      "clahe_clip": 1.0,
+      "clahe_tile": 4,
+      "mean_cer": 0.3649914294154566,
+      "median_cer": 0.1
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 1.0,
+      "clahe_tile": 8,
+      "mean_cer": 0.36976889891650894,
+      "median_cer": 0.09090909090909091
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 1.0,
+      "clahe_tile": 16,
+      "mean_cer": 0.37836325110029406,
+      "median_cer": 0.125
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 2.0,
+      "clahe_tile": 4,
+      "mean_cer": 0.4157069023326364,
+      "median_cer": 0.14285714285714285
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 2.0,
+      "clahe_tile": 8,
+      "mean_cer": 0.40040993841262085,
+      "median_cer": 0.11538461538461539
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 2.0,
+      "clahe_tile": 16,
+      "mean_cer": 0.3958361254760813,
+      "median_cer": 0.13513513513513514
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 3.0,
+      "clahe_tile": 4,
+      "mean_cer": 0.4823311887752282,
+      "median_cer": 0.2653061224489796
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 3.0,
+      "clahe_tile": 8,
+      "mean_cer": 0.46584949521273983,
+      "median_cer": 0.26666666666666666
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 3.0,
+      "clahe_tile": 16,
+      "mean_cer": 0.4633822514350087,
+      "median_cer": 0.24324324324324326
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 4.0,
+      "clahe_tile": 4,
+      "mean_cer": 0.545166589080206,
+      "median_cer": 0.6216216216216216
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 4.0,
+      "clahe_tile": 8,
+      "mean_cer": 0.517040232391124,
+      "median_cer": 0.3595505617977528
+    },
+    {
+      "stage": "clahe",
+      "clahe_clip": 4.0,
+      "clahe_tile": 16,
+      "mean_cer": 0.5114814556951576,
+      "median_cer": 0.391304347826087
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 15,
+      "adaptive_c": 2,
+      "mean_cer": 0.7435719133558781,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 15,
+      "adaptive_c": 5,
+      "mean_cer": 0.7523084381515801,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 15,
+      "adaptive_c": 10,
+      "mean_cer": 0.6372045670505248,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 15,
+      "adaptive_c": 15,
+      "mean_cer": 0.5404542846909675,
+      "median_cer": 0.8666666666666667
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 21,
+      "adaptive_c": 2,
+      "mean_cer": 0.7225362424901671,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 21,
+      "adaptive_c": 5,
+      "mean_cer": 0.7577847897865114,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 21,
+      "adaptive_c": 10,
+      "mean_cer": 0.6646316514444088,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 21,
+      "adaptive_c": 15,
+      "mean_cer": 0.5478278667641232,
+      "median_cer": 0.8888888888888888
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 31,
+      "adaptive_c": 2,
+      "mean_cer": 0.7012706051615188,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 31,
+      "adaptive_c": 5,
+      "mean_cer": 0.7388154447780793,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 31,
+      "adaptive_c": 10,
+      "mean_cer": 0.6670696720389782,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 31,
+      "adaptive_c": 15,
+      "mean_cer": 0.526958048096202,
+      "median_cer": 0.5
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 41,
+      "adaptive_c": 2,
+      "mean_cer": 0.6943070888322268,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 41,
+      "adaptive_c": 5,
+      "mean_cer": 0.724646892247076,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 41,
+      "adaptive_c": 10,
+      "mean_cer": 0.6711476207029737,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 41,
+      "adaptive_c": 15,
+      "mean_cer": 0.5539506723788922,
+      "median_cer": 0.8888888888888888
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 51,
+      "adaptive_c": 2,
+      "mean_cer": 0.6971628889026915,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 51,
+      "adaptive_c": 5,
+      "mean_cer": 0.7495395314071025,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 51,
+      "adaptive_c": 10,
+      "mean_cer": 0.6784124084933377,
+      "median_cer": 1.0
+    },
+    {
+      "stage": "adaptive",
+      "adaptive_block": 51,
+      "adaptive_c": 15,
+      "mean_cer": 0.5686158627650867,
+      "median_cer": 0.8888888888888888
+    }
+  ],
+  "figures": [
+    "cer_by_mode.png",
+    "examples_before_after.png"
+  ]
+}

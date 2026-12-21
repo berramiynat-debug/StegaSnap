@@ -1,0 +1,84 @@
+{
+  "contract_version": "BG-C1/1",
+  "experiment": "e2",
+  "split": "val",
+  "command": "python -m blackglass.eval e2 --split val --tune",
+  "argv": [
+    "python",
+    "-m",
+    "blackglass.eval",
+    "e2",
+    "--split",
+    "val",
+    "--tune"
+  ],
+  "seed": null,
+  "inputs": {
+    "manifest": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap\\manifests\\dataset_manifest.csv",
+      "sha256": "284e7cdaaf0de6bbb8f1074d41d8a679030a8871b534cc21fb5d0fe141c3f8d2"
+    },
+    "targets": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap\\data\\annotations\\targets_val.jsonl",
+      "sha256": "471210a80a703e1a62694a0cbf327cdac4cbc8b262e8bb1788fea45cb21bcc8d"
+    },
+    "split": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap\\manifests\\split_v1.json",
+      "sha256": "d9879d248cc5d40c7f362b0343735088224bc1bc93f83ea42c4700d1811af0f6"
+    },
+    "ocr_config": null
+  },
+  "config": {
+    "params": {
+      "lang": "tur+eng",
+      "oem": 1,
+      "psm": 3,
+      "scale": 2.0,
+      "clahe_clip": 1.0,
+      "clahe_tile": 4,
+      "adaptive_block": 31,
+      "adaptive_c": 15,
+      "timeout_s": 60
+    },
+    "line_psm": 7,
+    "crop_pad_px": 4,
+    "tuned_now": true
+  },
+  "extra": {
+    "cohort_sha256": "d70b3ac43c047047c0ce9e08d78d6b6f156d36a7416a1adc5229b518a48f8a7f",
+    "tesseract_cmd": "C:\\Program Files\\Tesseract-OCR\\tesseract.exe",
+    "tesseract_version": "5.4.0.20240606",
+    "tesseract_options": "--oem 1 --psm 3",
+    "lang": "tur+eng",
+    "confidence_policy": "Tesseract word conf 0..100; conf < 0 and empty text excluded",
+    "normalization": "NFC; case-sensitive; whitespace collapsed and trimmed; punctuation kept",
+    "ocr_version": "1.1.0",
+    "complete": true
+  },
+  "git": {
+    "commit": "1940d73139fdb05c88498bfe491ae30e7b29d292",
+    "dirty": true
+  },
+  "python": "3.13.14",
+  "packages": {
+    "numpy": "2.4.6",
+    "pillow": "13.0.0",
+    "pandas": "3.1.2",
+    "matplotlib": "3.11.2",
+    "scikit-learn": "1.9.1",
+    "opencv-python-headless": "5.1.0.95",
+    "opencv-python": null,
+    "pytesseract": "0.3.13",
+    "ultralytics": null,
+    "gradio": null,
+    "torch": null
+  },
+  "tesseract": "tesseract v5.4.0.20240606",
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "cpu_count": 32
+  },
+  "created_utc": "2026-12-21T12:05:05.225288+00:00"
+}

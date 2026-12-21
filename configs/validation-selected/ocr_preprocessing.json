@@ -1,0 +1,79 @@
+{
+  "dataset_manifest_sha256": "284e7cdaaf0de6bbb8f1074d41d8a679030a8871b534cc21fb5d0fe141c3f8d2",
+  "split_sha256": "d9879d248cc5d40c7f362b0343735088224bc1bc93f83ea42c4700d1811af0f6",
+  "validation_targets_sha256": "471210a80a703e1a62694a0cbf327cdac4cbc8b262e8bb1788fea45cb21bcc8d",
+  "validation_templates_sha256": "d4a10f774e695171e8ca23b3d7a3c0a28c1339789eddc32da7407082650ed3e1",
+  "ocr_version": "1.1.0",
+  "tesseract": "5.4.0.20240606",
+  "ocr_packages": {
+    "numpy": "2.4.6",
+    "pillow": "13.0.0",
+    "pillow-heif": "1.9.0",
+    "opencv-python-headless": "5.1.0.95",
+    "opencv-python": null,
+    "pytesseract": "0.3.13"
+  },
+  "validation_targets": "data/annotations/targets_val.jsonl",
+  "selected_on": "val",
+  "criterion": "mean CER (clahe stage, then adaptive stage)",
+  "params": {
+    "lang": "tur+eng",
+    "oem": 1,
+    "psm": 3,
+    "scale": 2.0,
+    "clahe_clip": 1.0,
+    "clahe_tile": 4,
+    "adaptive_block": 31,
+    "adaptive_c": 15,
+    "timeout_s": 60
+  },
+  "line_psm": 7,
+  "crop_pad_px": 4,
+  "grid": {
+    "clahe_clip": [
+      1.0,
+      2.0,
+      3.0,
+      4.0
+    ],
+    "clahe_tile": [
+      4,
+      8,
+      16
+    ],
+    "adaptive_block": [
+      15,
+      21,
+      31,
+      41,
+      51
+    ],
+    "adaptive_c": [
+      2,
+      5,
+      10,
+      15
+    ]
+  },
+  "n_lines": 249,
+  "cohort": {
+    "required_images": 27,
+    "covered_images": 27,
+    "missing_images": [],
+    "complete": true,
+    "required_targets": 262,
+    "covered_targets": 262,
+    "missing_targets": {},
+    "required_by_kind": {
+      "photo": 24,
+      "screenshot": 3
+    },
+    "missing_by_kind": {
+      "photo": 0,
+      "screenshot": 0
+    }
+  },
+  "cohort_sha256": "d70b3ac43c047047c0ce9e08d78d6b6f156d36a7416a1adc5229b518a48f8a7f",
+  "created_utc": "2026-12-21T12:05:05.231532+00:00",
+  "record_sha256": "4f805ff184af48bb5b32d2f510455b764781827b1422c0d181c495709464d82c"
+}
