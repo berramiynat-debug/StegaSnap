@@ -247,7 +247,51 @@ hardware, input hashes) and `figures/`. Helpers: `blackglass/eval/_common.py`.
   dry-runs. Its output is tagged `reference (dry-run, not reportable)` everywhere.
 ### Application
 
-TODO(Deniz): how to start the Gradio app, and the demo flow.
+Start the local single-page Gradio app (loopback only, no public share, no analytics):
+
+```bash
+python -m blackglass.app                    # 127.0.0.1:7860
+python -m blackglass.app --port 7861        # loopback ports only
+```
+
+The page uses the shared BG-C1 components when their modules are present: canonical loader
+(`blackglass/imaging.py`, PNG/JPEG upload; EXIF transposed once; alpha composited on white),
+classical detector (`blackglass/detection/classical.py`) or YOLO11n
+(`blackglass/detection/yolo.py`), Tesseract OCR (`blackglass/ocr.py`), opaque masking /
+metadata-free PNG export / runtime verification (`blackglass/redaction.py`) and the original-bytes
+PNG score (`blackglass/steganalysis.py`). Missing modules, YOLO weights, Tesseract language data,
+validation configs or score threshold are shown as explicit error/unavailable states — never as
+clean or success. Validation-frozen files consumed when present:
+`configs/validation-selected/classical_detection.json`, `configs/yolo_threshold.json`,
+`configs/validation-selected/ocr_preprocessing.json`,
+`configs/validation-selected/e3.json` (`margin_px`) and
+`configs/validation-selected/e4_threshold.json`. Before those files exist the UI labels the
+source as untuned development defaults (margin 4 px; score `not_calibrated` with score only).
+
+Demo flow (prepared fictional samples only; no runtime embed feature):
+
+1. Upload a fictional clean or embedded PNG from the verified Oğuz E4 fixtures
+   (`data/fixtures/e4/<split>/<image_id>__<condition>.png` once built after the split freeze).
+   The **original bytes** are scored immediately; read “LSB signal flagged” / “No LSB signal
+   flagged” only when calibrated; unsupported/error are shown as unavailable. Repeat with the
+   paired condition to compare scores. JPEG and unsupported PNGs show unavailable, never clean.
+2. Choose `photo` + `classical`/`yolo`, or `screenshot` (bypasses detection and uses the whole
+   image as one `screen` region). Click **Detect regions**, inspect the overlay, choose an OCR
+   preprocessing mode and click **Run OCR**.
+3. Select detected region(s), OCR line(s) and/or enter a canonical-pixel manual rectangle
+   (`x1,y1,x2,y2`, top-left origin, half-open; clipped once). Click **Apply opaque mask** to see
+   the original/redacted pair, the exact re-OCR verification rows and a downloadable PNG
+   written by the owner encoder. New uploads/config changes clear stale selections and downloads.
+4. Scope reminder: re-OCR is an OCR proxy for the selected targets; a negative result cannot
+   prove all sensitive content is gone. The PNG score applies only to the tested synthetic
+   LSB-replacement protocol on supported 8-bit RGB PNG pixels.
+
+Validation-only tuning for the classical detector (requires the frozen split, validation photos
+and verified YOLO labels; test split is refused):
+
+```bash
+python -m blackglass.detection.classical tune --split val --out configs/validation-selected/classical_detection.json
+```
 
 YOLO11n training config: [`configs/yolo_train.yaml`](configs/yolo_train.yaml) and [`configs/yolo_dataset.yaml`](configs/yolo_dataset.yaml); Colab guide: [`docs/cemre/COLAB_TRAINING.md`](docs/cemre/COLAB_TRAINING.md) (weights `weights/yolo11n_blackglass.pt` to be added after Colab GPU training).
 
@@ -272,7 +316,7 @@ YOLO11n training config: [`configs/yolo_train.yaml`](configs/yolo_train.yaml) an
 | Member | Technical deliverable | Code |
 |---|---|---|
 | Cemre | YOLO fine-tuning, annotation guide and QA, E1 | `blackglass/detection/`, `blackglass/eval/e1.py`, `docs/cemre/` |
-| Deniz | Classical detector, Gradio interface, PNG score preview | TODO(Deniz) |
+| Deniz | Classical detector, Gradio interface, PNG score preview | `blackglass/detection/classical.py`, `blackglass/imaging.py`, `blackglass/app.py`, `docs/deniz/` |
 | Çağlar | Tesseract wrapper, preprocessing, E2; E4 score and threshold selection | `blackglass/steganalysis/` · TODO(Çağlar) |
 | Berra | Opaque masking, metadata-free PNG export, E3; report editing | TODO(Berra) |
 | Oğuz | Templates, manifest and split, LSB fixtures, E4 evaluation and plots, README, environment | `tools/templates/`, `blackglass/data/`, `blackglass/stego/`, `blackglass/eval/e4.py` |
