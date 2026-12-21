@@ -155,7 +155,7 @@ The initial run used some older packages and passed 182 tests. After pin alignme
 | B1, BG-C1 §7 | Shared folder filename check | 40 of 40 canonical names visible, one extra name flagged for ingestion QA | COMPLETE |
 | B1, BG-C1 §7 | Printed media and shared file contents | Hashes and duplicate resolved. D-G2-3 keeps the 20 additional screen captures outside v1. | COMPLETE |
 | B1, D-G0-6/8 and D-G2-2 | Personal labels and test references | 20/20 labels passed member QA. 72/72 human-verified lines passed the shared check. See `tests/test_berra_delivery.py`. | COMPLETE |
-| B1, BG-C1 §2 | Team visual sample | Cemre documented four Berra examples. Oğuz reports reviewing 16 team samples and lists four of his own awaiting another reviewer. See the 21 December integration audit. | MANUAL_ACTION_REQUIRED |
+| B1, BG-C1 §2 | Team visual sample | [Cemre's QA sheet](https://github.com/berramiynat-debug/StegaSnap/blob/93dbc8f8d68a946d28ab5548bf2ffd1cbb5d7af9/docs/cemre/e1-validation/QA.csv) records 20/20 human approvals. The two geometry observations are retained for the report. | COMPLETE |
 | B2, V6 §§3.1, 3.7 | `map_box`, `resolve_selections` | `test_current_run_and_geometry`, `test_invalid_before_margin` cover stale ID, padding, offset, scaling, malformed and outside boxes | COMPLETE |
 | B2, V6 §§3.4, 3.8 | `redact`, `expand_box`, `union_mask` | `test_union_clip_rgb_and_immutability`, `test_invalid_options` verify exact inside and outside, original, overlap, clipping, no-op and RGB | COMPLETE |
 | B2, V6 §3.4 | `export_png`, `decode_export` | `test_clean_export_crc_and_trailing_bytes` covers metadata, RGB8, integrity, bounds and pixel equality | COMPLETE |
@@ -165,7 +165,7 @@ The initial run used some older packages and passed 182 tests. After pin alignme
 | B4, D-G0-14 | Shared CER, exact token evidence and repeated hits | `test_readability_or_boundary_normalization_and_collisions` covers 0.2, >1, OR, NFC, punctuation and failures | COMPLETE |
 | B4, V6 §5 | `summarize` and failure rows | `test_failures_bounds_and_zero_denominator` and unchanged missed targets | COMPLETE |
 | B4, BG-C1 §4 | Frozen group checks, loader, validation-only selection and unique run files | `test_bad_inputs_block_before_ocr`, `test_missing_photo_cannot_silently_shrink_cohort`, `test_heic_loader`, `test_cli_tuning_freeze_and_outputs` with injected OCR | COMPLETE |
-| B4, G2 | Actual detector, policy and margin selection | Needs D-G0-15, 38 reviewed validation screenshot lines, merged targets, matching image files and selected detector/OCR records | BLOCKED |
+| B4, G2 | Actual detector, policy and margin selection | Cemre's YOLO settings and checkpoint match E1 provenance. Needs final D-G0-15, 38 reviewed validation screenshot lines, merged targets, matching image files and selected OCR record | BLOCKED |
 | B4, G3 | Official test E3 and qualitative review | Needs the E3 validation freeze, 38 reviewed test screenshot lines, merged test targets and matching image files | BLOCKED |
 | B5, BG-C1 §6 | Handoff, method, references, CPU fallback and slide text | This document, METHOD.md and executed offline_demo.py | COMPLETE |
 | B5, D-G0-12 | Technical review of Cemre's E1 and integration guidance | [Review and reproducible threshold example](../reviews/2026-12-20_cemre_cross_review.md). The E3 reader reproduced the correct synthetic winner. B-1 diagnostic and B-3 model reuse tested. | COMPLETE |

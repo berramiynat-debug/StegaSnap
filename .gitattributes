@@ -4,6 +4,8 @@ docs/contracts/*.md -text
 manifests/*.csv -text
 manifests/*.json -text
 configs/validation-selected/* -text
+# Keep the label bytes used by the frozen detector validation records on all platforms.
+data/labels/*.txt text eol=lf
 # Preserve the published checksum across Windows and Linux checkouts.
 data/annotations/berra/targets_test.jsonl text eol=lf
 # Keep git apply context stable on Windows.

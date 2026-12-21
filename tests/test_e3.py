@@ -499,6 +499,15 @@ def test_threshold_writer_and_reader_agree(tmp_path, monkeypatch):
     assert train_yolo.main(args) == 1
 
 
+def _e1_test_manifest(root):
+    # Current E1 keeps separate runs. The previous runner wrote directly to test/.
+    [path] = [
+        *root.glob("outputs/e1/test/*/run_manifest.json"),
+        *root.glob("results/e1/test/run_manifest.json"),
+    ]
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def test_yolo_cache_and_e1_e3_parity(tmp_path, monkeypatch, fake_engine, capsys):
     fixture(tmp_path, kind="photo", backend="yolo")
     loads, predictions, exports = [], [], []
@@ -531,9 +540,14 @@ def test_yolo_cache_and_e1_e3_parity(tmp_path, monkeypatch, fake_engine, capsys)
     assert e1.main(args + ["test", "--detector", "yolo", "--conf", "0.25"]) != 0
     assert "BLOCKED" in capsys.readouterr().err
     assert e1.main(args + ["test", "--detector", "yolo"]) == 0
-    log = json.loads((tmp_path / "results/e1/test/run_manifest.json").read_text())
-    assert log["yolo_conf"] == frozen["detector"]["conf"]
-    assert log["weights_sha256"] == frozen["frozen_inputs"]["weights"]
+    log = _e1_test_manifest(tmp_path)
+    if "inputs" in log:
+        assert log["config"]["yolo_conf"] == frozen["detector"]["conf"]
+        assert log["inputs"]["weights"]["sha256"] == frozen["frozen_inputs"]["weights"]
+        assert log["inputs"]["yolo_config"]["sha256"] == frozen["frozen_inputs"]["detector_config"]
+    else:
+        assert log["yolo_conf"] == frozen["detector"]["conf"]
+        assert log["weights_sha256"] == frozen["frozen_inputs"]["weights"]
     assert e3.main(args + ["test"]) == 0
     assert len(loads) == 3 and predictions == [(0.4, 0.5, "cpu")] * 3
     (tmp_path / yolo.DEFAULT_WEIGHTS).write_bytes(b"replaced")
@@ -593,12 +607,18 @@ def test_classical_and_e2_e3_use_same_validation_records(tmp_path, monkeypatch, 
     assert e2.main(val) == 0
     assert e3.main(val) == 0
     assert e1.main(args + ["test", "--detector", "classical"]) == 0
-    log = json.loads((tmp_path / "results/e1/test/run_manifest.json").read_text())
-    selected = log["validation_selected"]["classical"]
+    log = _e1_test_manifest(tmp_path)
     frozen = json.loads((tmp_path / e3.CONFIG_PATH).read_text())
-    assert selected["params"] == frozen["detector"]
-    assert selected["params"]["canny_low"] == 34
-    assert selected["frozen_inputs"]["detector_config"] == frozen["frozen_inputs"]["detector_config"]
+    if "inputs" in log:
+        params = log["config"]["classical_params"]
+        detector_hash = log["inputs"]["classical_config"]["sha256"]
+    else:
+        selected = log["validation_selected"]["classical"]
+        params = selected["params"]
+        detector_hash = selected["frozen_inputs"]["detector_config"]
+    assert params == frozen["detector"]
+    assert params["canny_low"] == 34
+    assert detector_hash == frozen["frozen_inputs"]["detector_config"]
     assert e2.main(args + ["test"]) == 0
     [metrics_path] = (tmp_path / "outputs/e2/test").glob("*/metrics.json")
     test_args = args + ["test", "--e2-metrics", str(metrics_path)]

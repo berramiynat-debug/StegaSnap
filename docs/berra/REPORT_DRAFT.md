@@ -4,7 +4,7 @@ COMP 4360 · Draft for joint editing · 21 December 2026
 
 ## Abstract
 
-A photograph of a desk can expose names, addresses and identifiers on a screen or sheet of paper. BLACKGLASS helps a reviewer locate this text, select what to hide and inspect the exported image before sharing it. We combine classical image processing and object detection with optical character recognition (OCR). The application replaces selected pixels with an opaque colour, writes a new PNG and reads the exported pixels again. Our dataset contains 172 camera photographs and 24 screenshots of fictional documents. We keep each template in a single partition to prevent reuse across training, validation and testing. Four experiments examine region detection, the effect of preprocessing on character error rate, residual readability after masking and detection of synthetic least significant bit replacement in PNG files. The redaction experiment compares annotated boxes with automatic selections under two OCR settings. Oblique photographs can place neighbouring text inside a rectangular mask. Repeated words elsewhere on a page can trigger a warning after correct coverage. At the validation-selected threshold, the PNG experiment flagged 18 of 48 embedded test images and zero of 24 clean test images.
+A photograph of a desk can expose names, addresses and identifiers on a screen or sheet of paper. BLACKGLASS helps a reviewer locate this text, select what to hide and inspect the exported image before sharing it. We combine classical image processing and object detection with optical character recognition (OCR). The application replaces selected pixels with an opaque colour, writes a new PNG and reads the exported pixels again. Our dataset contains 172 camera photographs and 24 screenshots of fictional documents. We keep each template in a single partition to prevent reuse across training, validation and testing. Four experiments examine region detection, the effect of preprocessing on character error rate, residual readability after masking and detection of synthetic least significant bit replacement in PNG files. YOLO11n matched all 24 test screens, while the classical detector matched nine. The redaction experiment compares annotated boxes with automatic selections under two OCR settings. Oblique photographs can place neighbouring text inside a rectangular mask. Repeated words elsewhere on a page can trigger a warning after correct coverage. At the validation-selected threshold, the PNG experiment flagged 18 of 48 embedded test images and zero of 24 clean test images.
 
 ## Discussion
 
@@ -22,7 +22,7 @@ The export check addresses whether the saved PNG contains the intended replaceme
 
 ## Editing notes for the team
 
-Keep the final abstract within 150–200 words. Incorporate E1–E3 findings once their official test artifacts arrive. The draft uses [Oğuz's E4 test run](https://github.com/berramiynat-debug/StegaSnap/blob/f3aa1e5d5828d8c27f25ff8ba748fd03e04bba16/docs/oguz/e4_results/metrics_test.json), the [capture and overlap checks](QA_2026-12-20.md) and the [RQ3 methods and references](METHOD.md). Check the final figures against the evidence below before submission.
+Keep the final abstract within 150–200 words. Incorporate E2 and E3 findings when their official test artifacts arrive. The draft uses [Cemre's E1 test run](https://github.com/berramiynat-debug/StegaSnap/blob/93dbc8f8d68a946d28ab5548bf2ffd1cbb5d7af9/docs/cemre/e1-test/README.md), [Oğuz's E4 test run](https://github.com/berramiynat-debug/StegaSnap/blob/f3aa1e5d5828d8c27f25ff8ba748fd03e04bba16/docs/oguz/e4_results/metrics_test.json), the [capture and overlap checks](QA_2026-12-20.md) and the [RQ3 methods and references](METHOD.md).
 
 | Section | Check before publication |
 |---|---|
@@ -32,4 +32,4 @@ Keep the final abstract within 150–200 words. Incorporate E1–E3 findings onc
 | E4 | Name the clean source set, embedding rates and validation threshold. State the unit of evaluation. Keep the claim specific to the tested embedding procedure. |
 | Report and slides | Check group names and IDs, figure references, source licences, section numbering, rounding and limitations against the owners’ files. Rehearse the download on the presentation machine. |
 
-The shared manuscript, E1–E3 test results, joint approval and presentation rehearsal remain open.
+The shared manuscript, E2 and E3 test results, joint approval and presentation rehearsal remain open.

@@ -145,6 +145,8 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 
 ### D-G0-15 · E3 proposal for team review (Berra, 2026-12-15)
 
+- **Detector proposal, 21 December.** Use Cemre's YOLO11n checkpoint and validation-selected confidence of 0.70 with NMS IoU 0.50 on CPU. The common validation run matched 24/24 objects with YOLO and 8/24 with classical detection. Their macro F1 values were 1.0000 and 0.2581. Use these validation observations to justify the proposed pipeline. Keep the E1 test results in the results section. Cemre supports the proposal. Record the team's final choice and remaining policy details before tuning the E3 margin. See [Cemre's validation evidence](https://github.com/berramiynat-debug/StegaSnap/blob/93dbc8f8d68a946d28ab5548bf2ffd1cbb5d7af9/docs/cemre/e1-validation/README.md).
+
 - **Status** Proposed, pending team confirmation before validation. No primary backend,
   detector settings or margin have been frozen. Implementation reference `107ea66`.
 - **Policy** `bg-c1-e3/1`. Agree one detector with its owner. Select all OCR lines
