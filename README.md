@@ -235,7 +235,7 @@ Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), decisions D-G0-9/10
 |---|---|---|
 | E1 | official test done, 24 photos | [`docs/cemre/e1-test/README.md`](docs/cemre/e1-test/README.md) |
 | E2 | official test done, 229 readable target lines | [`docs/caglar/e2-test/`](docs/caglar/e2-test/), validation in [`docs/caglar/e2-validation/`](docs/caglar/e2-validation/) |
-| E3 | waiting for D-G0-15 and the frozen margin | – |
+| E3 | D-G0-15 approved, waiting for the frozen margin | – |
 | E4 | official test done, 72 PNGs | [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), [`docs/oguz/e4_results/`](docs/oguz/e4_results/) |
 
 The official test runs of E1, E2 and E4 are finished. Do not tune anything on their results or replace
