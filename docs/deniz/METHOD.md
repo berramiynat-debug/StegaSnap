@@ -1,10 +1,10 @@
 # Classical DIP detector, local Gradio interface and PNG preview (Deniz)
 
-Draft report/presentation material for COMP 4360 Image Processing (BLACKGLASS). This file is
-method and interface text plus development evidence. **No real validation or test results exist
-yet for the classical detector, E1, or the UI demo**; the validation split is not frozen and the
-photo collection is not complete in the repository. Synthetic illustrations below are labelled
-development examples and must not be cited as experimental results.
+Report and presentation material for COMP 4360 Image Processing (BLACKGLASS), updated on
+`integration/v1` (2026-12-21) with real validation-selected classical DIP parameters
+(`configs/validation-selected/classical_detection.json`), real validation pipeline figures,
+official E1 test results (`docs/cemre/e1-test/metrics.json`), and end-to-end Gradio demo
+evidence (`docs/deniz/demo/`).
 
 ## 1. Scope and ownership
 
@@ -87,7 +87,7 @@ to array calls (review finding C-2).
 report figures and error analysis. These overlays are drawn on separate copies; the canonical
 input image and original bytes are never modified.
 
-![Synthetic classical pipeline stages (development illustration, not experimental data)](figures/classical_stages.png)
+![Real validation classical DIP pipeline stages on student_form_007__oguz__01.JPG (split=val, frozen classical_detection.json, IoU=0.817)](figures/classical_stages.png)
 
 ### 2.2 Configuration and validation-only tuning
 
@@ -108,25 +108,33 @@ Defaults are **untuned development defaults**, not validation-frozen settings:
 | `mean_sat_threshold` | 40.0 | screen rule |
 | `colored_fraction_threshold` | 0.02 | screen rule |
 
-**Validation protocol (G2, not yet executed):** after Oğuz freezes `manifests/split_v1.json` and
-the team verifies validation photos/labels, run validation-only tuning:
+**Validation-selected frozen configuration (`configs/validation-selected/classical_detection.json`):**
+After freezing `manifests/dataset_manifest.csv` (`284e7cdaaf0d`) and `manifests/split_v1.json`
+(`d9879d248cc5`), validation-only tuning was executed on all **24 validation photos** (`kind=photo`,
+`split=val`) using the deterministic `extended` grid (28 candidates):
 
 ```bash
-python -m blackglass.detection.classical tune --split val \
-  --out configs/validation-selected/classical_detection.json
+python -m blackglass.detection.classical tune --preset extended --labels-dir data/labels
 ```
 
-The tuner reads only rows with `split == "val"` (and `kind == "photo"`); it refuses the test split,
-refuses overwrite of an existing frozen file, verifies manifest SHA-256 and decoded dimensions,
-and requires the frozen split groups to agree. It uses Cemre's E1 matching rule (same class,
-IoU >= 0.5, highest-IoU greedy with deterministic ID tie-break) and maximizes **macro F1** over
-classes present in validation GT/predictions, with deterministic tie order: higher macro F1,
-higher mean IoU of matches, fewer predicted boxes, then lexicographically smallest params JSON.
-The frozen record (`schema_version = bg-c1-classical-config/1`) stores the chosen params,
-`config_sha256`, objective, validation counts/metrics, input hashes, trial summary and timestamp;
-the record itself can be passed directly to `detect(..., config=record)`. No test data are read
-and no test-driven tuning is allowed. The resulting config must be delivered to Cemre (E1) and
-Berra (E3) before test evaluation; **currently no frozen classical config exists**.
+The tuner reads only rows with `split == "val"` and `kind == "photo"`, refuses the test split,
+verifies manifest SHA-256 and EXIF-transposed dimensions, and maximizes **macro F1** under Cemre's
+E1 matching rule (same class, `IoU >= 0.5`, highest-IoU greedy matching with deterministic ID
+tie-break). Selected validation-frozen parameters (`config_sha256: 527a829a2350…`):
+`gaussian_ksize=7`, `gaussian_sigma=1.5`, `canny_low=70.0`, `canny_high=180.0`, `close_ksize=5`,
+`close_iterations=2`, `approx_epsilon_ratio=0.04`, `min_area_fraction=0.02`, `dedup_iou=0.5`,
+`dark_v_max=80`, `colored_sat_min=40`, `dark_fraction_threshold=0.25`, `mean_sat_threshold=40.0`,
+`colored_fraction_threshold=0.02`.
+
+- **Validation metrics (24 val photos):** `macro_f1 = 0.2581`, `mean_iou = 0.7878`, `predicted_boxes = 12`.
+- **Official E1 test metrics (24 test photos, `docs/cemre/e1-test/metrics.json`):**
+  - Classical DIP: `TP = 9`, `FP = 6`, `FN = 15`, overall `precision = 0.6000`, `recall = 0.3750`,
+    `F1 = 0.4615`, `mean_iou = 0.7856` (`screen`: `TP=9, FP=5, FN=15, P=0.6429, R=0.3750, F1=0.4737`;
+    `paper_document`: 0 GT in test per D-G2-3, 1 FP).
+  - YOLO11n comparison (Cemre, `conf=0.70`): `TP = 24`, `FP = 0`, `FN = 0`, `precision = 1.0000`,
+    `recall = 1.0000`, `F1 = 1.0000`, `mean_iou = 0.9654`.
+  - **Limitation (D-G2-3):** Printed `paper_document` appears in 4 validation photos (Çağlar) and
+    **0 test photos**; `paper_document` test recall cannot be evaluated on split v1.
 
 ## 3. Local Gradio application (Proposal V6 §3.7, BG-C1 §3)
 
@@ -228,22 +236,25 @@ production success.
   replacement protocol; clean images can be flagged and embedded images missed, and non-RGB /
   JPEG inputs are explicitly unsupported.
 
-## 5. Development evidence (not experimental results)
+## 5. Integration & end-to-end demo evidence (`integration/v1`, 2026-12-21)
 
-Synthetic CPU tests and development smoke runs only (full outputs in `docs/handoffs/deniz.md`):
-
-- `python -m pytest -q tests/test_imaging.py tests/test_classical.py tests/test_app.py` —
-  stub-based UI tests plus real classical detector/loader; full suite output recorded in the
-  handoff.
-- Synthetic method figure: `docs/deniz/figures/classical_stages.png` generated by
-  `python docs/deniz/make_method_figure.py` (synthetic scene, not a photo).
-- Merged scratch-worktree development smoke (not committed; actual modules from other branches
-  merged locally): canonical loader + real classical detector + real Tesseract 5 (`tur+eng`
-  local tessdata) + Berra redaction/export/verification + Çağlar score (`not_calibrated` without
-  threshold file, calibrated label with a temporary test threshold) produced a PNG export with
-  only `IHDR/IDAT/IEND` chunks and appended no EXIF; see handoff §3.
-- No E1/E2/E3/E4 official metrics and no frozen validation configs exist. Real photos, labels,
-  split, YOLO weights, frozen OCR/margin/E4 threshold and validation tuning remain pending.
+- **Full integrated test suite:** `TESSDATA_PREFIX="$PWD/.venv/tessdata" python -m pytest -q tests tests/ui_e3.py`
+  passed **416/416 tests** (including Berra's `d5acaed` E3 record patch in `blackglass/app.py` and
+  `tests/ui_e3.py`). Local Gradio server launch (`127.0.0.1:7869`, `share=False`) returned HTTP 200.
+- **Real validation DIP figure:** `docs/deniz/figures/classical_stages.png` and
+  `docs/deniz/figures/overlay_val_real.png` generated from `student_form_007__oguz__01.JPG`
+  (`split=val`) with the frozen `configs/validation-selected/classical_detection.json` (`IoU = 0.817`).
+- **End-to-end demo walkthroughs (`docs/deniz/demo/`):**
+  - `demo_val_photo_chain.png` (`hr_table_008__oguz__01.JPG`, `photo/classical` + frozen
+    `classical_detection.json` + frozen `ocr_preprocessing.json` + Berra redaction/PNG export/re-OCR
+    verification + original-byte JPEG E4 unsupported status).
+  - `demo_val_screenshot_chain.png` (`email_view_001.png`, `screenshot` bypass + frozen
+    `e4_threshold.json` original-byte E4 preview `"No LSB signal flagged"` + frozen
+    `ocr_preprocessing.json` + Berra redaction/PNG export/re-OCR verification).
+  - Note on pending external inputs: `weights/yolo11n_blackglass.pt` (from Cemre via Drive) and
+    `configs/validation-selected/e3.json` (from Berra after E3 validation tuning) were not yet
+    present in the local checkout during this run, so the photo demo used the frozen classical
+    detector and the app's explicitly labelled 4 px development default margin.
 
 ## 6. References (APA 7)
 

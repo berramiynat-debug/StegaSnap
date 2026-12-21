@@ -1,5 +1,23 @@
 # Technical handoff — Deniz (classical DIP, canonical visible loader, Gradio UI)
 
+## 2026-12-21 Final Integration Update (`integration/v1`)
+
+- **Status:** **READY FOR FINAL DELIVERY** (D1–D5 complete; G2/G3 unblocked and completed).
+  - **D1 (Photos & Labels):** All 36 Deniz photos (`train` split) verified against frozen `manifests/dataset_manifest.csv` (`284e7cdaaf0d`), all 36 YOLO `.txt` screen labels delivered (`f478a57`), passed Cemre's member QA (36/36) and full 172/172 dataset QA. Completed 2nd-reviewer visual QA of 20-sample control package + 9 `deniz03` closed-TV frames (`QA.csv`, 20/20 `pass`).
+  - **D2 (Classical DIP & E1):** Validation-only tuning completed on 24 `val` photos (`extended` grid, 28 candidates) → frozen `configs/validation-selected/classical_detection.json` (`81735d5`, val Macro F1 `0.2581`, mean IoU `0.7878`). Official E1 test evaluation completed by Cemre (`docs/cemre/e1-test/metrics.json`: classical precision `0.6000`, recall `0.3750`, F1 `0.4615`, mean IoU `0.7856`, 9/24 TP vs YOLO11n 24/24).
+  - **D3/D4 (Gradio UI & D-G4-1 review):** Reviewed Berra's E3 record patch (`d5acaed`) in `blackglass/app.py` — no issues found. Full integrated test suite `TESSDATA_PREFIX="$PWD/.venv/tessdata" python -m pytest -q tests tests/ui_e3.py` passed **416/416**. Local Gradio launch (`127.0.0.1:7869`, `share=False`) verified HTTP 200.
+  - **D-G0-15 approval:** Approved by Deniz (`2026-12-21`).
+  - **D5 (Figures, Demo, Method & Slides):**
+    - Replaced synthetic figures with real validation DIP pipeline figures (`docs/deniz/figures/classical_stages.png`, `docs/deniz/figures/overlay_val_real.png` from `student_form_007__oguz__01.JPG`, IoU `0.817`) and updated `docs/deniz/METHOD.md`.
+    - Captured end-to-end demo walkthroughs under `docs/deniz/demo/` (`demo_val_photo_chain.png`, `demo_val_screenshot_chain.png`, `val_photo_redacted.png`, `val_screenshot_redacted.png`, `demo_summary.json`) using frozen `classical_detection.json`, `ocr_preprocessing.json`, and `e4_threshold.json`.
+    - Prepared Deniz slide deck text in `docs/deniz/SLIDES.md` for Berra to merge into `presentation.pdf`.
+  - **Pending external inputs (non-blocking for Deniz's push):**
+    - `weights/yolo11n_blackglass.pt` (from Cemre via Drive, SHA-256 `1bcfb826…3e33`) and `configs/validation-selected/e3.json` (from Berra after E3 val tuning) — once delivered, YOLO/E3 UI demo screenshots can be refreshed if desired, and Deniz will co-verify the final delivery archive (`FinalProject_BLACKGLASS.zip`) with Oğuz in a clean environment.
+
+---
+
+### Original 2026-12-15 Development Handoff (superseded by 2026-12-21 update above)
+
 - **Contract:** BG-C1/1, `docs/contracts/BG-C1.md`, SHA-256
   `ffca0d1a203ac1816e86d3f5b35d4099acd69f0db7abfaaf0f0e28b6d06910b5` (rechecked 2026-12-15).
 - **Branch:** `feature/deniz-dip-ui` (not pushed) · **base:** `59947b9` (`origin/feature/oguz-data-e4`)

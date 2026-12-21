@@ -1,0 +1,52 @@
+{
+  "runs": [
+    {
+      "name": "val_photo",
+      "file": "hr_table_008__oguz__01.JPG",
+      "mode": "photo",
+      "backend": "classical",
+      "ocr_preprocessing": "gray_scale2x",
+      "score_text": "**PNG steganalysis preview (original bytes):** LSB check unavailable: not a PNG file\n- Status: `unsupported`\n- Threshold: `0.028732`\n- Scope: tested synthetic LSB-replacement protocol on supported original 8-bit RGB PNG pixels only. This is not a generic hidden-data detector or a privacy guarantee; false positives and false negatives are possible. The score always refers to the original uploaded bytes, never to a masked/redacted image.",
+      "score_provenance": "threshold=0.0287319 from configs/validation-selected/e4_threshold.json (sha256 09e9bd037a7e)",
+      "detect_status": "ok",
+      "detect_message": "Detection completed: 1 region(s) via photo/classical. classical config: configs/validation-selected/classical_detection.json (sha256 4bc04a386bb5)",
+      "detection_provenance": "classical config: configs/validation-selected/classical_detection.json (sha256 4bc04a386bb5)",
+      "n_regions": 1,
+      "ocr_status": "ok",
+      "ocr_message": "OCR completed: 18 line(s), 165 word(s). preprocessing=gray_scale2x; config: frozen configs/validation-selected/ocr_preprocessing.json (sha256 b14f10ba3988)",
+      "ocr_provenance": "preprocessing=gray_scale2x; config: frozen configs/validation-selected/ocr_preprocessing.json (sha256 b14f10ba3988)",
+      "n_lines": 18,
+      "selected_lines_count": 3,
+      "redact_status": "partial",
+      "redact_message": "Masked 3 selection(s), margin 4 px (development default margin 4 px (no frozen validation E3 config)); exported 10919677 bytes to blackglass_redacted_run0004_c0e5d372_001.png. Re-OCR still reads or matches at least one selected target under the current rule (masked-crop CER <= 0.2 or any target token in full-image OCR, including another line); review the masked result and per-target evidence.",
+      "margin_px": 4,
+      "margin_provenance": "development default margin 4 px (no frozen validation E3 config)",
+      "verification_text": "**Re-OCR verification status: `ok`**\n- `classical_000/l004`: readable=no (mode=raw, cer=1.0)\n- `classical_000/l005`: readable=yes (mode=raw, cer=1.0, matched_tokens=0, 011, Pazarlama, repeated=true)\n- `classical_000/l006`: readable=yes (mode=raw, cer=1.0, matched_tokens=0, 011, 93, repeated=true)\n- `classical_000/l004`: readable=no (mode=adaptive, cer=1.0)\n- `classical_000/l005`: readable=yes (mode=adaptive, cer=0.9764705882352941, matched_tokens=0, Pazarlama, repeated=true)\n- `classical_000/l006`: readable=yes (mode=adaptive, cer=1.0, matched_tokens=0, 2, 93, repeated=true)\n**Warning:** re-OCR still reads or matches at least one selected target. A match elsewhere on the page is not residual text inside the mask; review the per-target evidence and masked pixels, and consider a larger selection/margin if the masked crop itself is still read.\nThe current verification rule flags a target when its masked crop has CER <= 0.2 OR any token of its reference text (for example a common label such as `No:`) appears anywhere in the full-image OCR output, including on another line.\nRe-OCR is an OCR proxy for the selected targets; a negative observation cannot prove that no other text remains or establish privacy.",
+      "export_bytes": 10919677
+    },
+    {
+      "name": "val_screenshot",
+      "file": "email_view_001.png",
+      "mode": "screenshot",
+      "backend": "classical",
+      "ocr_preprocessing": "clahe",
+      "score_text": "**PNG steganalysis preview (original bytes):** No LSB signal flagged\n- Status: `ok`\n- Score: `0.980510`\n- Threshold: `0.028732`\n- Scope: tested synthetic LSB-replacement protocol on supported original 8-bit RGB PNG pixels only. This is not a generic hidden-data detector or a privacy guarantee; false positives and false negatives are possible. The score always refers to the original uploaded bytes, never to a masked/redacted image.",
+      "score_provenance": "threshold=0.0287319 from configs/validation-selected/e4_threshold.json (sha256 09e9bd037a7e)",
+      "detect_status": "ok",
+      "detect_message": "Detection completed: 1 region(s) via screenshot. screenshot bypass: full-image screen region (detector not called)",
+      "detection_provenance": "screenshot bypass: full-image screen region (detector not called)",
+      "n_regions": 1,
+      "ocr_status": "ok",
+      "ocr_message": "OCR completed: 50 line(s), 163 word(s). preprocessing=clahe; config: frozen configs/validation-selected/ocr_preprocessing.json (sha256 b14f10ba3988)",
+      "ocr_provenance": "preprocessing=clahe; config: frozen configs/validation-selected/ocr_preprocessing.json (sha256 b14f10ba3988)",
+      "n_lines": 50,
+      "selected_lines_count": 3,
+      "redact_status": "partial",
+      "redact_message": "Masked 3 selection(s), margin 4 px (development default margin 4 px (no frozen validation E3 config)); exported 141250 bytes to blackglass_redacted_run0005_46f39cb4_001.png. Re-OCR still reads or matches at least one selected target under the current rule (masked-crop CER <= 0.2 or any target token in full-image OCR, including another line); review the masked result and per-target evidence.",
+      "margin_px": 4,
+      "margin_provenance": "development default margin 4 px (no frozen validation E3 config)",
+      "verification_text": "**Re-OCR verification status: `ok`**\n- `screenshot_000/l000`: readable=no (mode=raw, cer=0.975)\n- `screenshot_000/l035`: readable=yes (mode=raw, cer=0.9787234042553191, matched_tokens=Güçlü, Leyli, repeated=true)\n- `screenshot_000/l036`: readable=yes (mode=raw, cer=0.9591836734693877, matched_tokens=Demir, Zebirce)\n- `screenshot_000/l000`: readable=no (mode=adaptive, cer=0.975)\n- `screenshot_000/l035`: readable=yes (mode=adaptive, cer=0.9787234042553191, matched_tokens=Güçlü, Leyli, repeated=true)\n- `screenshot_000/l036`: readable=yes (mode=adaptive, cer=1.0, matched_tokens=Demir, Zebirce)\n**Warning:** re-OCR still reads or matches at least one selected target. A match elsewhere on the page is not residual text inside the mask; review the per-target evidence and masked pixels, and consider a larger selection/margin if the masked crop itself is still read.\nThe current verification rule flags a target when its masked crop has CER <= 0.2 OR any token of its reference text (for example a common label such as `No:`) appears anywhere in the full-image OCR output, including on another line.\nRe-OCR is an OCR proxy for the selected targets; a negative observation cannot prove that no other text remains or establish privacy.",
+      "export_bytes": 141250
+    }
+  ]
+}
