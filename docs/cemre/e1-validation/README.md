@@ -20,7 +20,9 @@ YOLO11n doğrulamada 24 nesnenin tamamını buldu. Deniz’in 28 seçenek arası
 
 172 fotoğrafın etiket kontrolü geçti. Codex, kutular çizilmiş küçük önizlemelerin tamamını taradı. Belirgin bir sınıf hatası görmedi. [20 örneğin tamamı](QA.csv) ikinci bir ekip üyesi tarafından uygun bulundu. Oğuz Çetin 16 örneği, Cemre Karabulut ise Oğuz’un etiketlediği dört örneği onayladı. Oğuz, Berra’nın `email_view_002__berra__03` çekiminde alt kenarın menteşeye biraz indiğini not etti.
 
-[Deniz’in ek kontrolünde](QA_deniz.csv) aynı 20 örneğin tamamı uygun bulundu. Deniz’in kendi dört çekimini Oğuz da kontrol etti. İki liste aynı örnekleri kapsıyor. Deniz ayrıca `deniz03.jpg` içindeki dokuz karede kapalı TV’lerin etiketlenmediğini doğruladı. Bu kontrolün sonucu CSV’de `invoice_003__deniz__03.jpg` satırında kayıtlı.
+[Deniz’in ek kontrolünde](QA_deniz.csv) aynı 20 örneğin tamamı uygun bulundu. Deniz’in kendi dört çekimini Oğuz da kontrol etti. Üç kontrol listesi aynı 20 örneği kapsıyor. Deniz ayrıca `deniz03.jpg` içindeki dokuz karede kapalı TV’lerin etiketlenmediğini doğruladı. Bu kontrolün sonucu CSV’de `invoice_003__deniz__03.jpg` satırında kayıtlı.
+
+[Çağlar’ın ek kontrolünde](QA_caglar.csv) diğer dört üyeye ait 16 örnek kabul edildi. Kendi dört örneğini boş bıraktı. Bu dört örnek Oğuz ve Deniz tarafından onaylanmıştı. Çağlar, dokuz karede kapalı TV’nin etiketlenmediğini ve laptop ekranının etiketlendiğini doğruladı. Berra’nın menteşe notu için düzeltme gerekmediğini belirtti. Etiketler ve deney sonuçları değişmedi.
 
 Ekranda gösterilen belge ekran sınıfında. Kapalı TV kapsam dışında. 76 HEIC görüntüsü yön bilgisi uygulandıktan sonra PNG olarak hazırlandı.
 
@@ -82,3 +84,12 @@ Yeni kayıtta YOLO için `config.yolo_conf` ve `inputs.weights.sha256`, klasik y
 **Windows uyumluluğu** — Deniz’in ayar kaydı, Git’teki LF satır sonlarıyla hesaplanmış etiket özetini içeriyor. Windows kopyasındaki CRLF farklı bir özet üretiyor. 172 özgün Git dosyasını ayrı bir klasöre çıkardık ve yalnızca satır sonlarının değiştiğini doğruladık. Bu dosyalarla etiket, manifest, bölünme ve parametre kontrolleri geçti. Resmî çalıştırmada aynı özgün etiketleri kullanın. Ekipçe `.gitattributes` içine `data/labels/*.txt text eol=lf` eklemeyi değerlendirin.
 
 Etiketler değişirse eğitimi ve eşik seçimini yeniden değerlendirin. E3 ayar uyumunu doğrulayıp birleşik testleri tekrar çalıştırın.
+
+## Ek teknik inceleme · Test sonrası
+
+[Berra’nın ilettiği CSV](QA_berra_codex.csv) aynı 20 örneğe ait. İnceleyen alanı Codex olduğu için bu kayıt insan onayından ayrı tutuldu. 18 kabul, bir düzeltme önerisi ve bir yeniden inceleme isteği var. Kayıt, Deniz’in 03 çekimlerindeki dokuz kapalı TV’nin etiketlenmediğini de bildiriyor.
+
+- `email_view_002__berra__03` için alt kenar menteşeye uzanıyor. Oğuz ve Çağlar küçük taşmayı not ederek kabul etmişti. Codex alt kenarı daraltmayı önerdi.
+- `student_form_002__oguz__04` için üst çerçevenin bir kısmı karanlıkta kutu dışında kalıyor olabilir. Orijinal görüntünün parlaklık profilinde kutunun üst kenarından önce koyu bir bant görülüyor. Cemre ve Deniz bu örneği kabul etti. Çağlar aydınlık panelle uyumu ayrıca doğruladı.
+
+İki görüntü de test kümesinde. Resmî sürümün kutuları ve sonuçları korunmuştur. Ekip farklı bir karar verirse gerekçeyi kaydedip yeni etiket sürümünü ayrı tutmalıdır.

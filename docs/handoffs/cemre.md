@@ -11,6 +11,24 @@
 
 ---
 
+## Current delivery status
+
+| Work | Evidence | Status |
+|---|---|---|
+| C1 · Labels and QA | [172 label checks, 20 sampled reviews and follow-up notes](../cemre/e1-validation/README.md) | COMPLETE |
+| C2 · Training and CPU validation | [Threshold](../../configs/validation-selected/yolo_threshold.json) and [Python 3.11 repeat](../cemre/e1-validation/cpu_311.json) | COMPLETE |
+| C3 · E1 evaluation | [24 test photos and error analysis](../cemre/e1-test/README.md) | COMPLETE |
+| C4 · Report and presentation contribution | [Report text](../cemre/report-e1.md), [speaker notes](../cemre/sunum.md), [offline demo](../cemre/demo.html) | IMPLEMENTED_INTEGRATION_PENDING |
+| G4 · Team packaging | Merge, model distribution, final report and presentation assembly | MANUAL_ACTION_REQUIRED |
+
+The model is distributed separately. Verify the checksum in the E1 run manifest before loading it. The report text is in English and the presenter notes are in Turkish. The demo uses recorded measurements and requires no photo access. The real E1 test was run once.
+
+### Merge rehearsal
+
+An isolated integration preview started from Oğuz `f3aa1e5` (including Çağlar), then considered Cemre `93dbc8f`, Deniz `81735d5` and Berra `2352913`. For the selected tests it retained Cemre's detection and E1 files, Deniz's classical detector, Berra's E2 cohort integration and E2 tests, and the longer `target_ids.py` from Oğuz's branch with the converter. Keep Çağlar's additional regression cases when reconciling the E2 test files. The preview did not test the union of both E2 suites.
+
+Two E3 tests still read the historical manifest location. A separate proposed reader update passed the selected E1, classical, E2, target ID and E3 checks in the preview (144 passed, one real OCR test skipped because Tesseract 5 with Turkish and English was unavailable). The proposal has not been applied to Berra's branch. This was not a full test of a merged main branch.
+
 ## 21 December 2026 — E1 delivery
 
 The [official test report](../cemre/e1-test/README.md) and [validation report](../cemre/e1-validation/README.md) supersede the preliminary results below. E1 ran once on 24 test photos with Cemre's `6b5f48b` and Deniz's `81735d5` detector and loader. No paper ground truth was present. Keep the validation-selected settings fixed. Use the LF label blobs from each owner and check the weight digest before inference.
@@ -65,7 +83,8 @@ Tests on the Cemre branch passed (40 E1, 137 total). The separate combined E1, c
 
 ---
 
-## Original handoff of 12 December 2026
+<details>
+<summary>Historical handoff of 12 December 2026, including superseded blockers</summary>
 
 Sections 1–7 below record the initial state. The dated follow-ups above supersede
 the original test counts, dataset estimates, blockers and setup instructions.
@@ -219,3 +238,5 @@ the original test counts, dataset estimates, blockers and setup instructions.
 - Upgrades `blackglass/eval/e1.py` with highest-IoU greedy matching, error coverage (`incomplete: true`), unique run directories, `per_sample.csv`, `per_class.csv`, `matches.csv`, and `run_manifest.json`.
 - Adds `docs/handoffs/cemre.md` with full traceability table and gate readiness.
 - Test evidence: `python -m pytest tests/test_e1.py -v` → **9 passed in 1.40s**. Note: Oğuz's `tests/test_smoke.py:25` fails only because `e1` now exists.
+
+</details>
