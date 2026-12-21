@@ -8,5 +8,7 @@ configs/validation-selected/* -text
 data/labels/*.txt text eol=lf
 # Preserve the published checksum across Windows and Linux checkouts.
 data/annotations/berra/targets_test.jsonl text eol=lf
+# E2/E3 records pin the merged target files by SHA-256; keep LF on every checkout.
+data/annotations/targets_*.jsonl text eol=lf
 # Keep git apply context stable on Windows.
 docs/berra/deniz_e3.patch text eol=lf
