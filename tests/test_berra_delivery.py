@@ -1,11 +1,13 @@
 """Check Berra's split v1 handoff offline, without passing ground truth to a model."""
 
 import csv
+import json
 from pathlib import Path
 
 from blackglass.data import manifest
 from blackglass.detection.labels import load_yolo_boxes
 from blackglass.eval import e2
+from blackglass.eval.target_ids import canonical_id
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,3 +40,25 @@ def test_berra_targets_cover_v1_assignments(monkeypatch):
     report = e2.check_cohort(targets, photos, "test")
     assert report["complete"] and report["required_targets"] == report["covered_targets"] == 72
     assert all(t.status == "verified" for t in targets)
+
+
+def test_screenshot_review_forms_match_v1_without_transcriptions():
+    rows = manifest.read_csv(ROOT / e2.DEFAULT_MANIFEST, manifest.MANIFEST_COLUMNS)
+    for split in ("val", "test"):
+        expected = {}
+        for row in rows:
+            if row["kind"] != "screenshot" or row["split"] != split:
+                continue
+            template = json.loads((ROOT / row["gt_path"]).read_text(encoding="utf-8"))
+            for line in template["lines"]:
+                if line["targets"]:
+                    key = row["image_id"], canonical_id(row["template_id"], line["line_id"])
+                    expected[key] = Path(row["relative_path"]).name, line["bbox"]
+        with (ROOT / f"docs/berra/screenshot_review_{split}.csv").open(encoding="utf-8", newline="") as stream:
+            form = list(csv.DictReader(stream))
+        assert len(form) == len(expected) == 38
+        for item in form:
+            key = item["image_id"], item["target_id"]
+            assert expected.pop(key) == (item["file"], [int(item[k]) for k in ("x1", "y1", "x2", "y2")])
+            assert all(item[k] == "" for k in ("reference_text", "status", "annotator", "verified_by", "notes"))
+        assert not expected

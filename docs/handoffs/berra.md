@@ -1,12 +1,12 @@
 # BLACKGLASS technical handoff — Berra
 
-20 December 2026 · COMP 4360 · feature/berra-redaction-e3 · redaction, export, verification, RQ3
+21 December 2026 · COMP 4360 · feature/berra-redaction-e3 · redaction, export, verification, RQ3
 
 ## Scope and gate decision
 
 **G1 implementation is available for integration. G0 is still open at team level. G2 and G3 are blocked.** No margin was selected, no official test measurements were obtained and no model was trained here. The project is a local prototype. A clean PNG structure and a negative OCR observation cannot establish privacy.
 
-Reviewed the complete Berra work package, common BG-C1, integration runbook, Proposal V6 (7 Dec, pp. 1–9), capture guide (10 Dec, pp. 1–4), decisions, status board, Oğuz, Cemre and Çağlar handoffs and the 13 Dec cross-review. BG-C1/1 matches the common text in all five packages and runbook, SHA-256 `ffca0d1a203ac1816e86d3f5b35d4099acd69f0db7abfaaf0f0e28b6d06910b5`. D-G0-1 records Oğuz's 12 Dec report of written instructor approval. Oğuz still needs to file the evidence. Development follows the available G0 interfaces and the integration review. It does not close team sign-off.
+Reviewed the Berra work package, BG-C1, integration runbook, Proposal V6 (7 Dec, pp. 1–9), capture guide (10 Dec, pp. 1–4), team decisions, handoffs and integration reviews. BG-C1/1 matches the common text in the five packages and runbook, SHA-256 `ffca0d1a203ac1816e86d3f5b35d4099acd69f0db7abfaaf0f0e28b6d06910b5`. Oğuz corrected the earlier instructor approval entry. The instructor gave verbal approval and written evidence remains unavailable. See [Oğuz's updated D-G0-1 record](https://github.com/berramiynat-debug/StegaSnap/blob/f3aa1e5d5828d8c27f25ff8ba748fd03e04bba16/docs/decisions.md#d-g0-1--instructor-approval-proposal-v6-p-9).
 
 - Base `e70ae6836ea3ce01f232a7d4b0eebe7d6244ea4e` includes Çağlar `c7ff83f` and Oğuz `59947b9`. Code revision `107ea669049127a1458ffdc54488f67b9ad14b46`. Use `git rev-parse HEAD` for the enclosing documentation revision.
 - Integration base `f2490c1`. This branch incorporates Cemre's E1, YOLO and supporting files from `a798bc3` and Deniz's classical detector, imaging and tests from `feature/deniz-dip-ui`. The E2 coverage check matches Çağlar's `5b9f364`. Commit `bcf5db7` contains the 20 active labels. The integration is ready for owner review on `feature/berra-redaction-e3`.
@@ -30,6 +30,8 @@ The 15 December QA hashes match all 40 separate local files. D-G2-1 confirms Oğ
 The 20 active screen labels were published in [bcf5db7](https://github.com/berramiynat-debug/StegaSnap/commit/bcf5db736badf1523ad78fbc48fd02158118070a). Member QA passed for all 20. Cemre's [sample review](../reviews/2026-12-20_cemre_cross_review.md) still requires a second human reviewer. The [v1 assignments](../../manifests/transcription_assignments.csv) give Berra four test photos of `email_view_002` and no validation photos. Berra Mıynat verified all 72 lines in [the test JSONL](../../data/annotations/berra/targets_test.jsonl). The [audit](../berra/QA_2026-12-20.md#berras-test-targets) records the file checksum and checks.
 
 ## B2/B3 integration for Deniz and Çağlar
+
+[21 December integration checks](../berra/INTEGRATION_2026-12-21.md) reproduce and repair a mismatch between the E3 freeze and Deniz's UI reader. Use the patch there on the integrated UI tree. The opt-in tests cover both frozen detector backends and real Tesseract verification of line, region and manual selections through Deniz's controller.
 
 Use immutable, oriented H×W×3 uint8 RGB and current BG-C1 records. Reset IDs and downloads whenever the upload or inference configuration changes. Construct manual choices on the server for the current run. Convert display rectangles with `map_box(coords, (W,H), scale=(sx,sy), padding=(px,py), offset=(ox,oy))`. Normalized boxes use scale `(1/W,1/H)`. OCR and detector boxes already use canonical pixels. Reject invalid choices and stale manual events before rendering a download.
 
@@ -85,6 +87,8 @@ E2 reuses the frozen `crop_pad_px` and rejects a different `--pad`. E3 records `
 One run owns one lazy `YoloDetector` and an in-memory cache of immutable region tuples keyed by image ID, verified image SHA-256, backend, detector file SHA-256 and optional weight digest. A valid empty result is reusable. Failures remain unavailable. Each margin recomputes selection OCR, reference crops, masks, PNG encoding, decoding and post-export OCR. Screenshots bypass photo detection.
 
 ## Test evidence and reproduction
+
+The 21 December run passed all 270 branch tests and all 30 tests in the isolated patched Gradio UI run. See the [integration audit](../berra/INTEGRATION_2026-12-21.md#denizs-ui-and-the-e3-validation-record) for provenance and reproduction.
 
 ### 20 December feedback
 
@@ -151,21 +155,21 @@ The initial run used some older packages and passed 182 tests. After pin alignme
 | B1, BG-C1 §7 | Shared folder filename check | 40 of 40 canonical names visible, one extra name flagged for ingestion QA | COMPLETE |
 | B1, BG-C1 §7 | Printed media and shared file contents | Hashes and duplicate resolved. D-G2-3 keeps the 20 additional screen captures outside v1. | COMPLETE |
 | B1, D-G0-6/8 and D-G2-2 | Personal labels and test references | 20/20 labels passed member QA. 72/72 human-verified lines passed the shared check. See `tests/test_berra_delivery.py`. | COMPLETE |
-| B1, BG-C1 §2 | Team visual sample | Cemre documented four Berra examples. A second human reviewer is still required for the visual annotation check. | MANUAL_ACTION_REQUIRED |
+| B1, BG-C1 §2 | Team visual sample | Cemre documented four Berra examples. Oğuz reports reviewing 16 team samples and lists four of his own awaiting another reviewer. See the 21 December integration audit. | MANUAL_ACTION_REQUIRED |
 | B2, V6 §§3.1, 3.7 | `map_box`, `resolve_selections` | `test_current_run_and_geometry`, `test_invalid_before_margin` cover stale ID, padding, offset, scaling, malformed and outside boxes | COMPLETE |
 | B2, V6 §§3.4, 3.8 | `redact`, `expand_box`, `union_mask` | `test_union_clip_rgb_and_immutability`, `test_invalid_options` verify exact inside and outside, original, overlap, clipping, no-op and RGB | COMPLETE |
 | B2, V6 §3.4 | `export_png`, `decode_export` | `test_clean_export_crc_and_trailing_bytes` covers metadata, RGB8, integrity, bounds and pixel equality | COMPLETE |
 | B3, V6 §§3.3–3.4 | `verify_redaction`, original OCR proxy | `test_verify_decodes_export_and_handles_partial`, `test_missing_baseline`, `test_real_cpu_tesseract` and three demo variants | COMPLETE |
-| B3, V6 §3.7 | Actual UI validation, download invalidation | Integration example provided, Deniz's app required | IMPLEMENTED_INTEGRATION_PENDING |
+| B3, V6 §3.7 | UI controller and download invalidation | Real Tesseract in the controller, E3 freeze compatibility checked for both backends. Integrated browser rehearsal pending. | IMPLEMENTED_INTEGRATION_PENDING |
 | B4, V6 §5 RQ3 | `evaluate_image`, `_readings`, `_pipeline` | `test_all_conditions_and_miss_use_export_and_same_crop`, `test_real_four_conditions_on_fictional_screen` | COMPLETE |
 | B4, D-G0-14 | Shared CER, exact token evidence and repeated hits | `test_readability_or_boundary_normalization_and_collisions` covers 0.2, >1, OR, NFC, punctuation and failures | COMPLETE |
 | B4, V6 §5 | `summarize` and failure rows | `test_failures_bounds_and_zero_denominator` and unchanged missed targets | COMPLETE |
 | B4, BG-C1 §4 | Frozen group checks, loader, validation-only selection and unique run files | `test_bad_inputs_block_before_ocr`, `test_missing_photo_cannot_silently_shrink_cohort`, `test_heic_loader`, `test_cli_tuning_freeze_and_outputs` with injected OCR | COMPLETE |
-| B4, G2 | Actual detector, policy and margin selection | Requires agreed D-G0-15, split, verified validation GT, detector settings and validation-selected OCR | BLOCKED |
-| B4, G3 | Official test E3 and qualitative review | Freeze and test cohort missing | BLOCKED |
+| B4, G2 | Actual detector, policy and margin selection | Needs D-G0-15, 38 reviewed validation screenshot lines, merged targets, matching image files and selected detector/OCR records | BLOCKED |
+| B4, G3 | Official test E3 and qualitative review | Needs the E3 validation freeze, 38 reviewed test screenshot lines, merged test targets and matching image files | BLOCKED |
 | B5, BG-C1 §6 | Handoff, method, references, CPU fallback and slide text | This document, METHOD.md and executed offline_demo.py | COMPLETE |
 | B5, D-G0-12 | Technical review of Cemre's E1 and integration guidance | [Review and reproducible threshold example](../reviews/2026-12-20_cemre_cross_review.md). The E3 reader reproduced the correct synthetic winner. B-1 diagnostic and B-3 model reuse tested. | COMPLETE |
-| B5, G4 | Joint abstract, discussion, full report consistency review and rehearsal | Need E1–E4 evidence, team draft, confirmed IDs, deck and integrated UI | BLOCKED |
+| B5, G4 | Joint abstract, discussion, full report consistency review and rehearsal | [Editorial draft](../berra/REPORT_DRAFT.md) ready for integration. Need official E1–E4 artifacts, joint review and presentation rehearsal. | BLOCKED |
 | D-G0-13 | Berra workstation dependency versions | 35 version entries checked, zero mismatches. No changes to Oğuz's files | COMPLETE |
 | G4 | Clean archive reproduction | Separate machine or clean environment required for Oğuz's release check | BLOCKED |
 

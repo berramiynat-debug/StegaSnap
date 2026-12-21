@@ -79,6 +79,8 @@ Deniz can use the interactive example in the handoff. For a CPU-only fallback, r
 
 ## G4 editorial check
 
+The [report draft](REPORT_DRAFT.md) includes text for the joint abstract, discussion and conclusion, with an evidence checklist for the final E1–E4 report. The [21 December integration audit](INTEGRATION_2026-12-21.md) gives current label and transcription coverage and the UI check.
+
 Confirm group name and IDs with the team. Verify at least five pages, title, joint 150–200 word abstract, introduction, §4.1 DIP, §4.2 AI/ML, experimental setup, results, joint discussion, conclusion and future work, and APA references. Reconcile E1–E4 numbers with each owner's manifests, denominators and plots. Preserve the reported precision and unavailable values. Check screen and paper_document labels, figure and table numbering, cross-references, licences, slide consistency and CPU rehearsal before Oğuz packages the archive.
 
 ## References

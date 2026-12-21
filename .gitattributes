@@ -6,3 +6,5 @@ manifests/*.json -text
 configs/validation-selected/* -text
 # Preserve the published checksum across Windows and Linux checkouts.
 data/annotations/berra/targets_test.jsonl text eol=lf
+# Keep git apply context stable on Windows.
+docs/berra/deniz_e3.patch text eol=lf
