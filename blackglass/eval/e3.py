@@ -232,6 +232,7 @@ def _run_margin(root, paths, stage, out, cohort, config, params, margin, detect,
         "backend": config["backend"], "conditions": conditions, "excluded": cohort.excluded,
         "cohort": cohort.coverage, "cohort_sha256": cohort.sha256,
         "e2_crop_pad_px": config["e2_crop_pad_px"], "line_psm": config["line_psm"],
+        "ocr_timeout_s": params["timeout_s"],
         "regional_diagnostic": "B-1: positive overlap with expanded crop",
         "targets": sum(map(len, by_image.values())) + len(cohort.excluded),
         "images_by_kind": dict(Counter(images[key]["kind"] for key in by_image)),
@@ -366,6 +367,11 @@ def run(args, argv):
                           or config["validation_cohort_sha256"] != record["cohort_sha256"]):
         raise ValueError("E3 validation cohort differs from E2")
     params = ocr.resolve_config(record["params"])
+    if "ocr_timeout_s" in config:
+        timeout = config["ocr_timeout_s"]
+        if type(timeout) is not int or not 0 < params["timeout_s"] <= timeout:
+            raise ValueError("E3 OCR timeout must be a positive integer at least as long as E2's timeout")
+        params["timeout_s"] = timeout
     info = ocr.readiness(params)
     if not info["ready"]:
         raise ValueError("Tesseract 5 or required language data unavailable")

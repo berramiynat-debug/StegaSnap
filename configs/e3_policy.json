@@ -1,0 +1,13 @@
+{
+  "policy": "bg-c1-e3/1",
+  "decision": "D-G0-15 (team approval 2026-12-21). Berra authorized the E3-only 180-second OCR execution timeout on 2026-12-21.",
+  "backend": "yolo",
+  "ocr_timeout_s": 180,
+  "detector": {
+    "weights": "weights/yolo11n_blackglass.pt",
+    "conf": 0.70,
+    "iou": 0.50,
+    "device": "cpu"
+  },
+  "candidates": [0, 2, 4, 8]
+}

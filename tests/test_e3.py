@@ -254,6 +254,37 @@ def test_cli_tuning_freeze_and_outputs(tmp_path, monkeypatch):
     assert len(list((tmp_path / "outputs/e3/test").iterdir())) == 1
 
 
+def test_cli_freezes_e3_timeout_without_changing_e2(tmp_path, monkeypatch):
+    fixture(tmp_path)
+    monkeypatch.setattr(ocr, "readiness", lambda cfg: {"ready": True, "version": "test-only"})
+
+    def read(pixels, *args, config, **kwargs):
+        assert config["timeout_s"] == 180
+        return reading("ABC12" if pixels.min() else "")
+
+    monkeypatch.setattr(ocr, "ocr", read)
+    ocr_path = tmp_path / ocr.SELECTED_CONFIG_PATH
+    ocr_bytes = ocr_path.read_bytes()
+    policy_path = tmp_path / "configs/e3_policy.json"
+    policy = json.loads(policy_path.read_text(encoding="utf-8"))
+    args = ["--root", str(tmp_path), "--split"]
+    policy_path.write_text(json.dumps(dict(policy, ocr_timeout_s=1)), encoding="utf-8")
+    assert e3.main(args + ["val", "--tune"]) == 1
+    policy_path.write_text(json.dumps(dict(policy, ocr_timeout_s=180)), encoding="utf-8")
+    assert e3.main(args + ["val", "--tune"]) == 0
+    frozen = json.loads((tmp_path / e3.CONFIG_PATH).read_text(encoding="utf-8"))
+    assert frozen["ocr_timeout_s"] == 180
+    assert frozen["ocr"]["timeout_s"] == json.loads(ocr_bytes)["params"]["timeout_s"]
+
+    # The test uses the execution budget selected in validation, even if the policy now differs.
+    policy_path.write_text(json.dumps(dict(policy, ocr_timeout_s=240)), encoding="utf-8")
+    assert e3.main(args + ["test"]) == 0
+    [directory] = list((tmp_path / "outputs/e3/test").iterdir())
+    assert json.loads((directory / "metrics.json").read_text())["ocr_timeout_s"] == 180
+    assert json.loads((directory / "run_manifest.json").read_text())["config"]["ocr"]["timeout_s"] == 180
+    assert ocr_path.read_bytes() == ocr_bytes
+
+
 @pytest.mark.parametrize("error", ["leak", "wrong_split", "hash", "duplicate", "out_of_bounds"])
 def test_bad_inputs_block_before_ocr(tmp_path, error, capsys):
     rows = fixture(tmp_path)
