@@ -150,9 +150,35 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 - **E2 tuning (val only):** stage 1 CLAHE clip x tile by mean CER of `clahe`; stage 2 block x C by
   mean CER of `adaptive`; tie-break median CER, then grid order. Frozen in
   `configs/validation-selected/ocr_preprocessing.json` before test.
-- **Status:** confirmed by Çağlar (2026-12-13), Berra and Deniz (2026-12-15, on their branches) and Oğuz
-  (2026-12-16); **pending** Cemre.
-- **Status:** confirmed by Çağlar; **pending** Berra (shares the normalisation for E3) and the others.
+- **Status:** confirmed by Çağlar (2026-12-13), Berra and Deniz (2026-12-15), Oğuz and Cemre (2026-12-16).
+  Berra's E3 uses the shared `text_metrics` implementation, tested in `107ea66`.
+
+### D-G0-15 · E3 proposal for team review (Berra, 2026-12-15)
+
+- **Detector proposal, 21 December.** Use Cemre's YOLO11n checkpoint and validation-selected confidence of 0.70 with NMS IoU 0.50 on CPU. The common validation run matched 24/24 objects with YOLO and 8/24 with classical detection. Their macro F1 values were 1.0000 and 0.2581. Use these validation observations to justify the proposed pipeline. Keep the E1 test results in the results section. Cemre and Oğuz approved YOLO with 0.70 on 21 December. Berra proposed it. Çağlar and Deniz have not confirmed yet. Record the team's final choice and remaining policy details before tuning the E3 margin. See [Cemre's validation evidence](https://github.com/berramiynat-debug/StegaSnap/blob/93dbc8f8d68a946d28ab5548bf2ffd1cbb5d7af9/docs/cemre/e1-validation/README.md).
+
+- **Status** Proposed, pending team confirmation before validation. No primary backend,
+  detector settings or margin have been frozen. Implementation reference `107ea66`.
+- **Policy** `bg-c1-e3/1`. Agree one detector with its owner. Select all OCR lines
+  from its regions, independently per raw/adaptive mode, without using annotations.
+  Designated screenshots use the full screen. Evaluate the same references in both
+  strategies, including selection misses. Keep secondary backends separate.
+- **Readability** Use D-G0-14 normalization. Crop CER ≤ 0.2 OR an exact nonempty
+  whitespace token from the reference in full-image OCR. Retain punctuation and
+  repeated tokens, flag collisions. Use the same expanded GT crop on each side of
+  the export. Any unavailable reading is unknown. Report counts and bounds.
+- **B-1 diagnostic, pending team approval (17 December)**. Çağlar's
+  [cross-review](https://github.com/berramiynat-debug/StegaSnap/blob/feature/caglar-ocr-score/docs/reviews/2026-12-15_berra_cross_review.md)
+  found a unique matching label elsewhere can survive complete coverage. For a secondary
+  measure, require positive-area intersection of the full-page OCR word with the expanded
+  target crop. Keep the CER branch. Report inside, outside, both and outside-only evidence
+  separately. The prototype writes diagnostics without affecting eligibility, the primary
+  rate, margin selection or UI decisions. Agree the overlap rule, secondary denominator
+  and UI wording before reporting a secondary result.
+- **Validation only** Proposed margins 0, 2, 4 and 8 original pixels. Minimize mean
+  residual fraction over four complete conditions, then total extra union area,
+  then margin. No selection with a missing denominator. Record the decision and
+  backend before supplying `configs/e3_policy.json`. See [Berra's handoff](handoffs/berra.md).
 
 ### D-G0-16 · Shared canonical visible loader, classical detector interface and UI boundary (Deniz, 2026-12-15)
 - **Status:** Proposed by Deniz; implementation reference `blackglass/imaging.py`,

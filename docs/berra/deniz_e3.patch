@@ -1,0 +1,96 @@
+diff --git a/blackglass/app.py b/blackglass/app.py
+--- a/blackglass/app.py
++++ b/blackglass/app.py
+@@ -162,5 +162,5 @@
+         raise ValueError(f"Configuration error: {E3_CONFIG_PATH} margin_px disagrees with validation trials")
+     frozen_inputs = data["frozen_inputs"]
+-    expected_inputs = {"manifest", "split", "ocr_config"}
++    expected_inputs = {"manifest", "split", "detector_config", "ocr_config"}
+     if backend == "yolo":
+         expected_inputs.add("weights")
+@@ -170,4 +170,12 @@
+         if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+             raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has an invalid {name} hash")
++    if backend == "classical":
++        from blackglass.detection import classical
++
++        detector_path = classical.DEFAULT_CONFIG_PATH
++    else:
++        detector_path = YOLO_THRESHOLD_PATH
++    if not detector_path.is_file() or _file_sha256(detector_path) != frozen_inputs["detector_config"]:
++        raise ValueError(f"Configuration error: {detector_path} does not match the detector frozen by {E3_CONFIG_PATH}")
+     digest = data["validation_targets_sha256"]
+     if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
+@@ -204,5 +212,5 @@
+         "weights", "conf", "iou", "device", "selected_on", "criterion", "tie_break",
+         "iou_threshold", "val_metrics", "sweep", "created_utc", "weights_sha256",
+-        "manifest_sha256",
++        "manifest_sha256", "split_file_sha256",
+     }
+     unknown = set(data) - allowed_fields
+@@ -232,5 +240,5 @@
+     if iou_threshold is not None and "iou" not in config:
+         config["iou"] = iou_threshold
+-    for key in ("weights_sha256", "manifest_sha256"):
++    for key in ("weights_sha256", "manifest_sha256", "split_file_sha256"):
+         digest = data.get(key)
+         if digest is not None and (
+@@ -263,5 +271,5 @@
+
+         frozen = {
+-            "weights": str(frozen.get("weights", yolo.DEFAULT_WEIGHTS)),
++            "weights": Path(frozen.get("weights", yolo.DEFAULT_WEIGHTS)).as_posix(),
+             "conf": float(frozen.get("conf", yolo.DEFAULT_CONF)),
+             "iou": float(frozen.get("iou", 0.50)),
+@@ -269,5 +277,5 @@
+         }
+         active = {
+-            "weights": str(active.get("weights", yolo.DEFAULT_WEIGHTS)),
++            "weights": Path(active.get("weights", yolo.DEFAULT_WEIGHTS)).as_posix(),
+             "conf": float(active.get("conf", yolo.DEFAULT_CONF)),
+             "iou": float(active.get("iou", 0.50)),
+@@ -314,5 +322,5 @@
+         config = _load_yolo_config()
+         if config is not None:
+-            provenance = f"YOLO config: {YOLO_THRESHOLD_PATH} (sha256 {_file_sha256(YOLO_THRESHOLD_PATH)[:12]})"
++            provenance = f"YOLO config: {YOLO_THRESHOLD_PATH.as_posix()} (sha256 {_file_sha256(YOLO_THRESHOLD_PATH)[:12]})"
+         else:
+             provenance = "DEVELOPMENT DEFAULTS active: YOLO module settings (no frozen validation config)"
+diff --git a/tests/test_app.py b/tests/test_app.py
+--- a/tests/test_app.py
++++ b/tests/test_app.py
+@@ -723,4 +723,5 @@
+                 "split": "b" * 64,
+                 "ocr_config": "c" * 64,
++                "detector_config": "e" * 64,
+             },
+             "validation_targets_sha256": "d" * 64,
+@@ -747,4 +748,11 @@
+     ocr_path.parent.mkdir(parents=True)
+     ocr_path.write_text(json.dumps({"selected_on": "val", "params": {}}), encoding="utf-8")
++    detector = tmp_path / classical.DEFAULT_CONFIG_PATH
++    detector.write_text(json.dumps({
++        "selected_on": "val",
++        "schema_version": classical.CONFIG_RECORD_SCHEMA,
++        "params": classical.DEFAULT_CONFIG,
++        "config_sha256": classical.config_sha256(classical.DEFAULT_CONFIG),
++    }), encoding="utf-8")
+     e3_path = tmp_path / E3_CONFIG_PATH
+     e3_path.write_text(json.dumps({
+@@ -761,4 +769,5 @@
+             "split": "b" * 64,
+             "ocr_config": hashlib.sha256(ocr_path.read_bytes()).hexdigest(),
++            "detector_config": hashlib.sha256(detector.read_bytes()).hexdigest(),
+         },
+         "validation_targets_sha256": "d" * 64,
+@@ -770,4 +779,10 @@
+     e3_record["detector"] = classical.DEFAULT_CONFIG.copy()
+     e3_path.write_text(json.dumps(e3_record), encoding="utf-8")
++    assert _default_margin()[0] == 0
++    previous = detector.read_bytes()
++    detector.write_bytes(previous + b" ")
++    with pytest.raises(ValueError, match="does not match the detector frozen"):
++        _default_margin()
++    detector.write_bytes(previous)
+     ocr_path.write_text(json.dumps({"selected_on": "val", "params": {"psm": 7}}), encoding="utf-8")
+     with pytest.raises(ValueError, match="does not match the OCR settings frozen"):

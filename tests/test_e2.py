@@ -60,7 +60,7 @@ def _manifest(root: Path, rows: list[tuple[str, str, str, str]], line_ids: tuple
 def _target(image_id: str, target_id: str, text: str = "Ayşe 123", box: object = (5, 5, 100, 30),
             status: str = "verified", **extra: object) -> dict:
     record = {"schema_version": "bg-c1-target-line/1", "image_id": image_id, "target_id": target_id,
-              "box_xyxy": list(box), "reference_text": text, "region_id": None, "status": status}
+              "box_xyxy": list(box), "reference_text": text, "region_id": None, "verified_by": "T. Reader", "status": status}
     record.update(extra)
     return record
 
@@ -77,9 +77,9 @@ def _write_inputs(root: Path, split: str = "val") -> None:
     (root / "data/annotations").mkdir(parents=True)
     lines = [
         {"schema_version": "bg-c1-target-line/1", "image_id": "photo_a", "target_id": "a/L01",
-         "box_xyxy": [5, 5, 100, 30], "reference_text": "Ayşe 123", "region_id": None, "status": "verified"},
+         "box_xyxy": [5, 5, 100, 30], "reference_text": "Ayşe 123", "region_id": None, "verified_by": "T. Reader", "status": "verified"},
         {"schema_version": "bg-c1-target-line/1", "image_id": "photo_a", "target_id": "a/L02",
-         "box_xyxy": [5, 31, 100, 39], "reference_text": "", "region_id": None, "status": "illegible"},
+         "box_xyxy": [5, 31, 100, 39], "reference_text": "", "region_id": None, "verified_by": "T. Reader", "status": "illegible"},
     ]
     (root / f"data/annotations/targets_{split}.jsonl").write_text(
         "\n".join(json.dumps(l, ensure_ascii=False) for l in lines) + "\n", encoding="utf-8")

@@ -32,32 +32,29 @@ import csv
 import hashlib
 import itertools
 import json
-import re
 import sys
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean, median
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageOps
 
 from blackglass import ocr as ocr_mod
 from blackglass.contracts import OCR_MODES, OCRStatus
 from blackglass.data.manifest import atomic_text_writer, read_csv
 from blackglass.eval import _common
-from blackglass.eval.target_ids import canonical_id, parse_canonical
+from blackglass.eval._cohort import (
+    COHORT_KINDS, TARGET_SCHEMA, Target, check_cohort, cohort_sha256, load_canonical_rgb, load_cohort, read_targets,
+)
 from blackglass.text_metrics import NORMALIZATION_POLICY, cer, edit_distance, normalize_text
 
 DEFAULT_MANIFEST = Path("manifests/dataset_manifest.csv")
 FROZEN_SPLIT = Path("manifests/split_v1.json")
 DEFAULT_CONFIG = ocr_mod.SELECTED_CONFIG_PATH
 DEFAULT_OUT = Path("outputs/e2")
-TARGET_SCHEMA = "bg-c1-target-line/1"
-TARGET_STATUSES = ("verified", "illegible")
-COHORT_KINDS = ("photo", "screenshot")  # BG-C1 §4: designated screenshot subset is eligible for E2/E3
 MANIFEST_FIELDS = ("image_id", "relative_path", "split", "kind", "width", "height", "sha256",
                    "template_id", "gt_path", "capture_group")
 LINE_PSM = 7          # Tesseract: treat the crop as a single text line
@@ -74,64 +71,11 @@ PER_SAMPLE_COLUMNS = (
 )
 
 
-@dataclass(frozen=True)
-class Target:
-    image_id: str
-    target_id: str
-    box: tuple[int, int, int, int]
-    reference: str
-    status: str
-    kind: str = ""
-
-
 # --- metrics ------------------------------------------------------------------------------------
 # CER and normalisation live in blackglass.text_metrics (shared with Berra's E3).
 normalize = normalize_text
 
 # --- inputs -------------------------------------------------------------------------------------
-
-def _valid_box(box: Any) -> bool:
-    return (isinstance(box, list) and len(box) == 4 and all(type(v) is int and v >= 0 for v in box)
-            and box[0] < box[2] and box[1] < box[3])
-
-
-def read_targets(path: Path) -> list[Target]:
-    """Read and validate target-line JSONL (D-G0-8; one rule set shared by E2 and E3)."""
-    targets, seen = [], set()
-    with path.open(encoding="utf-8") as stream:
-        for number, line in enumerate(stream, 1):
-            if not line.strip():
-                continue
-            obj = json.loads(line)
-            where = f"{path}:{number}"
-            if not isinstance(obj, dict):
-                raise ValueError(f"{where}: target record must be a JSON object")
-            if obj.get("schema_version") != TARGET_SCHEMA:
-                raise ValueError(f"{where}: schema_version must be {TARGET_SCHEMA}")
-            for field in ("image_id", "target_id"):
-                if not isinstance(obj.get(field), str) or not obj[field].strip():
-                    raise ValueError(f"{where}: {field} must be a non-empty string")
-            if not isinstance(obj.get("reference_text"), str):
-                raise ValueError(f"{where}: reference_text must be a string")
-            if "region_id" not in obj or not isinstance(obj["region_id"], (str, type(None))):
-                raise ValueError(f"{where}: region_id must be present (string or null)")
-            box = obj.get("box_xyxy")
-            if not _valid_box(box):
-                raise ValueError(f"{where}: invalid box_xyxy {box!r} (four non-negative integers, x1<x2, y1<y2)")
-            status = obj.get("status")
-            if status not in TARGET_STATUSES:
-                raise ValueError(f"{where}: invalid status {status!r}")
-            if status == "verified" and not normalize(obj["reference_text"]):
-                raise ValueError(f"{where}: verified line has empty reference_text")
-            if status == "illegible" and obj["reference_text"] != "":
-                raise ValueError(f"{where}: illegible line must have empty reference_text")
-            key = (obj["image_id"], obj["target_id"])
-            if key in seen:
-                raise ValueError(f"{where}: duplicate target {key}")
-            seen.add(key)
-            targets.append(Target(obj["image_id"], obj["target_id"], tuple(box), obj["reference_text"], status))
-    return sorted(targets, key=lambda t: (t.image_id, t.target_id))
-
 
 def read_images(manifest_path: Path) -> dict[str, dict[str, str]]:
     """Manifest rows by image_id, with the columns the cohort check needs."""
@@ -141,121 +85,6 @@ def read_images(manifest_path: Path) -> dict[str, dict[str, str]]:
             raise ValueError(f"duplicate image_id {row['image_id']!r} in {manifest_path}")
         images[row["image_id"]] = row
     return images
-
-
-def _template_boxes(root: Path, row: Mapping[str, str]) -> dict[str, list[int]]:
-    """Index line identities once per template, even if a line contains several fields."""
-    path = (root / row["gt_path"]).resolve()
-    if not path.is_relative_to(root.resolve()):
-        raise ValueError(f"{path}: template path leaves the dataset root")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    template = row["template_id"]
-    if not template or not isinstance(data, dict) or data.get("template_id") != template:
-        raise ValueError(f"{path}: template_id mismatch for {template!r}")
-    if row["kind"] == "screenshot" and (data.get("width"), data.get("height")) != (
-            int(row["width"]), int(row["height"])):
-        raise ValueError(f"{path}: screenshot dimensions differ from the template")
-    if not isinstance(data.get("lines"), list):
-        raise ValueError(f"{path}: missing template lines")
-    boxes = {}
-    seen = set()
-    for line in data["lines"]:
-        if not isinstance(line, dict) or not isinstance(line.get("targets"), list):
-            raise ValueError(f"{path}: invalid template line")
-        number = line.get("line_id")
-        if type(number) is not int or number < 0 or number in seen:
-            raise ValueError(f"{path}: invalid or duplicate line_id {number!r}")
-        seen.add(number)
-        if line["targets"]:
-            if not _valid_box(line.get("bbox")):
-                raise ValueError(f"{path}: invalid bbox for line {number}")
-            boxes[canonical_id(template, number)] = line["bbox"]
-    if not boxes:
-        raise ValueError(f"{path}: no target lines")
-    return boxes
-
-
-def check_cohort(targets: Sequence[Target], images: Mapping[str, Mapping[str, str]], split: str,
-                 root: Path | None = None) -> dict[str, Any]:
-    """Validate targets against the manifest and report the split cohort (shared E2/E3 rule).
-
-    Raises ``ValueError`` for a record that cannot be trusted: unknown image, wrong split, kind
-    outside ``photo``/``screenshot``, box outside the canonical (EXIF-oriented) image, malformed
-    manifest SHA-256, or (when ``root`` is given) an image file whose SHA-256 differs from the
-    manifest. Missing lines and images are returned so callers can decide.
-    """
-    required = sorted(k for k, r in images.items() if r["split"] == split and r["kind"] in COHORT_KINDS)
-    expected = {k: _template_boxes(root or Path.cwd(), images[k]) for k in required}
-    remaining = {k: set(expected[k]) for k in required}
-    seen_boxes = set()
-    for t in targets:
-        row = images.get(t.image_id)
-        if row is None:
-            raise ValueError(f"target {t.target_id}: image {t.image_id} not in manifest")
-        if row["split"] != split:
-            raise ValueError(f"target {t.target_id}: image {t.image_id} is in split {row['split']!r}, not {split!r}")
-        if row["kind"] not in COHORT_KINDS:
-            raise ValueError(f"target {t.target_id}: image {t.image_id} has kind {row['kind']!r}")
-        width, height = int(row["width"]), int(row["height"])
-        if not _valid_box(list(t.box)) or t.box[2] > width or t.box[3] > height:
-            raise ValueError(f"target {t.target_id}: box {t.box} is outside image {t.image_id} ({width}x{height})")
-        template = row["template_id"]
-        try:
-            parse_canonical(t.target_id, template)
-        except ValueError as exc:
-            raise ValueError(f"{t.image_id}: {exc}") from None
-        key = t.target_id
-        if key not in expected[t.image_id]:
-            raise ValueError(f"{t.image_id}: unexpected target {t.target_id!r} for {template}")
-        if key not in remaining[t.image_id]:
-            raise ValueError(f"{t.image_id}: duplicate target {key}")
-        remaining[t.image_id].remove(key)
-        if (t.image_id, t.box) in seen_boxes:
-            raise ValueError(f"{t.image_id}: duplicate box for target {key}")
-        seen_boxes.add((t.image_id, t.box))
-        # Only original template screenshots share coordinates with template ground truth.
-        if row["kind"] == "screenshot":
-            x1, y1, x2, y2 = expected[t.image_id][key]
-            if t.box[0] >= x2 or x1 >= t.box[2] or t.box[1] >= y2 or y1 >= t.box[3]:
-                raise ValueError(f"{t.image_id}: box misses screenshot line {key}")
-    missing_targets = {k: sorted(ids) for k, ids in remaining.items() if ids}
-    covered = {t.image_id for t in targets}
-    missing = [k for k in required if k not in covered]
-    used = sorted(covered)
-    for image_id in used:
-        sha = images[image_id]["sha256"]
-        if not re.fullmatch(r"[0-9a-f]{64}", sha):
-            raise ValueError(f"image {image_id}: manifest sha256 is not 64 lowercase hex digits")
-        if root is not None:
-            path = (root / images[image_id]["relative_path"]).resolve()
-            if not path.is_relative_to(root.resolve()):
-                raise ValueError(f"image {image_id}: path leaves the dataset root")
-            if _common.file_sha256(path) != sha:
-                raise ValueError(f"image {image_id}: file SHA-256 differs from the manifest")
-    return {
-        "required_images": len(required), "covered_images": len(set(required) & covered),
-        "missing_images": missing, "complete": bool(required) and not missing_targets,
-        "required_targets": sum(map(len, expected.values())), "covered_targets": len(targets),
-        "missing_targets": missing_targets,
-        "required_by_kind": {k: sum(images[i]["kind"] == k for i in required) for k in COHORT_KINDS},
-        "missing_by_kind": {k: sum(images[i]["kind"] == k for i in missing) for k in COHORT_KINDS},
-    }
-
-
-def load_canonical_rgb(path: Path) -> np.ndarray:
-    """Decode once with EXIF orientation applied (manifest policy ``exif_transpose_once``)."""
-    try:
-        import pillow_heif  # optional HEIC support, as in the manifest tool
-
-        pillow_heif.register_heif_opener()
-    except ImportError:
-        pass
-    with Image.open(path) as image:
-        image = ImageOps.exif_transpose(image)
-        if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
-            background = Image.new("RGBA", image.size, (255, 255, 255, 255))  # fixed white composite
-            image = Image.alpha_composite(background, image.convert("RGBA"))
-        return np.asarray(image.convert("RGB"), dtype=np.uint8).copy()
 
 
 def crop_line(image: np.ndarray, box: Sequence[int], pad: int) -> np.ndarray:
@@ -495,11 +324,11 @@ def _read_frozen(path: Path) -> dict[str, Any]:
     pad = data.get("crop_pad_px")
     if type(pad) is not int or pad < 0:
         raise ValueError(f"{path} must record a non-negative integer crop_pad_px")
-    if data.get("line_psm") != LINE_PSM:
+    if type(data.get("line_psm")) is not int or data["line_psm"] != LINE_PSM:
         raise ValueError(f"{path} must record line_psm == {LINE_PSM}")
     checksum = data.pop("record_sha256", None)
     if checksum != _digest(data):
-        raise ValueError(f"{path}: missing or changed E2 configuration checksum")
+        raise ValueError(f"{path}: missing or changed E2 record_sha256")
     if not isinstance(data.get("params"), dict) or set(data["params"]) != ocr_mod.CONFIG_KEYS - {"tesseract_cmd"}:
         raise ValueError(f"{path}: expected a full set of frozen OCR parameters")
     return data
@@ -528,6 +357,52 @@ def _read_selected(path: Path) -> dict[str, Any]:
     return ocr_mod.resolve_config(data["params"])
 
 
+def _validation_templates_sha256(root, images):
+    templates = {row["gt_path"] for row in images.values()
+                 if row["split"] == "val" and row["kind"] in COHORT_KINDS}
+    if any(not name or not (root / name).resolve().is_relative_to(root) for name in templates):
+        raise ValueError("invalid validation template path")
+    return _digest({name: _common.file_sha256(root / name) for name in templates})
+
+
+def _validate_selected(data, *, root, paths, stage, cohort) -> dict[str, Any]:
+    # Normalize only after checking the original record checksum in _read_frozen.
+    team_record = "dataset_manifest_sha256" in data
+    if team_record:
+        data = dict(data, manifest_sha256=data["dataset_manifest_sha256"],
+                    split_file_sha256=data["split_sha256"], targets_sha256=data["validation_targets_sha256"])
+    if (data.get("ocr_version") != ocr_mod.OCR_VERSION
+            or type(data.get("n_lines")) is not int or data["n_lines"] <= 0
+            or data.get("manifest_sha256") != _common.file_sha256(paths["manifest"])
+            or data.get("split_file_sha256") != _common.file_sha256(paths["split"])):
+        raise ValueError("incomplete or incompatible OCR validation record")
+    # A previous photo-only validation must never authorize a mixed test run.
+    name = data["validation_targets"] if team_record else "data/annotations/targets_val.jsonl"
+    if not isinstance(name, str) or not (root / name).resolve().is_relative_to(root):
+        raise ValueError("invalid validation_targets path in E2 record")
+    val_paths = dict(paths, targets=paths["targets"] if stage == "val" else root / name)
+    if data.get("targets_sha256") != _common.file_sha256(val_paths["targets"]):
+        raise ValueError("target file differs from E2 validation")
+    validation = cohort if stage == "val" else load_cohort(root, val_paths, "val", checker=check_cohort)
+    if team_record:
+        if (data.get("validation_templates_sha256") != _validation_templates_sha256(root, validation.images)
+                or data.get("cohort") != validation.coverage):
+            raise ValueError("template or cohort differs from E2 validation")
+        data.setdefault("cohort_sha256", validation.sha256)
+    if (data.get("cohort_sha256") != validation.sha256
+            or data["n_lines"] != sum(map(len, validation.by_image.values()))):
+        raise ValueError("target cohort differs from E2 validation")
+    params = ocr_mod.resolve_config(data["params"])
+    if any(params[k] != v or type(params[k]) is not type(v)
+           for k, v in ocr_mod.DEFAULT_CONFIG.items() if k not in TUNE_GRID):
+        raise ValueError("non-tuned OCR options differ from E2")
+    for key, choices in TUNE_GRID.items():
+        if (isinstance(params[key], bool) or params[key] not in choices
+                or data["grid"][key] != list(choices)):
+            raise ValueError(f"invalid validation-selected OCR setting: {key}")
+    return data
+
+
 def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
     root = args.root.resolve()
     info = ocr_mod.readiness()
@@ -545,19 +420,20 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
         return 1
     manifest_path = root / args.manifest
     images = read_images(manifest_path)
-    targets = [Target(t.image_id, t.target_id, t.box, t.reference, t.status, images.get(t.image_id, {}).get("kind", ""))
-               for t in read_targets(targets_path)]
+    records = read_targets(targets_path)
+    targets = [replace(t, kind=images.get(t.image_id, {}).get("kind", "")) for t in records]
     cohort = check_cohort(targets, images, args.split, root)
+    cohort_digest = cohort_sha256(args.split, images, records)
     verified = [t for t in targets if t.status == "verified"]
     illegible = len(targets) - len(verified)
     if not verified:
         print("BLOCKED: no verified target lines", file=sys.stderr)
         return 1
     if not cohort["complete"]:
-        shown = ", ".join(list(cohort["missing_targets"])[:10])
+        shown = "; ".join(f"{k} ({', '.join(v)})" for k, v in list(cohort["missing_targets"].items())[:10])
         message = (f"{cohort['covered_targets']}/{cohort['required_targets']} {args.split} target lines covered; "
                    f"images with missing lines: {shown}")
-        if args.tune or args.split == "test":
+        if args.tune or args.split == "test" or (root / args.config).is_file():
             print(f"BLOCKED: incomplete cohort; {message}", file=sys.stderr)
             return 1
         print(f"warning: incomplete cohort (development run, never complete); {message}", file=sys.stderr)
@@ -613,7 +489,9 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
         "experiment": "e2", "split": args.split, "metric": "CER = (S + D + I) / reference characters (NFC, whitespace collapsed)",
         "normalization": NORMALIZATION_POLICY, "modes": list(OCR_MODES), "cumulative": True,
         "complete": cohort["complete"] and len(paired_cohort(rows, OCR_MODES)) == len(verified),
-        "cohort": cohort,
+        "cohort": cohort, "cohort_sha256": cohort_digest,
+        "excluded": [{"image_id": t.image_id, "target_id": t.target_id, "reason": "illegible"}
+                     for t in targets if t.status == "illegible"],
         "comparison_basis": "paired cohort: lines with successful OCR in all four modes; all_ok kept separately",
         "per_mode": summary,
         "counts": {"targets": len(targets), "verified": len(verified), "illegible_excluded": illegible,
@@ -634,7 +512,7 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
                 "split": root / FROZEN_SPLIT if (root / FROZEN_SPLIT).is_file() else None,
                 "ocr_config": config_path if not args.tune and config_path.is_file() else None},
         config={"params": metrics["params"], "line_psm": LINE_PSM, "crop_pad_px": pad, "tuned_now": bool(args.tune)},
-        extra={"tesseract_cmd": info["cmd"], "tesseract_version": info["version"], "tesseract_options": info["options"],
+        extra={"cohort_sha256": cohort_digest, "tesseract_cmd": info["cmd"], "tesseract_version": info["version"], "tesseract_options": info["options"],
                "lang": info["lang"], "confidence_policy": info["confidence_policy"], "normalization": NORMALIZATION_POLICY,
                "ocr_version": ocr_mod.OCR_VERSION, "complete": metrics["complete"]},
     )
@@ -657,7 +535,7 @@ def run(args: argparse.Namespace, argv: Sequence[str]) -> int:
             "selected_on": "val", "criterion": "mean CER (clahe stage, then adaptive stage)",
             "params": metrics["params"], "line_psm": LINE_PSM, "crop_pad_px": pad,
             "grid": {k: list(v) for k, v in TUNE_GRID.items()}, "n_lines": len(verified),
-            "cohort": cohort, "created_utc": datetime.now(timezone.utc).isoformat(),
+            "cohort": cohort, "cohort_sha256": cohort_digest, "created_utc": datetime.now(timezone.utc).isoformat(),
         }
         record["record_sha256"] = _digest(record)
         config_path.parent.mkdir(parents=True, exist_ok=True)
@@ -682,7 +560,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return run(args, argv)
     except (OSError, ValueError, KeyError, RuntimeError, csv.Error, json.JSONDecodeError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        print(f"BLOCKED: {exc}", file=sys.stderr)
         return 1
 
 

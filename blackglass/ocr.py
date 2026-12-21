@@ -46,6 +46,7 @@ from blackglass.contracts import OCR_MODES, Box, OCRResult, OCRStatus, RGBImage,
 
 OCR_VERSION = "1.1.0"
 MIN_TESSERACT_MAJOR = 5
+LINE_PSM = 7  # Treat each E2/E3 line crop as one text line.
 SELECTED_CONFIG_PATH = Path("configs/validation-selected/ocr_preprocessing.json")
 
 # Defaults before validation tuning. E2 `--tune` on the val split writes the frozen values to

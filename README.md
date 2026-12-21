@@ -145,6 +145,8 @@ distance, lighting, reflections, background and device.
 
 ## 4. Photo QA, dataset manifest and split
 
+Split v1 is already frozen. Use `python -m blackglass.data.split check` to inspect it. The build and freeze commands below describe how the data were prepared. [D-G2-3](docs/decisions.md#d-g2-3--capture-decision-for-screen-displayed-documents) keeps the 20 excluded photos outside v1. Berra's [20 active labels](data/labels/) and [72 reviewed test lines](data/annotations/berra/targets_test.jsonl) cover her assignments. The team merge must also include all other owners and designated screenshots.
+
 ```powershell
 # 0. Read-only QA of uploaded photos against the official assignments (data/assignments.csv,
 #    48 templates x 4 conditions = 192 nominal photos). Never moves, renames or edits a photo.
@@ -217,9 +219,9 @@ Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), decisions D-G0-9/10
 ## 6. Experiments
 
 ```powershell
-python -m blackglass.eval e1 --split val   # Classical vs YOLO11n. See docs/cemre/COLAB_TRAINING.md.
-python -m blackglass.eval e2   # TODO(Çağlar): options, inputs, outputs
-python -m blackglass.eval e3   # TODO(Berra): options, inputs, outputs
+python -m blackglass.eval e1 --split val
+python -m blackglass.eval e2 --split test
+python -m blackglass.eval e3 --split test
 python -m blackglass.eval e4 --split val
 python -m blackglass.eval e4 --split test --config configs/validation-selected/e4_threshold.json
 ```
@@ -228,6 +230,27 @@ Shared conventions (BG-C1 §4): options `--manifest --split --config --out`; eve
 **new** directory `outputs/<experiment>/<split>/<UTC time>_<git sha>/` with `metrics.json`,
 `per_sample.csv`, `run_manifest.json` (command, git commit + dirty flag, versions, Tesseract,
 hardware, input hashes) and `figures/`. Helpers: `blackglass/eval/_common.py`.
+
+### E1–E3 prerequisites
+
+Use the frozen split and the validation records under `configs/validation-selected/`.
+E1 and E3 share the selected detector settings in `yolo_threshold.json` and
+`classical_detection.json`. E3 requires the file for its chosen backend. E2 and E3
+use `e2.check_cohort` to require every target line from each photo and designated
+screenshot in the requested manifest split. Both verify `record_sha256` in
+`ocr_preprocessing.json` and require line PSM 7. E2 reuses the frozen `crop_pad_px`.
+E3 records that value and expands its crops using its own margin. Reviewed targets require a
+nonblank `verified_by`, original template IDs such as `email_view_002/L10` and
+empty text for `illegible`. See the [20 December audit](docs/berra/QA_2026-12-20.md)
+for draft handling and the standalone box overlap check. E1 writes its detector hashes
+to `results/e1/<split>/run_manifest.json` by default. E3 verifies the frozen hashes
+before test. Pass `--e2-metrics <path-to-E2-metrics.json>` to E3 to verify the same
+split and cohort against a specific run. Keep the adjacent E2 `run_manifest.json`
+with metrics files that omit `cohort_sha256`.
+
+See [Berra's handoff](docs/handoffs/berra.md) for the validation sequence and
+[B-1 interpretation](docs/berra/METHOD.md). D-G0-15 remains open. The proposed
+regional diagnostic leaves the Proposal V6 primary metric unchanged.
 
 ### E4
 
@@ -318,7 +341,7 @@ YOLO11n training config: [`configs/yolo_train.yaml`](configs/yolo_train.yaml) an
 | Cemre | YOLO fine-tuning, annotation guide and QA, E1 | `blackglass/detection/`, `blackglass/eval/e1.py`, `docs/cemre/` |
 | Deniz | Classical detector, Gradio interface, PNG score preview | `blackglass/detection/classical.py`, `blackglass/imaging.py`, `blackglass/app.py`, `docs/deniz/` |
 | Çağlar | Tesseract wrapper, preprocessing, E2; E4 score and threshold selection | `blackglass/steganalysis/` · TODO(Çağlar) |
-| Berra | Opaque masking, metadata-free PNG export, E3; report editing | TODO(Berra) |
+| Berra | Opaque masking, metadata-free PNG export, E3 and report editing | [Handoff](docs/handoffs/berra.md) |
 | Oğuz | Templates, manifest and split, LSB fixtures, E4 evaluation and plots, README, environment | `tools/templates/`, `blackglass/data/`, `blackglass/stego/`, `blackglass/eval/e4.py` |
 
 Interface notes and open items: [`docs/oguz/HANDOFF.md`](docs/oguz/HANDOFF.md).
