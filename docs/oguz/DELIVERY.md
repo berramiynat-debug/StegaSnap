@@ -47,9 +47,8 @@ This was done on Oğuz's computer, not on a second one. The packages may have co
 ## Before submission
 
 - [ ] E2 settings frozen, E2 and E3 official results committed
-- [ ] Merged `data/annotations/targets_val.jsonl` and `targets_test.jsonl` committed
+- [x] Merged `data/annotations/targets_val.jsonl` and `targets_test.jsonl` committed
 - [ ] Group name for the file name confirmed by the team
 - [ ] `report.pdf` and `presentation.pdf` final
 - [ ] Licences of the software and model weights listed in the report
-- [ ] Written instructor approval, if available (D-G0-1)
 - [ ] Final archive built and checked again, on a second computer if possible (Oğuz, Deniz)

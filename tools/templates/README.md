@@ -28,6 +28,7 @@ python make_templates.py --out templates_out --types email_view,student_form
 ```
 
 Aynı `--seed` ve `--per-template` ile çalıştırınca **birebir aynı görseller** üretilir (sha256'lar aynı).
+Doğum tarihleri bilgisayarın tarihine değil `--today` değerine göre hesaplanır (varsayılan `2026-12-08`, dondurulan set).
 
 **Final set (ekiple paylaşılacak olan):**
 

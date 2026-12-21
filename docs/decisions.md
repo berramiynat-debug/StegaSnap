@@ -155,7 +155,7 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 
 ### D-G0-15 · E3 proposal for team review (Berra, 2026-12-15)
 
-- **Detector proposal, 21 December.** Use Cemre's YOLO11n checkpoint and validation-selected confidence of 0.70 with NMS IoU 0.50 on CPU. The common validation run matched 24/24 objects with YOLO and 8/24 with classical detection. Their macro F1 values were 1.0000 and 0.2581. Use these validation observations to justify the proposed pipeline. Keep the E1 test results in the results section. Cemre and Oğuz approved YOLO with 0.70 on 21 December. Berra proposed it. Çağlar and Deniz have not confirmed yet. Record the team's final choice and remaining policy details before tuning the E3 margin. See [Cemre's validation evidence](https://github.com/berramiynat-debug/StegaSnap/blob/93dbc8f8d68a946d28ab5548bf2ffd1cbb5d7af9/docs/cemre/e1-validation/README.md).
+- **Detector proposal, 21 December.** Use Cemre's YOLO11n checkpoint and validation-selected confidence of 0.70 with NMS IoU 0.50 on CPU. The common validation run matched 24/24 objects with YOLO and 8/24 with classical detection. Their macro F1 values were 1.0000 and 0.2581. Use these validation observations to justify the proposed pipeline. Keep the E1 test results in the results section. Cemre and Oğuz approved YOLO with 0.70 on 21 December. Berra proposed it. Çağlar approved it on 21 December. Deniz has not confirmed yet. The report must say that the evidence for `paper_document` is only 4 validation photos (YOLO 4/4, classical 0/4) and that the E1 test has no `paper_document` label (Çağlar's note). Record the team's final choice and remaining policy details before tuning the E3 margin. See [Cemre's validation evidence](https://github.com/berramiynat-debug/StegaSnap/blob/93dbc8f8d68a946d28ab5548bf2ffd1cbb5d7af9/docs/cemre/e1-validation/README.md).
 
 - **Status** Proposed, pending team confirmation before validation. No primary backend,
   detector settings or margin have been frozen. Implementation reference `107ea66`.
@@ -271,16 +271,20 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   exclusion reason also applies to 60 photos that are in split v1; the report should say so.
 
 ### D-G4-1 · Integration branch `integration/v1` (Oğuz, 2026-12-21)
-- **Status:** done on Oğuz's side; the owners named below still need to check their part.
+- **Status:** done on Oğuz's side; Çağlar checked the E2 merge on 2026-12-21 and found no problem; Berra (E2) and Deniz (UI) still need to check their part.
 - **Contents:** all five member branches. Cemre's is included up to `2c1a5f7`.
 - **Shared files:** `requirements.txt` and the lock from `6592c60`; `.gitattributes` is the union of all
   branches and stores `data/labels/*.txt` with LF, because the frozen label hashes refer to LF bytes.
 - **E1 and detection:** Cemre's versions. The E1 validation run was repeated on the merged code with the
   same result (YOLO 24/24, classical 8/24). The test split was not run again.
-- **E2 (check: Çağlar, Berra):** Çağlar's runner and freeze checks with Berra's shared cohort module
+- **E2 (check: Berra):** Çağlar's runner and freeze checks with Berra's shared cohort module
   `blackglass/eval/_cohort.py`. `verified_by` is mandatory; an incomplete cohort stops with `BLOCKED:`.
 - **UI (check: Deniz):** Berra's E3 record patch (`docs/berra/deniz_e3.patch`) is applied to `blackglass/app.py`.
-- **Tests:** 417 passed with Tesseract 5.4.0 and `tur+eng`, none skipped.
+- **Target lines:** Çağlar's merged `data/annotations/targets_val.jsonl` and `targets_test.jsonl` (`1940d73`),
+  262/262 each, equal to the members' own files.
+- **Templates:** `make_templates.py` used the current date for birth dates (found by Çağlar). It now uses
+  2026-12-08 by default; all 48 templates equal the frozen set again, images and ground truth.
+- **Tests:** 419 passed with Tesseract 5.4.0 and `tur+eng`, none skipped.
 - **Unchanged:** manifest, split v1, E4 recipe and threshold, detector settings, official E1 and E4 results.
 
 ## Earlier decisions

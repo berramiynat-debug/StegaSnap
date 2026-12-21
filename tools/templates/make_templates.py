@@ -34,10 +34,12 @@ import json
 import random
 import re
 import sys
+from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
 from faker import Faker
+from faker.providers.date_time import change_year
 from PIL import Image, ImageDraw, ImageFont
 
 GENERATOR_VERSION = "1.0.0"
@@ -237,6 +239,20 @@ def fictional_address(rng: random.Random) -> str:
             f"No: {rng.randint(1, 180)} D: {rng.randint(1, 24)} {rng.choice(CITIES[city])}/{city}")
 
 
+# Birth dates are drawn relative to this day. Faker's own date_of_birth() uses the computer's
+# current date, so the same seed would give other images on another day. The frozen set was
+# generated on 2026-12-08; --today changes the value.
+REFERENCE_TODAY = date(2026, 12, 8)
+
+
+def birth_date(fake: Faker, minimum_age: int = 18, maximum_age: int = 62) -> date:
+    """Same draw as Faker's date_of_birth(), with REFERENCE_TODAY instead of the current date."""
+    start = change_year(REFERENCE_TODAY, -(maximum_age + 1))
+    end = change_year(REFERENCE_TODAY, -minimum_age)
+    dob = fake.date_time_ad(start_datetime=start, end_datetime=end).date()
+    return dob if dob != start else dob + timedelta(days=1)
+
+
 def make_person(fake: Faker, rng: random.Random) -> dict:
     first, last = fake.first_name(), fake.last_name()
     return {
@@ -246,7 +262,7 @@ def make_person(fake: Faker, rng: random.Random) -> dict:
         "tc": fictional_tc(rng),
         "email": f"{slug(first)}.{slug(last)}{rng.randint(1, 99)}@{rng.choice(MAIL_DOMAINS)}",
         "phone": fictional_phone(rng),
-        "birth": fake.date_of_birth(minimum_age=18, maximum_age=62).strftime("%d.%m.%Y"),
+        "birth": birth_date(fake).strftime("%d.%m.%Y"),
         "address": fictional_address(rng),
         "student_no": f"{rng.randint(2019, 2025)}{rng.randint(0, 999999):06d}",
         "staff_no": f"P-{rng.randint(10000, 99999)}",
@@ -719,6 +735,8 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--out", type=Path, default=Path("templates_out"), help="output directory")
     ap.add_argument("--per-template", type=int, default=5, help="variants per template type (default 5)")
     ap.add_argument("--seed", type=int, default=42, help="base seed (default 42)")
+    ap.add_argument("--today", type=date.fromisoformat, default=REFERENCE_TODAY, metavar="YYYY-MM-DD",
+                    help=f"reference day for birth dates (default {REFERENCE_TODAY}, the frozen set)")
     ap.add_argument("--types", default="all", help=f"comma separated subset of: {', '.join(TEMPLATES)}")
     ap.add_argument("--debug-overlay", action="store_true", help="also write bbox overlays to debug/")
     ap.add_argument("--no-pdf", action="store_true", help="skip the printable PDF")
@@ -750,7 +768,9 @@ def prepare_out_dir(out: Path, overwrite: bool) -> None:
 
 
 def main() -> None:
+    global REFERENCE_TODAY
     args = parse_args()
+    REFERENCE_TODAY = args.today
     types = list(TEMPLATES) if args.types == "all" else [s.strip() for s in args.types.split(",") if s.strip()]
     unknown = [s for s in types if s not in TEMPLATES]
     if unknown:

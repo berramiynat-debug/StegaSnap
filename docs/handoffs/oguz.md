@@ -159,8 +159,7 @@ screenshots for the E2 screenshot cohort; second-person review of Cemre's 20-sam
 
 | Open item | Who | Resume |
 |---|---|---|
-| Review of the merge | Çağlar and Berra (E2), Deniz (UI) | `integration/v1`, choices in `docs/decisions.md` D-G4-1 |
-| 38 test screenshot target lines | Çağlar | val 38 done (verified by Oğuz, in `data/annotations/oguz/targets_val.jsonl`); test drafts are ready, a person checks each line against the PNG before they are added |
+| Review of the merge | Berra (E2), Deniz (UI); Çağlar done | `integration/v1`, choices in `docs/decisions.md` D-G4-1 |
 | Final archive | Oğuz with Deniz | rehearsal done; repeat with the frozen E2/E3 settings and both PDFs, steps in `docs/oguz/DELIVERY.md` |
 | Report and slides | all; Berra edits | E4 part: `docs/oguz/E4_METHOD.md` and `docs/oguz/e4_results/` |
 

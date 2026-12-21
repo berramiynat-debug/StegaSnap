@@ -148,7 +148,7 @@ python tools/templates/make_templates.py --out data/templates --per-template 8 -
 ```
 
 6 types × 8 variants = 48 templates (24 screens, 24 papers), seed 42. The same command always
-produces byte-identical images; their sha256 values are in `data/templates/templates_manifest.csv`.
+produces byte-identical images, because birth dates use the fixed day 2026-12-08 (`--today`); their sha256 values are in `data/templates/templates_manifest.csv`.
 
 Photographing: open screen PNGs full-screen (Windows Photos → F11); print
 `data/templates/print/papers_for_print.pdf` at **100 % scale** (no "fit to page"). Vary angle,
@@ -234,7 +234,7 @@ Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), decisions D-G0-9/10
 | Experiment | Status on 21 December 2026 | Result |
 |---|---|---|
 | E1 | official test done, 24 photos | [`docs/cemre/e1-test/README.md`](docs/cemre/e1-test/README.md) |
-| E2 | waiting for 38 test target lines and the frozen OCR settings | – |
+| E2 | target lines complete (val and test 262/262); OCR settings being selected on validation | – |
 | E3 | waiting for the E2 settings, D-G0-15 and the frozen margin | – |
 | E4 | official test done, 72 PNGs | [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), [`docs/oguz/e4_results/`](docs/oguz/e4_results/) |
 
