@@ -9,10 +9,10 @@
   - **D-G0-15 approval:** Approved by Deniz (`2026-12-21`).
   - **D5 (Figures, Demo, Method & Slides):**
     - Replaced synthetic figures with real validation DIP pipeline figures (`docs/deniz/figures/classical_stages.png`, `docs/deniz/figures/overlay_val_real.png` from `student_form_007__oguz__01.JPG`, IoU `0.817`) and updated `docs/deniz/METHOD.md`.
-    - Captured end-to-end demo walkthroughs under `docs/deniz/demo/` (`demo_val_photo_chain.png`, `demo_val_screenshot_chain.png`, `val_photo_redacted.png`, `val_screenshot_redacted.png`, `demo_summary.json`) using frozen `classical_detection.json`, `ocr_preprocessing.json`, and `e4_threshold.json`.
+    - Captured end-to-end demo walkthroughs under `docs/deniz/demo/` (`demo_val_photo_yolo_chain.png` with Cemre's verified `weights/yolo11n_blackglass.pt` SHA-256 `1bcfb826…3e33` + frozen `yolo_threshold.json` `conf=0.70`, `demo_val_photo_chain.png`, `demo_val_screenshot_chain.png`, redacted PNGs, `demo_summary.json`) using frozen `yolo_threshold.json`, `classical_detection.json`, `ocr_preprocessing.json`, and `e4_threshold.json`.
     - Prepared Deniz slide deck text in `docs/deniz/SLIDES.md` for Berra to merge into `presentation.pdf`.
   - **Pending external inputs (non-blocking for Deniz's push):**
-    - `weights/yolo11n_blackglass.pt` (from Cemre via Drive, SHA-256 `1bcfb826…3e33`) and `configs/validation-selected/e3.json` (from Berra after E3 val tuning) — once delivered, YOLO/E3 UI demo screenshots can be refreshed if desired, and Deniz will co-verify the final delivery archive (`FinalProject_BLACKGLASS.zip`) with Oğuz in a clean environment.
+    - `configs/validation-selected/e3.json` (from Berra after E3 val tuning) — once delivered, final E3-margin demo check can be re-run, and Deniz will co-verify the final delivery archive (`FinalProject_BLACKGLASS.zip`) with Oğuz in a clean environment.
 
 ---
 

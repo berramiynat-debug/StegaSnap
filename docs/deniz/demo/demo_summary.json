@@ -47,6 +47,30 @@
       "margin_provenance": "development default margin 4 px (no frozen validation E3 config)",
       "verification_text": "**Re-OCR verification status: `ok`**\n- `screenshot_000/l000`: readable=no (mode=raw, cer=0.975)\n- `screenshot_000/l035`: readable=yes (mode=raw, cer=0.9787234042553191, matched_tokens=Güçlü, Leyli, repeated=true)\n- `screenshot_000/l036`: readable=yes (mode=raw, cer=0.9591836734693877, matched_tokens=Demir, Zebirce)\n- `screenshot_000/l000`: readable=no (mode=adaptive, cer=0.975)\n- `screenshot_000/l035`: readable=yes (mode=adaptive, cer=0.9787234042553191, matched_tokens=Güçlü, Leyli, repeated=true)\n- `screenshot_000/l036`: readable=yes (mode=adaptive, cer=1.0, matched_tokens=Demir, Zebirce)\n**Warning:** re-OCR still reads or matches at least one selected target. A match elsewhere on the page is not residual text inside the mask; review the per-target evidence and masked pixels, and consider a larger selection/margin if the masked crop itself is still read.\nThe current verification rule flags a target when its masked crop has CER <= 0.2 OR any token of its reference text (for example a common label such as `No:`) appears anywhere in the full-image OCR output, including on another line.\nRe-OCR is an OCR proxy for the selected targets; a negative observation cannot prove that no other text remains or establish privacy.",
       "export_bytes": 141250
+    },
+    {
+      "name": "val_photo_yolo",
+      "file": "hr_table_008__oguz__01.JPG",
+      "mode": "photo",
+      "backend": "yolo",
+      "ocr_preprocessing": "gray_scale2x",
+      "score_text": "**PNG steganalysis preview (original bytes):** LSB check unavailable: not a PNG file\n- Status: `unsupported`\n- Threshold: `0.028732`\n- Scope: tested synthetic LSB-replacement protocol on supported original 8-bit RGB PNG pixels only. This is not a generic hidden-data detector or a privacy guarantee; false positives and false negatives are possible. The score always refers to the original uploaded bytes, never to a masked/redacted image.",
+      "score_provenance": "threshold=0.0287319 from configs/validation-selected/e4_threshold.json (sha256 09e9bd037a7e)",
+      "detect_status": "ok",
+      "detect_message": "Detection completed: 1 region(s) via photo/yolo. YOLO config: configs/validation-selected/yolo_threshold.json (sha256 9dd7cd0e2af5)",
+      "detection_provenance": "YOLO config: configs/validation-selected/yolo_threshold.json (sha256 9dd7cd0e2af5)",
+      "n_regions": 1,
+      "ocr_status": "ok",
+      "ocr_message": "OCR completed: 83 line(s), 157 word(s). preprocessing=gray_scale2x; config: frozen configs/validation-selected/ocr_preprocessing.json (sha256 b14f10ba3988)",
+      "ocr_provenance": "preprocessing=gray_scale2x; config: frozen configs/validation-selected/ocr_preprocessing.json (sha256 b14f10ba3988)",
+      "n_lines": 83,
+      "selected_lines_count": 3,
+      "redact_status": "ok",
+      "redact_message": "Masked 3 selection(s), margin 4 px (development default margin 4 px (no frozen validation E3 config)); exported 11145854 bytes to blackglass_redacted_run0005_4efa6976_001.png. Re-OCR did not flag any selected target as readable under the current rule.",
+      "margin_px": 4,
+      "margin_provenance": "development default margin 4 px (no frozen validation E3 config)",
+      "verification_text": "**Re-OCR verification status: `ok`**\n- `yolo_000/l039`: readable=no (mode=raw, cer=1.0)\n- `yolo_000/l040`: readable=no (mode=raw, cer=0.9642857142857143)\n- `yolo_000/l041`: readable=no (mode=raw, cer=1.0)\n- `yolo_000/l039`: readable=no (mode=adaptive, cer=1.0)\n- `yolo_000/l040`: readable=no (mode=adaptive, cer=0.9642857142857143)\n- `yolo_000/l041`: readable=no (mode=adaptive, cer=1.0)\nNo remaining target detected by these OCR checks.\nThe current verification rule flags a target when its masked crop has CER <= 0.2 OR any token of its reference text (for example a common label such as `No:`) appears anywhere in the full-image OCR output, including on another line.\nRe-OCR is an OCR proxy for the selected targets; a negative observation cannot prove that no other text remains or establish privacy.",
+      "export_bytes": 11145854
     }
   ]
 }

@@ -245,16 +245,19 @@ production success.
   `docs/deniz/figures/overlay_val_real.png` generated from `student_form_007__oguz__01.JPG`
   (`split=val`) with the frozen `configs/validation-selected/classical_detection.json` (`IoU = 0.817`).
 - **End-to-end demo walkthroughs (`docs/deniz/demo/`):**
+  - `demo_val_photo_yolo_chain.png` (`hr_table_008__oguz__01.JPG`, `photo/yolo` with Cemre's
+    verified `weights/yolo11n_blackglass.pt` SHA-256 `1bcfb826…3e33` + frozen
+    `yolo_threshold.json` `conf=0.70` + frozen `ocr_preprocessing.json` + Berra redaction/PNG
+    export/re-OCR verification `ok`, 0 selected targets readable).
   - `demo_val_photo_chain.png` (`hr_table_008__oguz__01.JPG`, `photo/classical` + frozen
     `classical_detection.json` + frozen `ocr_preprocessing.json` + Berra redaction/PNG export/re-OCR
     verification + original-byte JPEG E4 unsupported status).
   - `demo_val_screenshot_chain.png` (`email_view_001.png`, `screenshot` bypass + frozen
     `e4_threshold.json` original-byte E4 preview `"No LSB signal flagged"` + frozen
     `ocr_preprocessing.json` + Berra redaction/PNG export/re-OCR verification).
-  - Note on pending external inputs: `weights/yolo11n_blackglass.pt` (from Cemre via Drive) and
-    `configs/validation-selected/e3.json` (from Berra after E3 validation tuning) were not yet
-    present in the local checkout during this run, so the photo demo used the frozen classical
-    detector and the app's explicitly labelled 4 px development default margin.
+  - Note on pending external input: `configs/validation-selected/e3.json` (from Berra after E3
+    validation tuning) is not yet frozen, so the app uses its explicitly labelled 4 px development
+    default margin.
 
 ## 6. References (APA 7)
 

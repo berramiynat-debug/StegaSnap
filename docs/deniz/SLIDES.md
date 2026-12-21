@@ -56,10 +56,10 @@ Keep slide bullets short and visual; speaker notes below each slide are for Deni
 
 **Visuals:**
 - `docs/deniz/demo/demo_val_screenshot_chain.png` (PNG screenshot + E4 score `No LSB signal flagged`)
-- `docs/deniz/demo/demo_val_photo_chain.png` (Real photo → Classical DIP → 18 OCR lines → 3 sensitive rows masked)
+- `docs/deniz/demo/demo_val_photo_yolo_chain.png` (Real photo → YOLO11n `conf=0.70` → OCR → 3 sensitive rows masked, 0 readable on re-OCR)
 
 - **Screenshot:** Instant full-screen OCR → 3 sensitive lines masked → re-OCR verified (`ok`)
-- **Real photo:** Screen detected → HR table rows read → sensitive rows masked → re-OCR verified (`ok`)
+- **Real photo (YOLO11n):** Screen detected → HR table rows read → 3 sensitive rows masked → re-OCR verified (`ok`, 0 targets readable)
 
 > **Konuşma notu (~45 sn):**
 > "Burada sistemin hem gerçek bir fotoğraf hem de bir ekran görüntüsü üzerindeki uçtan uca çıktısını görüyorsunuz. Solda ekran tespiti, ortada OCR'ın çıkardığı satırlar, sağda ise seçilen hassas bilgilerin karartılıp yeniden OCR ile doğrulandığı son hali var. Ekran görüntüsü PNG olduğu için üstte E4 steganografi kontrolünün de 'No LSB signal flagged' sonucunu verdiğini görebiliyoruz. Teşekkürler."
