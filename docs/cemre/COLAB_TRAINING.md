@@ -49,11 +49,15 @@ The requirements pin the official `ultralytics-opencv-headless` distribution. It
 
 ## 3. Select Confidence Threshold on Validation Split (CPU)
 
+The published E1 threshold is already frozen. For a new training run, use a separate
+output path. The selector refuses to overwrite an existing record. Relative weights,
+labels and output paths resolve under `--root`. Keep the original split and manifest.
+
 ```powershell
-python -m blackglass.detection.train_yolo select-threshold --weights weights/yolo11n_blackglass.pt
+python -m blackglass.detection.train_yolo select-threshold --weights weights/yolo11n_blackglass.pt --out outputs/e1/candidate/yolo_threshold.json
 ```
-This sweeps confidence thresholds on `val` photos and writes the shared E1, UI and E3
-file `configs/validation-selected/yolo_threshold.json`. Each class contributes
+This sweeps confidence thresholds on `val` photos and writes a candidate. E1, UI and E3
+use the approved file `configs/validation-selected/yolo_threshold.json`. Each class contributes
 `2*TP / (2*TP + FP + FN)` to macro F1 unless the denominator is zero. Selection ranks
 unrounded macro F1, overall precision and confidence in descending order. Only the
 reported metrics are rounded.
@@ -64,12 +68,12 @@ reported metrics are rounded.
 
 ```powershell
 # Validation run
-python -m blackglass.eval e1 --split val --conf <VAL_CONF>
+python -m blackglass.eval e1 --split val --config configs/validation-selected/yolo_threshold.json --classical-config configs/validation-selected/classical_detection.json
 
-# Final test run (once Deniz's detector and both frozen validation files are available)
-python -m blackglass.eval e1 --split test --config configs/validation-selected/yolo_threshold.json --classical-config configs/validation-selected/classical_detection.json
 ```
 
+The [official test](e1-test/README.md) is complete. Its [record](e1-test/run_manifest.json)
+contains the command. Use the validation command above for compatibility checks.
 For test, each enabled detector needs `selected_on=val` and the current `manifest_sha256`.
 YOLO requires numeric `conf` in [0, 1] and a matching `weights_sha256`. Classical detection
 requires the resolved `params` and their canonical `config_sha256`. E1 also verifies the
