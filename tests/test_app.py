@@ -722,6 +722,7 @@ def test_frozen_e3_contract_rejects_bad_policy_margin_and_frozen_inputs(tmp_path
                 "manifest": "a" * 64,
                 "split": "b" * 64,
                 "ocr_config": "c" * 64,
+                "detector_config": "e" * 64,
             },
             "validation_targets_sha256": "d" * 64,
         }
@@ -746,6 +747,13 @@ def test_e3_frozen_ocr_and_detector_settings_must_match_active_ui_configs(tmp_pa
     ocr_path = tmp_path / "configs/validation-selected/ocr_preprocessing.json"
     ocr_path.parent.mkdir(parents=True)
     ocr_path.write_text(json.dumps({"selected_on": "val", "params": {}}), encoding="utf-8")
+    detector = tmp_path / classical.DEFAULT_CONFIG_PATH
+    detector.write_text(json.dumps({
+        "selected_on": "val",
+        "schema_version": classical.CONFIG_RECORD_SCHEMA,
+        "params": classical.DEFAULT_CONFIG,
+        "config_sha256": classical.config_sha256(classical.DEFAULT_CONFIG),
+    }), encoding="utf-8")
     e3_path = tmp_path / E3_CONFIG_PATH
     e3_path.write_text(json.dumps({
         "policy": E3_POLICY,
@@ -760,6 +768,7 @@ def test_e3_frozen_ocr_and_detector_settings_must_match_active_ui_configs(tmp_pa
             "manifest": "a" * 64,
             "split": "b" * 64,
             "ocr_config": hashlib.sha256(ocr_path.read_bytes()).hexdigest(),
+            "detector_config": hashlib.sha256(detector.read_bytes()).hexdigest(),
         },
         "validation_targets_sha256": "d" * 64,
     }), encoding="utf-8")
@@ -769,6 +778,12 @@ def test_e3_frozen_ocr_and_detector_settings_must_match_active_ui_configs(tmp_pa
     e3_record = json.loads(e3_path.read_text(encoding="utf-8"))
     e3_record["detector"] = classical.DEFAULT_CONFIG.copy()
     e3_path.write_text(json.dumps(e3_record), encoding="utf-8")
+    assert _default_margin()[0] == 0
+    previous = detector.read_bytes()
+    detector.write_bytes(previous + b" ")
+    with pytest.raises(ValueError, match="does not match the detector frozen"):
+        _default_margin()
+    detector.write_bytes(previous)
     ocr_path.write_text(json.dumps({"selected_on": "val", "params": {"psm": 7}}), encoding="utf-8")
     with pytest.raises(ValueError, match="does not match the OCR settings frozen"):
         _default_detect(np.zeros((8, 8, 3), dtype=np.uint8), "classical")

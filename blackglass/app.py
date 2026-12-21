@@ -161,7 +161,7 @@ def _read_e3_config() -> dict[str, Any] | None:
     if best["margin"] != data["margin_px"]:
         raise ValueError(f"Configuration error: {E3_CONFIG_PATH} margin_px disagrees with validation trials")
     frozen_inputs = data["frozen_inputs"]
-    expected_inputs = {"manifest", "split", "ocr_config"}
+    expected_inputs = {"manifest", "split", "detector_config", "ocr_config"}
     if backend == "yolo":
         expected_inputs.add("weights")
     if not isinstance(frozen_inputs, dict) or set(frozen_inputs) != expected_inputs:
@@ -169,6 +169,14 @@ def _read_e3_config() -> dict[str, Any] | None:
     for name, digest in frozen_inputs.items():
         if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
             raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has an invalid {name} hash")
+    if backend == "classical":
+        from blackglass.detection import classical
+
+        detector_path = classical.DEFAULT_CONFIG_PATH
+    else:
+        detector_path = YOLO_THRESHOLD_PATH
+    if not detector_path.is_file() or _file_sha256(detector_path) != frozen_inputs["detector_config"]:
+        raise ValueError(f"Configuration error: {detector_path} does not match the detector frozen by {E3_CONFIG_PATH}")
     digest = data["validation_targets_sha256"]
     if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
         raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has an invalid validation target hash")
@@ -203,7 +211,7 @@ def _load_yolo_config() -> dict[str, Any] | None:
     allowed_fields = {
         "weights", "conf", "iou", "device", "selected_on", "criterion", "tie_break",
         "iou_threshold", "val_metrics", "sweep", "created_utc", "weights_sha256",
-        "manifest_sha256",
+        "manifest_sha256", "split_file_sha256",
     }
     unknown = set(data) - allowed_fields
     if unknown:
@@ -231,7 +239,7 @@ def _load_yolo_config() -> dict[str, Any] | None:
         raise ValueError(f"Configuration error: {YOLO_THRESHOLD_PATH} has an invalid iou_threshold")
     if iou_threshold is not None and "iou" not in config:
         config["iou"] = iou_threshold
-    for key in ("weights_sha256", "manifest_sha256"):
+    for key in ("weights_sha256", "manifest_sha256", "split_file_sha256"):
         digest = data.get(key)
         if digest is not None and (
             not isinstance(digest, str) or len(digest) != 64
@@ -262,13 +270,13 @@ def _validate_e3_detector_settings(
         from blackglass.detection import yolo
 
         frozen = {
-            "weights": str(frozen.get("weights", yolo.DEFAULT_WEIGHTS)),
+            "weights": Path(frozen.get("weights", yolo.DEFAULT_WEIGHTS)).as_posix(),
             "conf": float(frozen.get("conf", yolo.DEFAULT_CONF)),
             "iou": float(frozen.get("iou", 0.50)),
             "device": str(frozen.get("device", "cpu")),
         }
         active = {
-            "weights": str(active.get("weights", yolo.DEFAULT_WEIGHTS)),
+            "weights": Path(active.get("weights", yolo.DEFAULT_WEIGHTS)).as_posix(),
             "conf": float(active.get("conf", yolo.DEFAULT_CONF)),
             "iou": float(active.get("iou", 0.50)),
             "device": str(active.get("device", "cpu")),
@@ -313,7 +321,7 @@ def _default_detect(image_rgb: RGBImage, backend: str) -> tuple[list[Region], st
 
         config = _load_yolo_config()
         if config is not None:
-            provenance = f"YOLO config: {YOLO_THRESHOLD_PATH} (sha256 {_file_sha256(YOLO_THRESHOLD_PATH)[:12]})"
+            provenance = f"YOLO config: {YOLO_THRESHOLD_PATH.as_posix()} (sha256 {_file_sha256(YOLO_THRESHOLD_PATH)[:12]})"
         else:
             provenance = "DEVELOPMENT DEFAULTS active: YOLO module settings (no frozen validation config)"
         _validate_e3_ocr_settings(e3)
