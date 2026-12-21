@@ -1,0 +1,201 @@
+{
+  "contract_version": "BG-C1/1",
+  "experiment": "e1",
+  "split": "test",
+  "iou_threshold": 0.5,
+  "matching_rule": "highest_iou_greedy_tie_by_pred_id_gt_id",
+  "n_photos": 24,
+  "created_utc": "2026-12-20T21:52:11.873830+00:00",
+  "detectors": {
+    "classical": {
+      "overall": {
+        "tp": 9,
+        "fp": 6,
+        "fn": 15,
+        "precision": 0.6,
+        "recall": 0.375,
+        "f1_supplementary": 0.4615,
+        "mean_iou": 0.7856
+      },
+      "by_class": {
+        "screen": {
+          "tp": 9,
+          "fp": 5,
+          "fn": 15,
+          "precision": 0.6429,
+          "recall": 0.375,
+          "f1_supplementary": 0.4737,
+          "mean_iou": 0.7856
+        },
+        "paper_document": {
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.0,
+          "recall": null,
+          "f1_supplementary": 0.0,
+          "mean_iou": null
+        }
+      },
+      "by_owner": {
+        "berra": {
+          "n_total": 4,
+          "n_evaluated": 4,
+          "n_errors": 0,
+          "coverage": 1.0,
+          "incomplete": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "precision": null,
+          "recall": 0.0,
+          "f1_supplementary": 0.0,
+          "mean_iou": null
+        },
+        "caglar": {
+          "n_total": 4,
+          "n_evaluated": 4,
+          "n_errors": 0,
+          "coverage": 1.0,
+          "incomplete": false,
+          "tp": 1,
+          "fp": 2,
+          "fn": 3,
+          "precision": 0.3333,
+          "recall": 0.25,
+          "f1_supplementary": 0.2857,
+          "mean_iou": 0.9922
+        },
+        "cemre": {
+          "n_total": 8,
+          "n_evaluated": 8,
+          "n_errors": 0,
+          "coverage": 1.0,
+          "incomplete": false,
+          "tp": 3,
+          "fp": 4,
+          "fn": 5,
+          "precision": 0.4286,
+          "recall": 0.375,
+          "f1_supplementary": 0.4,
+          "mean_iou": 0.7945
+        },
+        "oguz": {
+          "n_total": 8,
+          "n_evaluated": 8,
+          "n_errors": 0,
+          "coverage": 1.0,
+          "incomplete": false,
+          "tp": 5,
+          "fp": 0,
+          "fn": 3,
+          "precision": 1.0,
+          "recall": 0.625,
+          "f1_supplementary": 0.7692,
+          "mean_iou": 0.739
+        }
+      },
+      "n_total": 24,
+      "n_evaluated": 24,
+      "n_errors": 0,
+      "coverage": 1.0,
+      "incomplete": false
+    },
+    "yolo": {
+      "overall": {
+        "tp": 24,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_supplementary": 1.0,
+        "mean_iou": 0.9654
+      },
+      "by_class": {
+        "screen": {
+          "tp": 24,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_supplementary": 1.0,
+          "mean_iou": 0.9654
+        },
+        "paper_document": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "precision": null,
+          "recall": null,
+          "f1_supplementary": null,
+          "mean_iou": null
+        }
+      },
+      "by_owner": {
+        "berra": {
+          "n_total": 4,
+          "n_evaluated": 4,
+          "n_errors": 0,
+          "coverage": 1.0,
+          "incomplete": false,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_supplementary": 1.0,
+          "mean_iou": 0.995
+        },
+        "caglar": {
+          "n_total": 4,
+          "n_evaluated": 4,
+          "n_errors": 0,
+          "coverage": 1.0,
+          "incomplete": false,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_supplementary": 1.0,
+          "mean_iou": 0.9594
+        },
+        "cemre": {
+          "n_total": 8,
+          "n_evaluated": 8,
+          "n_errors": 0,
+          "coverage": 1.0,
+          "incomplete": false,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_supplementary": 1.0,
+          "mean_iou": 0.9719
+        },
+        "oguz": {
+          "n_total": 8,
+          "n_evaluated": 8,
+          "n_errors": 0,
+          "coverage": 1.0,
+          "incomplete": false,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1_supplementary": 1.0,
+          "mean_iou": 0.947
+        }
+      },
+      "n_total": 24,
+      "n_evaluated": 24,
+      "n_errors": 0,
+      "coverage": 1.0,
+      "incomplete": false
+    }
+  },
+  "incomplete": false,
+  "output_dir": "20261220T215211Z_6b5f48b"
+}

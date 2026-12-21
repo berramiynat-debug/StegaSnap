@@ -1,6 +1,12 @@
 # E1 • YOLO11n doğrulama ve entegrasyon notu
 
-**Cemre Karabulut · Aday model · 21 Aralık 2026**
+**Cemre Karabulut · Doğrulama · 21 Aralık 2026**
+
+[Resmî test sonuçları](../e1-test/README.md) ayrı raporda yer alıyor. Aşağıdaki ölçümler doğrulama kümesine ait.
+
+## Python 3.11 ile tekrar kontrolü
+
+Oğuz’un `6592c60` kilit dosyasındaki 87 sürüm ayrı ortamda doğrulandı. Python 3.11.9, torch 2.16.0+cpu ve torchvision 0.29.2+cpu ile aynı model yeniden eğitilmeden yüklendi. Eşikler değiştirilmeden her iki yöntem 24 doğrulama fotoğrafında tekrar çalıştırıldı. Python 3.13.5 ve torch 2.15.0+cpu ile elde edilen 48 fotoğraf-yöntem satırı, 52 eşleşme ve hata satırı, 4 sınıf satırı ve 6 kişi satırı birebir aynı çıktı. Bu kontrol sırasında test kümesi tekrar çalıştırılmadı. [Sürüm ve karşılaştırma kaydı](cpu_311.json)
 
 YOLO11n doğrulamada 24 nesnenin tamamını buldu. Deniz’in 28 seçenek arasından seçtiği klasik ayarlar aynı görüntülerde 8 nesneyi doğru buldu. Her iki yöntemin ayarları bu 24 görüntüyle seçildiği için sonuçlar bağımsız test performansını göstermez.
 
@@ -45,9 +51,9 @@ Klasik yöntemde ekran F1’i 0,5161 oldu. İlk denemede varsayılan ayarlarla 6
 | Cemre | 4/4 | 4/4 | 0 | 0,9542 |
 | Oğuz | 16/16 | 4/16 | 4 | 0,9546 |
 
-Berra ve Deniz’in doğrulama örneği yok. Çağlar’ın dört örneği de kâğıt. Diğerleri ekran. Kişi ve sınıf etkileri bu dağılımla ayrılamaz. Aynı cihaz ve benzer arka planlar farklı ortamlara genelleme konusunda belirsizlik yaratır. Gerçek test görüntülerinde çıkarım yapılmadı.
+Berra ve Deniz’in doğrulama örneği yok. Çağlar’ın dört örneği de kâğıt. Diğerleri ekran. Kişi ve sınıf etkileri bu dağılımla ayrılamaz. Aynı cihaz ve benzer arka planlar farklı ortamlara genelleme konusunda belirsizlik yaratır. Bu doğrulama koşusuna test görüntüleri dahil edilmedi.
 
-## Adayın teslimi
+## Modelin teslimi
 
 Modeli Git dışında sürümlü dosya olarak saklayın. Paket içindeki `weights/yolo11n_blackglass.pt` ve `configs/validation-selected/yolo_threshold.json` birlikte kullanılmalı. Yenilenen eşik komutuyla aynı doğrulama taraması tekrarlandı. Ölçümler ve eşik değişmedi. Yeni kayıtta bölünme özeti de var.
 
@@ -58,9 +64,9 @@ Modeli Git dışında sürümlü dosya olarak saklayın. Paket içindeki `weight
 | Manifest | `284e7cdaaf0de6bbb8f1074d41d8a679030a8871b534cc21fb5d0fe141c3f8d2` |
 | Bölünme | `d9879d248cc5d40c7f362b0343735088224bc1bc93f83ea42c4700d1811af0f6` |
 
-## Birleştirme öncesi kontrol
+## İlk birleştirme denemesi
 
-Git üzerinde `dff75e5` ile her dal ayrı ayrı karşılaştırıldı. Beş dalın birlikte birleşmesi ayrıca sınanmalı.
+Oğuz daha sonra `6592c60` sürümünde ortak paket listesini yayımladı. Aşağıdaki tarihsel çakışma listesi ilk denemeye aittir. Git üzerinde `dff75e5` ile her dal ayrı ayrı karşılaştırıldı. Beş dalın birlikte birleşmesi ayrıca sınanmalı.
 
 | Dal | Çakışma ve öneri |
 |---|---|

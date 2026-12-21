@@ -11,6 +11,14 @@
 
 ---
 
+## 21 December 2026 — E1 delivery
+
+The [official test report](../cemre/e1-test/README.md) and [validation report](../cemre/e1-validation/README.md) supersede the preliminary results below. E1 ran once on 24 test photos with Cemre's `6b5f48b` and Deniz's `81735d5` detector and loader. No paper ground truth was present. Keep the validation-selected settings fixed. Use the LF label blobs from each owner and check the weight digest before inference.
+
+The [portable run record](../cemre/e1-test/run_manifest.json) contains the exact detector settings, input hashes and command with portable paths. The [CPU compatibility record](../cemre/e1-validation/cpu_311.json) verifies the separate validation repeat against Oğuz's `6592c60` lock. The GPU training environment remains separate.
+
+Tests on the Cemre branch passed (40 E1, 137 total). The separate combined E1, classical and E3 suite had 114 passes, two legacy manifest path failures and one Tesseract language-pack skip. Berra's two test readers still need the path and key changes listed in the validation report. The real E3 freeze was unavailable when E1 ran. Cross-check the detector hashes before E3.
+
 ## 20 December 2026 integration follow-up
 
 - Cemre verified 28 validation and 32 test lines across 12 photos. The files in
