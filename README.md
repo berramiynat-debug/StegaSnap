@@ -59,27 +59,40 @@ language data:
 
 **Windows:** install the 64-bit Tesseract 5 build from the UB Mannheim project
 (<https://github.com/UB-Mannheim/tesseract/wiki>), default path
-`C:\Program Files\Tesseract-OCR\`. Add that folder to `PATH`, or set
-`$env:TESSERACT_CMD = "C:\Program Files\Tesseract-OCR\tesseract.exe"` (how the OCR module reads
-this is defined by Çağlar's OCR wrapper).
+`C:\Program Files\Tesseract-OCR\`. The OCR module finds that path by itself; for another
+location set `$env:TESSERACT_CMD` to the full path of `tesseract.exe`.
 
-**Linux (Debian/Ubuntu/Colab):** `sudo apt-get install -y tesseract-ocr tesseract-ocr-eng`
+The OCR settings use `tur+eng`, and the Windows build ships only `eng` and `osd`. Put these three
+files into one folder outside `AppData`, for example `C:\Users\<you>\tessdata`:
+
+- `tur.traineddata` from <https://github.com/tesseract-ocr/tessdata_fast> (SHA-256
+  `7393381111e1152420fc4092cb44eef4237580d21b92bf30d7d221aad192c6b7`)
+- `eng.traineddata` and `osd.traineddata`, copied from `C:\Program Files\Tesseract-OCR\tessdata`
+
+Then point Tesseract to the folder and open a new terminal:
+
+```powershell
+setx TESSDATA_PREFIX "$env:USERPROFILE\tessdata"
+```
+
+**Linux (Debian/Ubuntu/Colab):** `sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-tur`
+(the packaged `tur` file may differ from the one above, which can change OCR results)
 
 Check (both platforms):
 
 ```powershell
-tesseract --version          # must report 5.x
-tesseract --list-langs       # must include eng (and any language the OCR config selects)
+python -c "from blackglass import ocr; print(ocr.readiness())"   # must show 'ready': True
 ```
 
 Every experiment run records the detected Tesseract version in `run_manifest.json`
-(`null` if it is not installed). TODO(Çağlar): tested version, language, PSM/OEM settings.
+(`null` if it is not installed). Tested version: 5.4.0.20240606 (UB Mannheim)
+with `--oem 1`; page segmentation is PSM 3 for full images and PSM 7 for single target lines.
 
 ### Offline use and GPU training
 
 - After `pip install` and staging the model weights, every command runs **offline on a CPU**.
   Nothing calls a remote service.
-- YOLO training runs on a Colab GPU (`docs/cemre/COLAB_TRAINING.md` on Cemre's branch); inference
+- YOLO training runs on a Colab GPU ([`docs/cemre/COLAB_TRAINING.md`](docs/cemre/COLAB_TRAINING.md)); inference
   and all experiments run on a laptop CPU. Retraining on a different GPU can change results
   slightly; record the hardware (`run_manifest.json` does this automatically).
 
@@ -145,7 +158,7 @@ distance, lighting, reflections, background and device.
 
 ## 4. Photo QA, dataset manifest and split
 
-Split v1 is already frozen. Use `python -m blackglass.data.split check` to inspect it. The build and freeze commands below describe how the data were prepared. [D-G2-3](docs/decisions.md#d-g2-3--capture-decision-for-screen-displayed-documents) keeps the 20 excluded photos outside v1. Berra's [20 active labels](data/labels/) and [72 reviewed test lines](data/annotations/berra/targets_test.jsonl) cover her assignments. The team merge must also include all other owners and designated screenshots.
+Split v1 is already frozen. Use `python -m blackglass.data.split check` to inspect it. The build and freeze commands below describe how the data were prepared. [D-G2-3](docs/decisions.md#d-g2-3--capture-decision-for-screen-displayed-documents) keeps the 20 excluded photos outside v1. Berra's [20 active labels](data/labels/) and [72 reviewed test lines](data/annotations/berra/targets_test.jsonl) cover her assignments. Lines of the other owners are in the same folder; E2 and E3 read the merged files `data/annotations/targets_<split>.jsonl`.
 
 ```powershell
 # 0. Read-only QA of uploaded photos against the official assignments (data/assignments.csv,
@@ -218,6 +231,16 @@ Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), decisions D-G0-9/10
 
 ## 6. Experiments
 
+| Experiment | Status on 21 December 2026 | Result |
+|---|---|---|
+| E1 | official test done, 24 photos | [`docs/cemre/e1-test/README.md`](docs/cemre/e1-test/README.md) |
+| E2 | waiting for 38 test target lines and the frozen OCR settings | – |
+| E3 | waiting for the E2 settings, D-G0-15 and the frozen margin | – |
+| E4 | official test done, 72 PNGs | [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), [`docs/oguz/e4_results/`](docs/oguz/e4_results/) |
+
+The official test runs of E1 and E4 are finished. Do not tune anything on their results or replace
+them; use `--split val` to check an installation.
+
 ```powershell
 python -m blackglass.eval e1 --split val
 python -m blackglass.eval e2 --split test
@@ -268,6 +291,7 @@ regional diagnostic leaves the Proposal V6 primary metric unchanged.
   histograms, near-threshold cases, rate comparison, observed changed fractions.
 - `--scorer reference` uses a development re-implementation of the proposal formula for pipeline
   dry-runs. Its output is tagged `reference (dry-run, not reportable)` everywhere.
+
 ### Application
 
 Start the local single-page Gradio app (loopback only, no public share, no analytics):
@@ -285,7 +309,8 @@ metadata-free PNG export / runtime verification (`blackglass/redaction.py`) and 
 PNG score (`blackglass/steganalysis.py`). Missing modules, YOLO weights, Tesseract language data,
 validation configs or score threshold are shown as explicit error/unavailable states — never as
 clean or success. Validation-frozen files consumed when present:
-`configs/validation-selected/classical_detection.json`, `configs/yolo_threshold.json`,
+`configs/validation-selected/classical_detection.json`,
+`configs/validation-selected/yolo_threshold.json`,
 `configs/validation-selected/ocr_preprocessing.json`,
 `configs/validation-selected/e3.json` (`margin_px`) and
 `configs/validation-selected/e4_threshold.json`. Before those files exist the UI labels the
@@ -316,7 +341,7 @@ and verified YOLO labels; test split is refused):
 python -m blackglass.detection.classical tune --split val --out configs/validation-selected/classical_detection.json
 ```
 
-YOLO11n training config: [`configs/yolo_train.yaml`](configs/yolo_train.yaml) and [`configs/yolo_dataset.yaml`](configs/yolo_dataset.yaml); Colab guide: [`docs/cemre/COLAB_TRAINING.md`](docs/cemre/COLAB_TRAINING.md) (weights `weights/yolo11n_blackglass.pt` to be added after Colab GPU training).
+YOLO11n training config: [`configs/yolo_train.yaml`](configs/yolo_train.yaml) and [`configs/yolo_dataset.yaml`](configs/yolo_dataset.yaml); Colab guide: [`docs/cemre/COLAB_TRAINING.md`](docs/cemre/COLAB_TRAINING.md) Weights: `weights/yolo11n_blackglass.pt`, git-ignored, included in the course archive and shared by Cemre within the team. SHA-256 `1bcfb826171a2085e5bd81af9052b932dda2ef12f259beb84a7d0ded84743e33`; E1, E3 and the app compare it with `yolo_threshold.json`.
 
 ---
 
@@ -327,10 +352,15 @@ YOLO11n training config: [`configs/yolo_train.yaml`](configs/yolo_train.yaml) an
 - **Hashes:** every image and fixture has its sha256 in the manifests. E4 `metrics.json` records the
   fixture manifest hash, threshold file hash, git commit, Python and package versions.
 - **Environment:** Python 3.11, pinned `requirements.txt`, full `requirements-lock.txt`.
-  TODO(Çağlar): Tesseract version. TODO(team): hardware used for each experiment.
+  Tesseract 5.4.0.20240606. Each `run_manifest.json` records the hardware of its run; E1 and E4
+  were run on two different Windows laptops, both on the CPU.
 - **Frozen decisions:** the split is frozen once; the E4 threshold is selected on validation and
   frozen before the single test run.
-- **Tests:** `python -m pytest` (CPU only, no real photos needed).
+- **Tests:** `python -m pytest -q tests tests/ui_e3.py` (CPU only, no real photos needed). Tests that
+  need Tesseract are skipped or fail without it.
+- **Course archive:** `python tools/make_delivery.py --group <GroupName> --report report.pdf --slides presentation.pdf`
+  packs the current commit, the verified weights and both PDFs; steps in
+  [`docs/oguz/DELIVERY.md`](docs/oguz/DELIVERY.md).
 
 ---
 
@@ -340,8 +370,8 @@ YOLO11n training config: [`configs/yolo_train.yaml`](configs/yolo_train.yaml) an
 |---|---|---|
 | Cemre | YOLO fine-tuning, annotation guide and QA, E1 | `blackglass/detection/`, `blackglass/eval/e1.py`, `docs/cemre/` |
 | Deniz | Classical detector, Gradio interface, PNG score preview | `blackglass/detection/classical.py`, `blackglass/imaging.py`, `blackglass/app.py`, `docs/deniz/` |
-| Çağlar | Tesseract wrapper, preprocessing, E2; E4 score and threshold selection | `blackglass/steganalysis/` · TODO(Çağlar) |
-| Berra | Opaque masking, metadata-free PNG export, E3 and report editing | [Handoff](docs/handoffs/berra.md) |
+| Çağlar | Tesseract wrapper, preprocessing, E2; E4 score and threshold selection | `blackglass/ocr.py`, `blackglass/text_metrics.py`, `blackglass/steganalysis.py`, `blackglass/eval/e2.py`, `docs/caglar/` |
+| Berra | Opaque masking, metadata-free PNG export, E3 and report editing | `blackglass/redaction.py`, `blackglass/eval/e3.py`, `docs/berra/`, [handoff](docs/handoffs/berra.md) |
 | Oğuz | Templates, manifest and split, LSB fixtures, E4 evaluation and plots, README, environment | `tools/templates/`, `blackglass/data/`, `blackglass/stego/`, `blackglass/eval/e4.py` |
 
 Interface notes and open items: [`docs/oguz/HANDOFF.md`](docs/oguz/HANDOFF.md).

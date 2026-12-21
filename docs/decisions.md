@@ -235,7 +235,7 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   mean changed fraction lsb010 0.050007 (exp. 0.05), lsb050 0.249971 (exp. 0.25).
   `manifests/e4_fixtures.csv` SHA-256 `cd82e13972109bedd798bef4cb14b35591b7795bb18c8046d28c15404fab2735`. The PNGs are git-ignored; they are
   rebuilt bit-identically with `python -m blackglass.stego.fixtures build --splits val` from the same
-  photos, manifest and recipe, and `fixtures verify` checks every hash. Test fixtures not built yet.
+  photos, manifest and recipe, and `fixtures verify` checks every hash. The test fixtures were built later (72/72 verified, `0229023`).
 
 ### D-G2-2 · Canonical target_id for val/test target lines (proposed by Çağlar, 2026-12-20)
 - **Status:** Proposed, pending team confirmation. Implemented on `feature/caglar-ocr-score`
@@ -269,6 +269,19 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
   `paper_document` is therefore **not evaluated on test**, and the report must state this as a limitation.
 - **Berra's 20 excluded photos (D-G2-1):** they stay excluded, so the frozen data does not change. Their
   exclusion reason also applies to 60 photos that are in split v1; the report should say so.
+
+### D-G4-1 · Integration branch `integration/v1` (Oğuz, 2026-12-21)
+- **Status:** done on Oğuz's side; the owners named below still need to check their part.
+- **Contents:** all five member branches. Cemre's is included up to `2c1a5f7`.
+- **Shared files:** `requirements.txt` and the lock from `6592c60`; `.gitattributes` is the union of all
+  branches and stores `data/labels/*.txt` with LF, because the frozen label hashes refer to LF bytes.
+- **E1 and detection:** Cemre's versions. The E1 validation run was repeated on the merged code with the
+  same result (YOLO 24/24, classical 8/24). The test split was not run again.
+- **E2 (check: Çağlar, Berra):** Çağlar's runner and freeze checks with Berra's shared cohort module
+  `blackglass/eval/_cohort.py`. `verified_by` is mandatory; an incomplete cohort stops with `BLOCKED:`.
+- **UI (check: Deniz):** Berra's E3 record patch (`docs/berra/deniz_e3.patch`) is applied to `blackglass/app.py`.
+- **Tests:** 417 passed with Tesseract 5.4.0 and `tur+eng`, none skipped.
+- **Unchanged:** manifest, split v1, E4 recipe and threshold, detector settings, official E1 and E4 results.
 
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.

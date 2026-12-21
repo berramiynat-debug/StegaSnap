@@ -113,7 +113,7 @@ These dry-run numbers prove the code path only. They are not E4 results.
 | G1 tools | COMPLETE | QA, manifest, split, fixtures, E4; 235 tests pass, 4 skipped (Tesseract not installed) on `6592c60` |
 | G2 data/config freeze | COMPLETE | photo QA 192/192, 20 Berra photos excluded (D-G2-1), manifest 196 rows (172 photos, 24 screenshots, SHA-256 `284e7cda…`), split v1 (SHA-256 `d9879d24…`, `987a745`/`9f4e863`, 16 Dec), recipe `e3ff54fb…`, val fixtures 72/72 (`cd82e139…`) |
 | G3 E4 official | COMPLETE | test fixtures 72/72 (`0229023`); single test run `outputs/e4/test/20261220T215115Z_0229023`: pooled balanced accuracy 0.688, clean FPR 0/24, recall 0.375 (0.10: 0.583, 0.50: 0.792); copies in `docs/oguz/e4_results/`, text in `docs/oguz/E4_METHOD.md` |
-| G4 delivery | IN PROGRESS | requirements merged (`6592c60`); still open: integration merge, clean-install archive check with Deniz, report and slides |
+| G4 delivery | IN PROGRESS | `integration/v1` contains all five branches; archive rehearsal in `docs/oguz/DELIVERY.md`; still open: E2/E3 results, final archive with Deniz, report and slides |
 
 Other deliverables done since 12 Dec: 40 own photos; 40 YOLO labels (`data/labels/`, Cemre's member
 QA 40/40); target lines val 214 (176 photo, 38 screenshot) and test 68 (`data/annotations/oguz/`, human-verified); 13
@@ -140,7 +140,7 @@ screenshots for the E2 screenshot cohort; second-person review of Cemre's 20-sam
 | O5 / Proposal E4 | pooled + per-rate, same clean controls, BA, clean FPR, recall, confusion, invalid bucket, figures, no test refit | `eval/e4.py` | `test_e4.py`; official test run with Çağlar's scorer | COMPLETE |
 | O5 | CPU fixture round-trip + score smoke with Çağlar's component | – | val re-run with `score_png` 1.1.0 reproduced the frozen val result (0.719 / 0.583 / 0.854) | COMPLETE |
 | O6 | handoff, traceability, README, method text | this file, README, `E4_METHOD.md` | – | COMPLETE |
-| O6 | report sections (setup, E4 results), slides, archive check | `docs/oguz/E4_METHOD.md`, `docs/oguz/e4_results/` | – | IN PROGRESS (text and figures done; slides and archive check open) |
+| O6 | report sections (setup, E4 results), slides, archive check | `docs/oguz/E4_METHOD.md`, `docs/oguz/e4_results/` | – | IN PROGRESS (text and figures done; slides and final archive open) |
 
 ## 7. Known issues
 
@@ -159,9 +159,9 @@ screenshots for the E2 screenshot cohort; second-person review of Cemre's 20-sam
 
 | Open item | Who | Resume |
 |---|---|---|
-| Integration merge | Oğuz with each owner | conflicts with Oğuz's branch: Cemre (`decisions.md`, `requirements.txt`), Deniz (`README.md`, `decisions.md`, `requirements.txt`), Berra (`.gitattributes`, `decisions.md`, plus E1/E2/detection files with Cemre). Keep `requirements.txt` from `6592c60` |
+| Review of the merge | Çağlar and Berra (E2), Deniz (UI) | `integration/v1`, choices in `docs/decisions.md` D-G4-1 |
 | 38 test screenshot target lines | Çağlar | val 38 done (verified by Oğuz, in `data/annotations/oguz/targets_val.jsonl`); test drafts are ready, a person checks each line against the PNG before they are added |
-| Clean-install archive check | Oğuz with Deniz | fresh `py -3.11 -m venv`, `pip install -r requirements-lock.txt`, `python -m pytest -q`, app smoke |
+| Final archive | Oğuz with Deniz | rehearsal done; repeat with the frozen E2/E3 settings and both PDFs, steps in `docs/oguz/DELIVERY.md` |
 | Report and slides | all; Berra edits | E4 part: `docs/oguz/E4_METHOD.md` and `docs/oguz/e4_results/` |
 
 Resume prompt: read the work package, `docs/decisions.md`, `docs/handoffs/*.md`; re-run
