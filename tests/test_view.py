@@ -12,10 +12,10 @@ from blackglass import app
 from blackglass.app import AppSettings, ReviewSession, build_app, page_events
 from blackglass.contracts import (
     OCRResult, OCRStatus, RedactionResult, ScoreResult, ScoreStatus, Selection, TextLine,
-    VerificationResult,
+    VerificationResult, Word,
 )
 from blackglass.detection.types import Region
-from blackglass.view import PageState, reading_order, score_label, view_model
+from blackglass.view import PageState, personal_text, reading_order, score_label, view_model
 from test_app import StubComponents, _png_bytes, _sample_rgb
 
 LINES = (
@@ -207,6 +207,49 @@ def test_lines_are_in_reading_order_and_untrusted_text_stays_plain(make):
         "Sücaettin Yaman", "0 (512) 011 54 31", "Kapagan Yaman", "<img src=x onerror=alert(1)>"]
     assert json.loads(json.dumps(view)) == view
     assert reading_order(()) == []
+
+
+# --- suggestions -----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text, kinds", [
+    ("58836464295", ["id"]), ("T.C. 58836464295.", ["id"]), ("05836464295", ["phone"]),
+    ("588364642951", []), ("5883646429", ["phone"]), ("0 (512) 011 54 31", ["phone"]),
+    ("+90 532 123 45 67", ["phone"]), ("0212 123 45 67", ["phone"]), ("0532-123-45-67", ["phone"]),
+    ("ergonul.mansiz60@example.org", ["email"]), ("ergonul.mansiz60©example.org", ["email"]),
+    ("aslanhan.guclu17 ©example.net", ["email"]),
+    ("TR33 0006 1005 1978 6457 8413 26", ["iban"]), ("TR330006100519786457841326", ["iban"]),
+    ("https://ik.example.com/personel", []), ("183 kayıt - Son güncelleme: 20.12.2026", []),
+    ("Sücaettin Yaman", []), ("4360", []), ("© 2026 example.com", []),
+    ("Ufukay ufukay.durdu39@example.com 0 (546) 011 14 93 36254486738", ["id", "phone", "email"]),
+])
+def test_personal_text_is_found_by_pattern(text, kinds):
+    groups = personal_text([TextLine("a", "r", (0, 0, 9, 9), text, ())])
+    assert [group["kind"] for group in groups] == kinds
+    assert all(group["count"] == 1 and group["tokens"] == ["a"] for group in groups)
+
+
+def test_suggestions_mark_nothing_and_name_what_was_left(make):
+    lines = (*LINES, TextLine("id1", "r", (200, 10, 290, 22), "58836464295", ()),
+             TextLine("id2", "r", (200, 40, 290, 52), "36254486738", ()))
+    view = view_model(make(lines=lines))
+    [ids, phones] = view["personal"]
+    texts = {line["token"]: line["text"] for line in view["lines"]}
+    assert (ids["count"], ids["noun"]) == (2, "ID numbers")
+    assert [texts[token] for token in ids["tokens"]] == ["58836464295", "36254486738"]
+    assert (phones["count"], phones["noun"]) == (1, "phone number")
+    assert view["result"] is None
+    result = view_model(make([_row("id1")], lines=lines, targets=("id1",)))["result"]
+    assert result["clean"] and {group["kind"]: group["count"] for group in result["unmarked"]} == {"id": 1, "phone": 1}
+    # The drawn box of `make` is (200, 100, 260, 150); one that holds the number leaves nothing to offer.
+    assert personal_text(lines[-1:], covered=[(190, 30, 300, 60)]) == []
+
+
+def test_a_box_over_part_of_a_line_counts_only_what_it_covers():
+    words = (Word("a", "r", (0, 0, 50, 10), "Ufukay", 90.0), Word("b", "r", (60, 0, 160, 10), "36254486738", 90.0))
+    line = TextLine("l", "r", (0, 0, 160, 10), "Ufukay 36254486738", ("a", "b"))
+    assert personal_text([line], words, [(55, 0, 170, 12)]) == []
+    assert personal_text([line], words, [(0, 0, 100, 12)])[0]["count"] == 1
+    assert personal_text([line], (), [(55, 0, 170, 12)])[0]["count"] == 1
 
 
 def test_front_end_never_inserts_markup():

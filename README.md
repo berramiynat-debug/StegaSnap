@@ -338,6 +338,8 @@ Demo flow (prepared fictional samples only; no runtime embed feature):
 3. Mark lines on the photo or in the list. Search finds a name, number or domain, and
    **Mark all** takes every match. **Draw a box** covers anything OCR missed. **Reading settings**
    changes the detector or the clean-up and reads again, which clears the marks.
+   **Looks personal** offers ID numbers (11 digits), phone numbers, e-mail addresses and IBANs found
+   by fixed patterns. It marks nothing by itself and does not find names, addresses or birth dates.
 4. Press **Black out**. OCR reads the new PNG again and each mark is reported as covered, still
    readable (at the mask, or as the same word on another line) or not checked. **Save PNG** gives the
    exact exported bytes, and **Details** holds the evidence rows, settings and both SHA-256 values.

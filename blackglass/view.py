@@ -26,6 +26,18 @@ HIDDEN_DATA_SCOPE = (
     "This check covers one synthetic LSB pattern in the original PNG. "
     "It cannot show that a file is free of hidden data."
 )
+# Text that looks personal, found by its pattern alone. These are suggestions: nothing is marked
+# until the reviewer does it. An ID number is any 11 digits that do not start with 0. The check
+# digits are not tested, because one misread digit would then hide the number.
+PERSONAL = (
+    ("id", "ID number", "ID numbers", re.compile(r"(?<!\d)[1-9]\d{10}(?!\d)")),
+    ("phone", "phone number", "phone numbers", re.compile(
+        r"(?<!\d)(?:(?:\+?90|0)[\s.-]*\(?[2-5]\d{2}|\(?5\d{2})\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)")),
+    # OCR often reads the at sign as a copyright or registered sign.
+    ("email", "e-mail address", "e-mail addresses", re.compile(
+        r"[\w.+-]+(?:\s?@\s?|\s?[©®])[\w-]+(?:\.[\w-]+)+")),
+    ("iban", "IBAN", "IBANs", re.compile(r"\bTR\s?\d{2}(?:\s?\d{4}){5}\s?\d{2}(?!\d)")),
+)
 
 
 @dataclass
@@ -104,6 +116,43 @@ def _quoted(words: Sequence[str]) -> str:
     if len(words) > MAX_LISTED_LINES:
         shown.append(f"{len(words) - MAX_LISTED_LINES} more")
     return shown[0] if len(shown) == 1 else f"{', '.join(shown[:-1])} and {shown[-1]}"
+
+
+def _match_box(line: Any, words: Mapping[str, Any], start: int, end: int) -> Sequence[int]:
+    """The box of the words behind ``line.text[start:end]``, or the whole line if they are unknown."""
+    members = [words.get(name) for name in line.word_ids]
+    if not members or None in members or " ".join(word.text for word in members) != line.text:
+        return line.box
+    hit, position = [], 0
+    for word in members:
+        if position < end and start < position + len(word.text):
+            hit.append(word.box)
+        position += len(word.text) + 1
+    if not hit:
+        return line.box
+    return (min(box[0] for box in hit), min(box[1] for box in hit),
+            max(box[2] for box in hit), max(box[3] for box in hit))
+
+
+def personal_text(lines: Sequence[Any], words: Sequence[Any] = (), covered: Sequence[Any] = (),
+                  token: Any = lambda line: line.id) -> list[dict[str, Any]]:
+    """Count text that looks personal, by kind. Matches inside a ``covered`` box are left out."""
+    by_id = {word.id: word for word in words}
+    groups = []
+    for kind, one, many, pattern in PERSONAL:
+        count, tokens_found = 0, []
+        for line in lines:
+            hits = sum(
+                not any(_inside(_match_box(line, by_id, *match.span()), box) for box in covered)
+                for match in pattern.finditer(line.text)
+            )
+            if hits:
+                count += hits
+                tokens_found.append(token(line))
+        if count:
+            groups.append({"kind": kind, "count": count, "noun": one if count == 1 else many,
+                           "tokens": tokens_found})
+    return groups
 
 
 # --- parts of the page -----------------------------------------------------------------------
@@ -453,6 +502,11 @@ def _result(session: Any, rule_note: str) -> dict[str, Any] | None:
         "clean": clean, "title": title, "detail": detail,
         "total": total, "readable": readable, "unknown": unknown, "covered": covered,
         "items": items,
+        "unmarked": personal_text(
+            [line for line in reading_order(session.current_lines()) if line.id not in chosen],
+            state.ocr_result.words if state.ocr_result else (), boxes,
+            lambda line: session._choice_token("line", line.id),
+        ),
         "export": {"path": Path(state.export_path).as_posix(), "name": Path(state.export_path).name},
         "facts": [[key, value] for key, value in (
             ("Check status", "failed" if failure or check is None else check.status),
@@ -509,6 +563,8 @@ def view_model(session: Any, *, busy: str = "", request: int = 0, sample: bool =
             {"token": line_tokens[line.id], "text": line.text, "box": list(line.box)}
             for line in reading_order(session.current_lines())
         ],
+        "personal": personal_text(
+            reading_order(session.current_lines()), token=lambda line: line_tokens[line.id]),
         "lines_read": state.ocr_result is not None
         and OCRStatus(state.ocr_result.status) is OCRStatus.OK,
         "problem": None if busy else _problem(session),

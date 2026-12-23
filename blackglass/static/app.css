@@ -111,6 +111,13 @@
 .bg .split{min-height:28px}
 .bg .split .txt{min-height:28px}
 .bg .tabs>div{display:flex}
+.bg .hints{display:grid;gap:6px;padding:4px 0}
+.bg .hints>span:first-child{font-weight:650}
+.bg .hints>div{display:flex;flex-wrap:wrap;gap:8px}
+.bg .hints .quiet{font-size:14px}
+.bg .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;background:#fff;border:1px solid var(--edge);border-radius:3px;font-weight:600}
+.bg .chip:hover{border-color:#000}
+.bg .chip[aria-pressed=true]{background:var(--marker);border-color:#000}
 .bg .list{flex:1;min-height:0;border-top:1px solid var(--rule);padding:6px 0}
 .bg .row{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 20px;background:none;border:0;border-radius:0;text-align:left;font-weight:400}
 .bg .row.h{background:#f1f1ef}

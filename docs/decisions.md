@@ -337,6 +337,8 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 - **Unchanged:** no method, setting, threshold, margin or recorded result changed, and no E1–E4 split was run.
 - **Reporting:** Tesseract reads on with the remaining language when one language file is missing. The page
   therefore records whether OCR was ready during each check, and never calls a mark covered when it was not.
+- **Suggestions:** fixed patterns offer ID numbers, phone numbers, e-mail addresses and IBANs for marking. The
+  reviewer still selects, and no learned sensitivity model is used (Proposal V6 section 2). No experiment uses them.
 
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.

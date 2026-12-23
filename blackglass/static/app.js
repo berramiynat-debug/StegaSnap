@@ -13,6 +13,7 @@ const S = {
   scale: 1, fitted: true, shown: '', settingsRead: false, readyToOpen: false,
 };
 let rows = [];          // list rows: {token, kind, fold, node}
+let hints = [];         // buttons that mark everything of one kind: {group, node, tick}
 let overlays = new Map(); // token -> nodes to highlight on hover
 
 // --- helpers ---------------------------------------------------------------------------------
@@ -216,6 +217,19 @@ function buildMarks() {
     ui.lines.append(mark);
     addRow('line', line.token, line.text, { mark });
   }
+  hints = S.view.personal.map((group) => {
+    const node = button('chip', undefined, () => {
+      const all = group.tokens.every((token) => S.marks.has(token));
+      for (const token of group.tokens) if (all) S.marks.delete(token); else S.marks.add(token);
+      edited();
+    });
+    const tick = make('span', 'tick');
+    tick.setAttribute('aria-hidden', 'true');
+    node.append(tick, make('span', '', group.count + ' ' + group.noun));
+    return { group, node, tick };
+  });
+  ui.hintSet.replaceChildren(...hints.map((hint) => hint.node));
+  show(ui.hints, hints.length > 0);
 }
 function addRow(kind, token, text, extra) {
   const node = button('row', undefined, () => toggle(kind, token));
@@ -234,6 +248,7 @@ function addRow(kind, token, text, extra) {
 function buildResult() {
   const result = S.view.result;
   ui.items.replaceChildren();
+  ui.done.replaceChildren();
   ui.flags.replaceChildren();
   ui.factsBody.replaceChildren();
   ui.facts.open = false;
@@ -271,7 +286,7 @@ function buildResult() {
       row.append(name, make('span', 'quiet end', 'covered'));
       row.addEventListener('mouseenter', () => { row.classList.add('h'); flag.hidden = false; });
       row.addEventListener('mouseleave', () => { row.classList.remove('h'); flag.hidden = true; });
-      ui.items.append(row);
+      ui.done.append(row);
       return;
     }
     const card = make('div', 'finding' + (item.state === 'readable' ? ' error' : ''));
@@ -306,7 +321,20 @@ function buildResult() {
     place(flag, grow(lines.get(token).box, 3));
     ui.flags.append(flag);
   }
+  buildUnmarked(result.unmarked);
   buildFacts(result);
+}
+// Not a failed check: these were never marked, so the card is neutral and only offers them.
+function buildUnmarked(groups) {
+  show(ui.unmarked, groups.length > 0);
+  const text = make('div');
+  text.append(make('b', '', 'Not marked, still in the image'), document.createElement('br'),
+    make('span', '', 'This text looks personal. Leave it if it may stay.'));
+  const actions = make('div', 'buttons');
+  for (const group of groups) {
+    actions.append(button('sec', 'Cover ' + group.count + ' ' + group.noun, () => act({ do: 'cover_more', tokens: group.tokens })));
+  }
+  ui.unmarked.replaceChildren(text, actions);
 }
 function factList(pairs) {
   const list = make('dl');
@@ -506,6 +534,11 @@ function renderMarks(view) {
     show(row.node, seen);
     if (seen) visible += 1;
     if (query && match && !on && row.kind === 'line') fresh.push(row.token);
+  }
+  for (const { group, node, tick } of hints) {
+    const all = group.tokens.every((token) => S.marks.has(token));
+    press(node, all);
+    setText(tick, all ? '✓' : '');
   }
   renderBoxRow();
   show(ui.bulk, fresh.length > 0 && S.tab === 'all');

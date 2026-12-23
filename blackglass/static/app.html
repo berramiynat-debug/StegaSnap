@@ -87,6 +87,7 @@
           <div data-ref="findTools">
             <label class="vh" for="blackglass-find">Find text in the photo</label>
             <input id="blackglass-find" type="search" autocomplete="off" spellcheck="false" placeholder="Find a name, number or domain" data-ref="query">
+            <div class="hints" data-ref="hints" hidden><span id="blackglass-hints">Looks personal</span><div role="group" aria-labelledby="blackglass-hints" data-ref="hintSet"></div><span class="quiet">Found by pattern. Check for names and anything it missed.</span></div>
             <div class="tabs"><div role="group" aria-label="Lines shown"><button type="button" class="seg" data-ref="tabAll" aria-pressed="true"></button><button type="button" class="seg" data-ref="tabMarked" aria-pressed="false"></button></div><button type="button" class="txt" data-ref="bulk" hidden></button></div>
           </div>
         </div>
@@ -100,6 +101,7 @@
       <div class="part" data-ref="resultPanel" hidden>
         <div class="verdict"><h2 tabindex="-1" data-ref="verdict"></h2><p data-ref="verdictText"></p></div>
         <div class="list" data-ref="findings"><div data-ref="items"></div>
+          <div class="finding" data-ref="unmarked" hidden></div><div data-ref="done"></div>
           <details class="facts" data-ref="facts"><summary>Details</summary><div data-ref="factsBody"></div></details></div>
         <div class="foot">
           <p class="quiet">OCR can miss things a person can read. Look the image over before you share it.</p>
