@@ -309,6 +309,28 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 - **Unchanged:** frozen files stay frozen, nothing is tuned on test data, and each official test runs once.
   E1, E2 and E4 are done; E3 is left.
 
+### D-S-1 · Rebuilt detector and separate E3 v2 protocol (Çağlar, 2026-12-23)
+- **Reason:** the original checkpoint (SHA-256 `1bcfb826…4743e33`) was not found. E3 v1 names that file, so
+  it cannot be run.
+- **Rule:** the rebuilt checkpoint `weights/yolo11n_solo_v2.pt` has its own validation record
+  (`yolo_solo_v2.json`), policy (`e3_solo_v2_policy.json`, `bg-c1-e3/2`), selection file and output folder.
+  The backend, thresholds, 180 s limit, margins and readability rule equal v1.
+- **Unchanged:** v1 policy, `yolo_threshold.json`, and the official E1, E2 and E4 results. The rebuilt
+  checkpoint has no official E1 test and does not support the E1 numbers.
+- **Test:** only after a complete validation with a frozen margin, and only once.
+- **Outcome:** validation stopped at the first image, `photo_211c434f1e0a`. Adaptive OCR of its detected screen
+  did not finish within 180 s. No margin was selected and no test was run.
+
+### D-S-2 · E3 v3 with a longer OCR time limit (Çağlar, 2026-12-23)
+- **Reason:** `docs/solo/validation-timing.json` times 51 adaptive OCR calls on validation images only. All of
+  them finished, 49 within 180 s. The two others, both on `photo_211c434f1e0a`, needed 185 s and 540 s.
+- **Rule:** `bg-c1-e3/3` (`configs/e3_solo_v3_policy.json`) raises the limit per Tesseract call from 180 s to
+  900 s. Checkpoint, thresholds, OCR settings, margins, cohort and readability rule equal v2.
+- **Execution:** images may be evaluated in parallel. This changes the running time, not the calls or the scoring.
+- **Order:** the limit was fixed before any E3 validation or test rate was available.
+- **Test:** as in D-S-1, once, and only after a complete validation with a frozen margin.
+- **Outcome:** validation was complete and selected 8 px. The single test run is complete, see `docs/solo/E3.md`.
+
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.
 D-G0-9 supersedes D1 (wording) and the `round` rule used before.

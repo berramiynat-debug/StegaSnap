@@ -1,0 +1,41 @@
+{
+  "image_id": "photo_211c434f1e0a",
+  "split": "val",
+  "source_sha256": "211c434f1e0a09f65cf5fc1e9222ec5cd8e9047d835bb987eb8171707967a0f2",
+  "policy_sha256": "78dfceb7b260c09c64e8f22f7a1be4ce100d4ee0d2b9587989990375497b14a0",
+  "ocr_sha256": "b14f10ba3988794c643aa03defb3bffc6c7db7bf48823eb9dc3840ccf19617f0",
+  "version": "5.4.0.20240606",
+  "mode": "adaptive",
+  "params": {
+    "lang": "tur+eng",
+    "oem": 1,
+    "psm": 3,
+    "scale": 2.0,
+    "clahe_clip": 1.0,
+    "clahe_tile": 4,
+    "adaptive_block": 31,
+    "adaptive_c": 15,
+    "timeout_s": 180,
+    "tesseract_cmd": null
+  },
+  "input_shape": [
+    5712,
+    4284,
+    3
+  ],
+  "output_shape": [
+    11424,
+    8568
+  ],
+  "decode_s": 0.3737037999962922,
+  "preprocess_s": 0.4293030000044382,
+  "temp_png_s": 0.6286534999962896,
+  "temp_bytes": 1637123,
+  "tesseract_s": 172.88032910000038,
+  "child_cpu_s": 170.84375,
+  "child_sampled_peak_rss_bytes": 575209472,
+  "returncode": 0,
+  "timed_out": false,
+  "stderr": "Estimating resolution as 131\r\nError in boxClipToRectangle: box outside rectangle\r\nError in pixScanForForeground: invalid box\r\nError in boxClipToRectangle: box outside rectangle\r\nError in pixScanForForeground: invalid box\r\nError in boxClipToRectangle: box outside rectangle\r\nError in pixScanForForeground: invalid box\r\n",
+  "tsv_complete": true
+}

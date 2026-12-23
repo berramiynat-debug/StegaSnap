@@ -58,7 +58,9 @@ Keep slide bullets short and visual; speaker notes below each slide are for Deni
 - `docs/deniz/demo/demo_val_screenshot_chain.png` (PNG screenshot + E4 score `No LSB signal flagged`)
 - `docs/deniz/demo/demo_val_photo_yolo_chain.png` (Real photo → YOLO11n `conf=0.70` → OCR → 3 sensitive rows masked, 0 readable on re-OCR)
 
-- **Screenshot:** Instant full-screen OCR → 3 sensitive lines masked → re-OCR verified (`ok`)
+- **Screenshot:** Three masked lines. The verification engine completed, but token matches
+  triggered a review warning. The archived run selected l000/l035/l036 out of 50 lines.
+  The later 33-line run selected l000/l001/l002. These are different selections.
 - **Real photo (YOLO11n):** Screen detected → HR table rows read → 3 sensitive rows masked → re-OCR verified (`ok`, 0 targets readable)
 
 > **Konuşma notu (~45 sn):**

@@ -11,6 +11,7 @@ from blackglass.detection import classical, yolo
 from blackglass.eval._common import file_sha256
 
 YOLO_CONFIG = Path("configs/validation-selected/yolo_threshold.json")
+SOLO_CONFIG = Path("configs/validation-selected/yolo_solo_v2.json")
 E3_CONFIG = Path("configs/validation-selected/e3.json")
 CONFIGS = {"yolo": YOLO_CONFIG, "classical": classical.DEFAULT_CONFIG_PATH}
 
@@ -104,10 +105,12 @@ def check_e3_freeze(root: Path, selected: dict[str, SelectedDetector]):
 
 
 def selected_detector(root: Path, manifest: Path, backend: str, *, weights: Path | None = None,
-                      requested: dict | None = None) -> SelectedDetector:
+                      requested: dict | None = None, solo_v2: bool = False) -> SelectedDetector:
     """Validate the original record, including provenance, before constructing a detector."""
     paths = {"manifest": manifest, "split": root / "manifests/split_v1.json",
-             "detector_config": root / CONFIGS[backend]}
+             "detector_config": root / (SOLO_CONFIG if solo_v2 else CONFIGS[backend])}
+    if solo_v2 and (backend != "yolo" or weights != (root / "weights/yolo11n_solo_v2.pt").resolve()):
+        raise ValueError("E3 v2 requires the separately validated solo checkpoint")
     if backend == "yolo":
         paths["weights"] = (weights or root / yolo.DEFAULT_WEIGHTS).resolve()
         if not paths["weights"].is_file() or not paths["weights"].stat().st_size:

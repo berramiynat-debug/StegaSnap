@@ -4,6 +4,7 @@ docs/contracts/*.md -text
 manifests/*.csv -text
 manifests/*.json -text
 configs/validation-selected/* -text
+configs/e3_solo_v3_policy.json text eol=lf
 # Keep the label bytes used by the frozen detector validation records on all platforms.
 data/labels/*.txt text eol=lf
 # Preserve the published checksum across Windows and Linux checkouts.
@@ -15,3 +16,4 @@ docs/berra/deniz_e3.patch text eol=lf
 # The frozen OCR record hashes these files with CRLF (made on Windows); keep that on every
 # checkout and in the course archive.
 data/templates/ground_truth/*.json text eol=crlf
+docs/solo/e3-*/** -text

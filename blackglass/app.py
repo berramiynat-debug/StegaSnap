@@ -59,8 +59,11 @@ READABILITY_RULE_NOTE = (
 )
 SESSION_ROOT = Path(tempfile.gettempdir()) / "blackglass_sessions"
 YOLO_THRESHOLD_PATH = Path("configs/validation-selected/yolo_threshold.json")
+SOLO_THRESHOLD_PATH = Path("configs/validation-selected/yolo_solo_v2.json")
+SOLO_WEIGHTS = Path("weights/yolo11n_solo_v2.pt")
 OCR_CONFIG_PATH = Path("configs/validation-selected/ocr_preprocessing.json")
 E3_CONFIG_PATH = Path("configs/validation-selected/e3.json")
+E3_SOLO_PATH = Path("configs/validation-selected/e3_solo_v3.json")
 E3_POLICY = "bg-c1-e3/1"
 _ACTIVE_TEMP_DIRS: set[Path] = set()
 
@@ -108,10 +111,14 @@ def _require_validation_selection(data: Mapping[str, Any], path: Path) -> None:
 
 
 def _read_e3_config() -> dict[str, Any] | None:
-    if not E3_CONFIG_PATH.is_file():
+    if E3_CONFIG_PATH.is_file() and E3_SOLO_PATH.is_file():
+        raise ValueError("Configuration error: ambiguous E3 validation records")
+    solo = E3_SOLO_PATH.is_file()
+    path = E3_SOLO_PATH if solo else E3_CONFIG_PATH
+    if not path.is_file():
         return None
-    data = _read_config_object(E3_CONFIG_PATH)
-    _require_validation_selection(data, E3_CONFIG_PATH)
+    data = _read_config_object(path)
+    _require_validation_selection(data, path)
     required = {
         "policy", "decision", "backend", "detector", "candidates", "selected_on",
         "margin_px", "trials", "frozen_inputs", "validation_targets_sha256",
@@ -122,7 +129,7 @@ def _read_e3_config() -> dict[str, Any] | None:
             f"Configuration error: {E3_CONFIG_PATH} is missing required fields: "
             f"{', '.join(sorted(missing))}"
         )
-    if data["policy"] != E3_POLICY:
+    if data["policy"] != ("bg-c1-e3/3" if solo else E3_POLICY):
         raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has unsupported E3 policy")
     if not isinstance(data["decision"], str) or not data["decision"].strip():
         raise ValueError(f"Configuration error: {E3_CONFIG_PATH} requires an approved decision reference")
@@ -174,12 +181,17 @@ def _read_e3_config() -> dict[str, Any] | None:
 
         detector_path = classical.DEFAULT_CONFIG_PATH
     else:
-        detector_path = YOLO_THRESHOLD_PATH
+        detector_path = SOLO_THRESHOLD_PATH if solo else YOLO_THRESHOLD_PATH
     if not detector_path.is_file() or _file_sha256(detector_path) != frozen_inputs["detector_config"]:
         raise ValueError(f"Configuration error: {detector_path} does not match the detector frozen by {E3_CONFIG_PATH}")
     digest = data["validation_targets_sha256"]
     if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
         raise ValueError(f"Configuration error: {E3_CONFIG_PATH} has an invalid validation target hash")
+    if solo:
+        if (backend != "yolo" or data["detector"].get("weights") != SOLO_WEIGHTS.as_posix()
+                or data.get("ocr_timeout_s") != 900 or candidates != [0, 2, 4, 8]):
+            raise ValueError("Configuration error: incompatible E3 v3 validation record")
+        data["backend"] = "yolo-solo"
     return data
 
 
@@ -203,11 +215,16 @@ def _validate_e3_ocr_settings(e3: Mapping[str, Any] | None) -> None:
         )
 
 
-def _load_yolo_config() -> dict[str, Any] | None:
-    if not YOLO_THRESHOLD_PATH.is_file():
-        return None
-    data = _read_config_object(YOLO_THRESHOLD_PATH)
-    _require_validation_selection(data, YOLO_THRESHOLD_PATH)
+def _default_backend() -> str:
+    frozen = _read_e3_config()
+    return frozen["backend"] if frozen else "classical"
+
+
+def _load_yolo_config(path: Path, weights: Path) -> dict[str, Any]:
+    if not path.is_file():
+        raise ValueError(f"Configuration error: missing validation record {path}")
+    data = _read_config_object(path)
+    _require_validation_selection(data, path)
     allowed_fields = {
         "weights", "conf", "iou", "device", "selected_on", "criterion", "tie_break",
         "iou_threshold", "val_metrics", "sweep", "created_utc", "weights_sha256",
@@ -216,7 +233,7 @@ def _load_yolo_config() -> dict[str, Any] | None:
     unknown = set(data) - allowed_fields
     if unknown:
         raise ValueError(
-            f"Configuration error: {YOLO_THRESHOLD_PATH} has unknown fields: "
+            f"Configuration error: {path} has unknown fields: "
             f"{', '.join(sorted(unknown))}"
         )
     config = {key: data[key] for key in ("weights", "conf", "iou", "device") if key in data}
@@ -225,27 +242,33 @@ def _load_yolo_config() -> dict[str, Any] | None:
         isinstance(conf, bool) or not isinstance(conf, (int, float))
         or not math.isfinite(float(conf)) or not 0 <= float(conf) <= 1
     ):
-        raise ValueError(f"Configuration error: {YOLO_THRESHOLD_PATH} conf must be a finite number in [0, 1]")
+        raise ValueError(f"Configuration error: {path} conf must be a finite number in [0, 1]")
     metrics = data.get("val_metrics")
     if metrics is not None and (
         not isinstance(metrics, dict) or metrics.get("conf") != conf
     ):
-        raise ValueError(f"Configuration error: {YOLO_THRESHOLD_PATH} conf disagrees with val_metrics")
+        raise ValueError(f"Configuration error: {path} conf disagrees with val_metrics")
     iou_threshold = data.get("iou_threshold")
     if iou_threshold is not None and (
         isinstance(iou_threshold, bool) or not isinstance(iou_threshold, (int, float))
         or not math.isfinite(float(iou_threshold)) or not 0 <= float(iou_threshold) <= 1
     ):
-        raise ValueError(f"Configuration error: {YOLO_THRESHOLD_PATH} has an invalid iou_threshold")
-    if iou_threshold is not None and "iou" not in config:
-        config["iou"] = iou_threshold
+        raise ValueError(f"Configuration error: {path} has an invalid iou_threshold")
+    # Matching IoU and inference NMS IoU are independent settings.
+    config.setdefault("iou", 0.50)
+    config.setdefault("device", "cpu")
     for key in ("weights_sha256", "manifest_sha256", "split_file_sha256"):
         digest = data.get(key)
         if digest is not None and (
             not isinstance(digest, str) or len(digest) != 64
             or any(character not in "0123456789abcdef" for character in digest)
         ):
-            raise ValueError(f"Configuration error: {YOLO_THRESHOLD_PATH} has an invalid {key}")
+            raise ValueError(f"Configuration error: {path} has an invalid {key}")
+    if (Path(config.get("weights", weights)) != weights or not data.get("weights_sha256")
+            or not weights.is_file() or not weights.stat().st_size
+            or _file_sha256(weights) != data["weights_sha256"]):
+        raise ValueError(f"Configuration error: missing or mismatched weights SHA-256 for {path}")
+    config["weights"] = weights.as_posix()
     return config
 
 
@@ -253,6 +276,10 @@ def _validate_e3_detector_settings(
     e3: Mapping[str, Any] | None, backend: str, config: Mapping[str, Any] | None,
 ) -> None:
     if e3 is None:
+        return
+    if e3["backend"] == "yolo-solo" and backend == "classical":
+        # The follow-up selection covers the rebuilt model. The classical detector keeps its own
+        # validation record and stays available for comparison.
         return
     if e3["backend"] != backend:
         raise ValueError(
@@ -313,17 +340,19 @@ def _default_detect(image_rgb: RGBImage, backend: str) -> tuple[list[Region], st
         else:
             config = None
             provenance = "DEVELOPMENT DEFAULTS active: classical detector (no frozen validation config)"
+        if e3 is not None and e3["backend"] != backend:
+            provenance += f"; comparison only, the margin was selected with {e3['backend']}"
         _validate_e3_ocr_settings(e3)
         _validate_e3_detector_settings(e3, backend, config)
         return list(classical.detect(image_rgb, backend="classical", config=config)), provenance
-    if backend == "yolo":
+    if backend in ("yolo", "yolo-solo"):
         from blackglass.detection import yolo
 
-        config = _load_yolo_config()
-        if config is not None:
-            provenance = f"YOLO config: {YOLO_THRESHOLD_PATH.as_posix()} (sha256 {_file_sha256(YOLO_THRESHOLD_PATH)[:12]})"
-        else:
-            provenance = "DEVELOPMENT DEFAULTS active: YOLO module settings (no frozen validation config)"
+        solo = backend == "yolo-solo"
+        path = SOLO_THRESHOLD_PATH if solo else YOLO_THRESHOLD_PATH
+        config = _load_yolo_config(path, SOLO_WEIGHTS if solo else yolo.DEFAULT_WEIGHTS)
+        label = "Retrained validation demo" if solo else "YOLO config"
+        provenance = f"{label}: {path.as_posix()} (sha256 {_file_sha256(path)[:12]})"
         _validate_e3_ocr_settings(e3)
         _validate_e3_detector_settings(e3, backend, config)
         return list(yolo.detect(image_rgb, backend="yolo", config=config)), provenance
@@ -420,7 +449,7 @@ def _default_score_original(raw_bytes: bytes) -> tuple[ScoreResult, str]:
 
 
 def _default_margin() -> tuple[int, str]:
-    path = E3_CONFIG_PATH
+    path = E3_SOLO_PATH if E3_SOLO_PATH.is_file() else E3_CONFIG_PATH
     if path.is_file():
         data = _read_e3_config()
         _validate_e3_ocr_settings(data)
@@ -522,7 +551,7 @@ class SessionState:
     score: ScoreResult | None = None
     score_provenance: str = ""
     mode: str = "photo"
-    backend: str = "classical"
+    backend: str = field(default_factory=_default_backend)
     ocr_mode: str = "raw"
     run_id: str = ""
     regions: tuple[Region, ...] = ()
@@ -871,7 +900,7 @@ class ReviewSession:
         return StepResult(True, "ok", f"Mode set to {mode}; detection/OCR/selection outputs invalidated.")
 
     def set_backend(self, backend: str) -> StepResult:
-        if backend not in ("classical", "yolo"):
+        if backend not in ("classical", "yolo", "yolo-solo"):
             return StepResult(False, "error", f"**Configuration error:** invalid backend {backend!r}.")
         if backend == self.state.backend:
             return StepResult(True, "ok", "")
@@ -1281,7 +1310,10 @@ def build_app(components: Components | None = None, settings: AppSettings | None
             "**Scope:** reviewed selection only (no automatic sensitive-text classifier). "
             "The PNG steganalysis preview screens the tested synthetic LSB-replacement protocol "
             "on supported original 8-bit RGB PNG bytes only; it is not a generic hidden-data "
-            "detector or a privacy guarantee. Nothing is sent to remote services."
+            "detector or a privacy guarantee. Nothing is sent to remote services.\n\n"
+            "**Interactive check** uses your selections and OCR references (60 s per call). "
+            "E3 uses reviewed references and a 900 s limit. The yolo-solo option uses the "
+            "rebuilt model that E3 was run with."
         )
         session_state = gr.State(
             None,
@@ -1304,7 +1336,7 @@ def build_app(components: Components | None = None, settings: AppSettings | None
                     label="Input mode (screenshot bypasses detection)",
                 )
                 backend = gr.Radio(
-                    choices=["classical", "yolo"], value="classical",
+                    choices=["classical", "yolo", "yolo-solo"], value=_default_backend(),
                     label="Photo detector backend (ignored for screenshots)",
                 )
                 ocr_mode = gr.Dropdown(
@@ -1430,9 +1462,13 @@ def build_app(components: Components | None = None, settings: AppSettings | None
             result = session.redact_and_verify(
                 region_values or [], line_values or [], (x1, y1, x2, y2)
             )
-            outputs = list(_ui_state_view(session, ""))
+            # Keep the selection visible so the reviewer can extend it after a warning.
+            outputs = list(_ui_state_view(
+                session, "", selected_regions=region_values or [], selected_lines=line_values or [],
+            ))
             outputs[7] = format_verification(session.state.verification, session.state.verification_error)
             outputs[8] = result.message
+            outputs[13:17] = [gr.update(value=value) for value in (x1, y1, x2, y2)]
             return tuple(outputs)
 
         def on_selection_change(region_values: Any, line_values: Any, state: Any):
@@ -1464,21 +1500,23 @@ def build_app(components: Components | None = None, settings: AppSettings | None
             return tuple(outputs)
 
         upload.change(on_upload, inputs=[upload, session_state], outputs=ALL_OUTPUTS)
-        mode.change(on_mode, inputs=[mode, backend, ocr_mode, session_state], outputs=ALL_OUTPUTS)
-        backend.change(on_backend, inputs=[backend, mode, ocr_mode, session_state], outputs=ALL_OUTPUTS)
-        ocr_mode.change(on_ocr_mode, inputs=[ocr_mode, mode, backend, session_state], outputs=ALL_OUTPUTS)
-        region_box.change(
+        # `.input` fires only for user edits. `.change` would also fire when a handler resets a
+        # widget, and the finished export would then be discarded as if the user had edited it.
+        mode.input(on_mode, inputs=[mode, backend, ocr_mode, session_state], outputs=ALL_OUTPUTS)
+        backend.input(on_backend, inputs=[backend, mode, ocr_mode, session_state], outputs=ALL_OUTPUTS)
+        ocr_mode.input(on_ocr_mode, inputs=[ocr_mode, mode, backend, session_state], outputs=ALL_OUTPUTS)
+        region_box.input(
             on_selection_change,
             inputs=[region_box, line_box, session_state],
             outputs=ALL_OUTPUTS,
         )
-        line_box.change(
+        line_box.input(
             on_selection_change,
             inputs=[region_box, line_box, session_state],
             outputs=ALL_OUTPUTS,
         )
         for coordinate in (mx1, my1, mx2, my2):
-            coordinate.change(
+            coordinate.input(
                 on_manual_change,
                 inputs=[mx1, my1, mx2, my2, region_box, line_box, session_state],
                 outputs=ALL_OUTPUTS,

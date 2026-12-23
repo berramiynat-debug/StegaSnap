@@ -1,0 +1,125 @@
+{
+  "contract_version": "BG-C1/1",
+  "experiment": "e3",
+  "split": "val",
+  "command": "python -m blackglass.eval e3 --solo-v3 --split val --tune --workers 6 --e2-metrics docs/caglar/e2-validation/metrics.json",
+  "argv": [
+    "python",
+    "-m",
+    "blackglass.eval",
+    "e3",
+    "--solo-v3",
+    "--split",
+    "val",
+    "--tune",
+    "--workers",
+    "6",
+    "--e2-metrics",
+    "docs/caglar/e2-validation/metrics.json"
+  ],
+  "seed": 42,
+  "inputs": {
+    "manifest": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap-solo\\.cache\\e3run\\manifests\\dataset_manifest.csv",
+      "sha256": "284e7cdaaf0de6bbb8f1074d41d8a679030a8871b534cc21fb5d0fe141c3f8d2"
+    },
+    "split": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap-solo\\.cache\\e3run\\manifests\\split_v1.json",
+      "sha256": "d9879d248cc5d40c7f362b0343735088224bc1bc93f83ea42c4700d1811af0f6"
+    },
+    "targets": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap-solo\\.cache\\e3run\\data\\annotations\\targets_val.jsonl",
+      "sha256": "471210a80a703e1a62694a0cbf327cdac4cbc8b262e8bb1788fea45cb21bcc8d"
+    },
+    "ocr_config": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap-solo\\.cache\\e3run\\configs\\validation-selected\\ocr_preprocessing.json",
+      "sha256": "b14f10ba3988794c643aa03defb3bffc6c7db7bf48823eb9dc3840ccf19617f0"
+    },
+    "policy": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap-solo\\.cache\\e3run\\configs\\e3_solo_v3_policy.json",
+      "sha256": "cbafdcd0dc6974099eb11790643cbc37ae3f54f4e8f8e0b5110c5b22b272c093"
+    },
+    "e2_metrics": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap-solo\\.cache\\e3run\\docs\\caglar\\e2-validation\\metrics.json",
+      "sha256": "ad1638cc7f30f050b6e945ca9494985ca80014532ae8d3bcce82650940a2d8e1"
+    },
+    "detector_config": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap-solo\\.cache\\e3run\\configs\\validation-selected\\yolo_solo_v2.json",
+      "sha256": "5fdc626494fe1d288b81300e32b71e3ab6f79cad115308cf91838920e12f7bb4"
+    },
+    "weights": {
+      "path": "C:\\Users\\cagla\\Desktop\\görüntü işleme\\final\\StegaSnap-solo\\.cache\\e3run\\weights\\yolo11n_solo_v2.pt",
+      "sha256": "8d0fa9bf4f3b1627c45f59830dc2d5720a15067e39fc58a729a27166b73a163f"
+    }
+  },
+  "config": {
+    "policy": "bg-c1-e3/3",
+    "decision": "D-S-2. Equal to bg-c1-e3/2 except for the OCR time limit, chosen from validation timing before any E3 rate was seen.",
+    "backend": "yolo",
+    "ocr_timeout_s": 900,
+    "detector": {
+      "conf": 0.7,
+      "iou": 0.5,
+      "device": "cpu",
+      "weights": "weights/yolo11n_solo_v2.pt"
+    },
+    "candidates": [
+      0,
+      2,
+      4,
+      8
+    ],
+    "e2_crop_pad_px": 4,
+    "line_psm": 7,
+    "margin_px": 4,
+    "ocr": {
+      "lang": "tur+eng",
+      "oem": 1,
+      "psm": 3,
+      "scale": 2.0,
+      "clahe_clip": 1.0,
+      "clahe_tile": 4,
+      "adaptive_block": 31,
+      "adaptive_c": 15,
+      "timeout_s": 900,
+      "tesseract_cmd": null
+    }
+  },
+  "extra": {
+    "cohort_sha256": "d70b3ac43c047047c0ce9e08d78d6b6f156d36a7416a1adc5229b518a48f8a7f",
+    "tesseract_version": "5.4.0.20240606",
+    "ocr_version": "1.1.0",
+    "complete": true,
+    "normalization": "NFC; case-sensitive; whitespace collapsed and trimmed; punctuation kept",
+    "packages": {
+      "pillow-heif": "1.9.0",
+      "opencv-python-headless": "5.1.0.95"
+    }
+  },
+  "git": {
+    "commit": "322fd1b76b57b5209b191d988394436ee1284eed",
+    "dirty": false
+  },
+  "python": "3.11.14",
+  "packages": {
+    "numpy": "2.4.6",
+    "pillow": "13.0.0",
+    "pandas": "3.1.2",
+    "matplotlib": "3.11.2",
+    "scikit-learn": "1.9.1",
+    "opencv-python-headless": "5.1.0.95",
+    "opencv-python": null,
+    "pytesseract": "0.3.13",
+    "ultralytics": null,
+    "gradio": "6.33.0",
+    "torch": "2.16.0"
+  },
+  "tesseract": "tesseract v5.4.0.20240606",
+  "hardware": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "cpu_count": 32
+  },
+  "created_utc": "2026-12-22T23:33:16.004139+00:00"
+}

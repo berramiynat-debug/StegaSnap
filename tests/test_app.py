@@ -296,6 +296,7 @@ def test_screenshot_bypass_never_calls_detector():
 
 def test_photo_backends_detection_errors_and_config_invalidation():
     session, comps = _session()
+    session.set_backend("classical")
     session.upload_bytes(_png_bytes(_sample_rgb()))
     assert session.detect().ok
     assert comps.detect_calls == ["classical"]
@@ -325,6 +326,7 @@ def test_photo_backends_detection_errors_and_config_invalidation():
 
 def test_ocr_modes_empty_error_unavailable_and_overlay():
     session, comps = _session()
+    session.set_backend("classical")
     session.upload_bytes(_png_bytes(_sample_rgb()))
     assert session.run_ocr().status == "error"  # no regions yet
     session.detect()
@@ -648,7 +650,10 @@ def test_ui_reads_validation_yolo_confidence_and_passes_it_to_real_adapter(tmp_p
     monkeypatch.chdir(tmp_path)
     config_path = tmp_path / YOLO_THRESHOLD_PATH
     config_path.parent.mkdir(parents=True)
-    config_path.write_text(json.dumps({"selected_on": "val", "conf": 0.73}), encoding="utf-8")
+    yolo.DEFAULT_WEIGHTS.parent.mkdir()
+    yolo.DEFAULT_WEIGHTS.write_bytes(b"test weights")
+    config_path.write_text(json.dumps({"selected_on": "val", "conf": 0.73,
+        "weights_sha256": hashlib.sha256(b"test weights").hexdigest()}), encoding="utf-8")
     observed = {}
 
     class DetectorSpy:
@@ -663,6 +668,56 @@ def test_ui_reads_validation_yolo_confidence_and_passes_it_to_real_adapter(tmp_p
     assert regions == []
     assert observed["conf"] == 0.73
     assert "configs/validation-selected/yolo_threshold.json" in provenance
+
+
+@pytest.mark.parametrize("backend", ["yolo", "yolo-solo"])
+def test_yolo_without_e3_checks_record_and_actual_weights_before_loading(tmp_path, monkeypatch, backend):
+    from blackglass import app
+    from blackglass.detection import yolo
+
+    monkeypatch.chdir(tmp_path)
+    path, weights = ((app.SOLO_THRESHOLD_PATH, app.SOLO_WEIGHTS) if backend == "yolo-solo"
+                     else (YOLO_THRESHOLD_PATH, yolo.DEFAULT_WEIGHTS))
+    monkeypatch.setattr(yolo, "detect", lambda *a, **kw: pytest.fail("unverified model loaded"))
+    path.parent.mkdir(parents=True)
+    weights.parent.mkdir()
+    weights.write_bytes(b"wrong")
+    rgb = np.zeros((8, 8, 3), np.uint8)
+    with pytest.raises(ValueError, match="missing validation"):
+        _default_detect(rgb, backend)
+    for extra in ({}, {"weights_sha256": "a" * 64}):
+        path.write_text(json.dumps({"selected_on": "val", "conf": 0.7, **extra}))
+        with pytest.raises(ValueError, match="weights SHA-256"):
+            _default_detect(rgb, backend)
+
+
+def test_default_backend_tracks_frozen_choice(monkeypatch):
+    from blackglass import app
+    monkeypatch.setattr(app, "_read_e3_config", lambda: {"backend": "yolo"})
+    assert SessionState().backend == "yolo"
+
+
+def test_timeout_cannot_pass_verification_and_new_upload_invalidates_old_line(monkeypatch):
+    session, comps = _session()
+    try:
+        content = _png_bytes(_sample_rgb())
+        session.upload_bytes(content)
+        session.detect()
+        session.run_ocr()
+        token = session.line_choices()[0][1]
+        def timeout(*args, **kwargs):
+            raise RuntimeError("Tesseract process timeout")
+        monkeypatch.setattr(comps, "verify_redaction", timeout)
+        result = session.redact_and_verify(line_ids=[token])
+        assert result.status == "partial" and "timeout" in result.message
+        assert session.state.verification is None
+        previous = session.state.export_path
+        session.upload_bytes(content)
+        assert not Path(previous).exists()
+        assert not session.redact_and_verify(line_ids=[token]).ok
+        assert session.state.export_bytes is None
+    finally:
+        session.cleanup()
 
 
 def test_invalid_frozen_configs_are_configuration_errors(tmp_path, monkeypatch):
@@ -874,3 +929,26 @@ def test_ocr_error_never_returns_success_state_or_message():
     assert "OCR error" in result.message and "completed" not in result.message.lower()
     assert "OCR status: error" in format_ocr(session.state.ocr_result)
     session.cleanup()
+
+
+def test_only_user_edits_can_invalidate_an_export():
+    """Handlers reset widgets, so a `.change` listener would discard the export it just produced."""
+    demo = build_app(components=StubComponents(), settings=AppSettings())
+    names = {block._id: getattr(block, "label", None) for block in demo.blocks.values()}
+    events = {(names.get(target), event) for fn in demo.fns.values() for target, event in fn.targets}
+    changed = {label for label, event in events if event == "change"}
+    assert changed == {"Upload PNG or JPEG"}
+    edited = {label for label, event in events if event == "input"}
+    assert {"Select detected region(s)", "Select OCR text line(s)", "Manual x1", "Manual y2"} <= edited
+
+
+def test_follow_up_margin_keeps_the_classical_comparison_available():
+    from blackglass import app
+
+    e3 = app._read_e3_config()
+    assert e3["policy"] == "bg-c1-e3/3" and e3["backend"] == "yolo-solo" and e3["margin_px"] == 8
+    app._validate_e3_detector_settings(e3, "classical", None)
+    with pytest.raises(ValueError, match="conflicts"):
+        app._validate_e3_detector_settings(e3, "yolo", None)
+    regions, provenance = app._default_detect(np.full((64, 64, 3), 255, np.uint8), "classical")
+    assert regions == [] and "comparison only" in provenance

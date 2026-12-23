@@ -28,6 +28,9 @@ weights/
 runs/
 data/yolo_dataset/
 .cache/
+outputs/e3-solo-v2/
+outputs/e3-solo-v3/
+outputs/delivery/
 
 # Secrets
 .env
@@ -40,3 +43,13 @@ credentials*.json
 *.JPG
 *.jpeg
 *.JPEG
+
+# Title page facts with student IDs stay local
+docs/solo/cover.local.json
+
+# Generated PDFs and personal presentation material stay local
+docs/solo/report.pdf
+docs/solo/presentation.pdf
+docs/solo/KONUSMA_NOTLARI.md
+docs/solo/DEMO.md
+tools/record_demo.py

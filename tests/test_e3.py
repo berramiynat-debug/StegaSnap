@@ -3,6 +3,9 @@
 import csv
 import hashlib
 import json
+import time
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -25,6 +28,54 @@ def target(key="first", reference="ABC12"):
     return e2.Target("sample", key, (3, 2, 22, 10), reference, "verified")
 
 
+def test_margin_reuse_is_exact_and_excludes_crops_and_exports(monkeypatch):
+    image = np.full((32, 64, 3), 255, np.uint8)
+    calls = []
+
+    def reader(pixels, regions, *, preprocessing, config):
+        calls.append((pixels.shape, pixels.min(), config.get("psm"), preprocessing))
+        return reading("ABC12" if pixels.min() else "")
+
+    monkeypatch.setattr(ocr, "ocr", reader)
+    regions = [ocr.full_image_region(image)]
+    options = dict(kind="photo", regions=regions, params={"timeout_s": 180})
+    def sweep(cache):
+        return [e3.evaluate_image(image, [target()], margin=m, originals=cache, **options)
+                for m in (0, 2, 4, 8)]
+
+    baseline = sweep(None)
+    reference = calls.copy()
+    calls.clear()
+    assert sweep({}) == baseline
+    assert len(reference) - len(calls) == 3 * 2 * 2
+    for predicate in (lambda c: c[2] == 7, lambda c: c[1] == 0):
+        assert list(filter(predicate, calls)) == list(filter(predicate, reference))
+
+
+@pytest.mark.parametrize("failed_call", [1, 2])
+def test_margin_reuse_retries_errors_and_separates_inputs(monkeypatch, failed_call):
+    calls = []
+    def reader(*a, **kw):
+        calls.append(kw)
+        return reading("ABC12", failed=len(calls) == failed_call)
+
+    monkeypatch.setattr(ocr, "ocr", reader)
+    image = np.full((32, 64, 3), 255, np.uint8)
+    regions = [ocr.full_image_region(image)]
+    cache = {}
+    e3._original(image, regions, "raw", {}, cache)
+    assert not cache
+    e3._original(image, regions, "raw", {}, cache)
+    e3._original(image.copy(), regions, "raw", {}, cache)
+    assert len(calls) == 4
+    e3._original(image, regions, "raw", {"timeout_s": 180}, cache)
+    e3._original(image, regions, "adaptive", {}, cache)
+    e3._original(image, [ocr.full_image_region(image, "other")], "raw", {}, cache)
+    image[0, 0] = 0
+    e3._original(image, regions, "raw", {}, cache)
+    assert len(cache) == 5 and len(calls) == 12
+
+
 def test_readability_or_boundary_normalization_and_collisions():
     assert redaction.evidence("ABC12", "ABC1X", "")["readable"]
     assert redaction.evidence("ABC12", "ABCXX", "ABC12")["readable"]
@@ -35,6 +86,49 @@ def test_readability_or_boundary_normalization_and_collisions():
     assert redaction.evidence("A", None, "")["readable"] is None
     with pytest.raises(ValueError):
         redaction.evidence("  ", "", "")
+
+
+def test_solo_v2_never_overwrites_v1_or_accepts_v1_weights(tmp_path):
+    with pytest.raises(SystemExit):
+        e3.main(["--root", str(tmp_path), "--solo-v2", "--split", "val", "--tune",
+                 "--config", "configs/validation-selected/e3.json.bak"])
+    with pytest.raises(ValueError, match="separately validated"):
+        _detectors.selected_detector(tmp_path, tmp_path / "manifest.csv", "yolo",
+                                     weights=tmp_path / yolo.DEFAULT_WEIGHTS, solo_v2=True)
+    (tmp_path / "outputs/e3-solo-v2/test").mkdir(parents=True)
+    with pytest.raises(SystemExit):
+        e3.main(["--root", str(tmp_path), "--solo-v2", "--split", "test"])
+    assert not (tmp_path / e3.CONFIG_PATH).exists()
+
+
+def test_solo_v3_changes_only_the_time_limit():
+    v2, v3 = (json.loads(Path(f"configs/e3_solo_{v}_policy.json").read_text(encoding="utf-8")) for v in ("v2", "v3"))
+    assert {key for key in v2.keys() | v3.keys() if v2.get(key) != v3.get(key)} == {
+        "policy", "decision", "ocr_timeout_s"}
+    assert (v3["policy"], v3["ocr_timeout_s"]) == (e3.SOLO_POLICIES["solo_v3"], e3.SOLO_TIMEOUTS["solo_v3"])
+    with pytest.raises(SystemExit):
+        e3.main(["--solo-v2", "--solo-v3"])
+
+
+def test_parallel_images_keep_serial_rows(tmp_path, monkeypatch):
+    keys = ["a", "b", "c", "d"]
+    pixels = {key: np.full((40, 40 + 8 * i, 3), 255, np.uint8) for i, key in enumerate(keys)}
+
+    def read(image, *args, **kwargs):
+        time.sleep(0.02 if image.shape[1] == 40 else 0)  # the first image finishes last
+        return reading("ABC12" if image.min() else "")
+
+    monkeypatch.setattr(ocr, "ocr", read)
+    items = {key: [SimpleNamespace(**{**vars(target()), "image_id": key})] for key in keys}
+    cohort = SimpleNamespace(images={key: {"kind": "screenshot"} for key in keys}, by_image=items, excluded=[],
+                             coverage={}, sha256="0" * 64, seed=0, pixels=lambda root, key: pixels[key].copy())
+    config = {"policy": e3.POLICY, "backend": "classical", "e2_crop_pad_px": 0, "line_psm": 7}
+    tables = []
+    for workers in (1, 4):
+        _, directory = e3._run_margin(tmp_path, {}, "val", tmp_path / str(workers), cohort, config, {"timeout_s": 1},
+                                      0, None, [], {"version": "test-only"}, {}, {}, workers)
+        tables.append((directory / "per_sample.csv").read_bytes())
+    assert tables[0] == tables[1] and tables[0].count(b"\n") == 1 + 4 * len(keys)
 
 
 def test_unique_outside_token_is_a_collision_even_with_perfect_coverage(monkeypatch):
@@ -563,7 +657,9 @@ def test_yolo_cache_and_e1_e3_parity(tmp_path, monkeypatch, fake_engine, capsys)
     assert e3.main(args + ["val", "--tune"]) == 0
     assert len(loads) == 1 and predictions == [(0.4, 0.5, "cpu")]
     assert len(exports) == 8 and set(exports) == {0, 19 * 8, 23 * 12}
-    assert len(fake_engine) == 24  # before / annotated / pipeline x crop / full x modes x margins
+    # The original full page is read once per mode and reused. Crops and exports are read for each margin.
+    # 2 original pages + 2 modes x 2 margins x (1 original crop + 2 exports x crop / full)
+    assert len(fake_engine) == 2 + 2 * 2 * (1 + 2 * 2)
     assert {shape for _, shape, psm in fake_engine if psm == 7} == {(12, 23, 3), (8, 19, 3)}
     frozen = json.loads((tmp_path / e3.CONFIG_PATH).read_text())
     assert frozen["frozen_inputs"]["detector_config"] == _common.file_sha256(tmp_path / _detectors.YOLO_CONFIG)

@@ -231,22 +231,20 @@ Details: [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), decisions D-G0-9/10
 
 ## 6. Experiments
 
-| Experiment | Status on 21 December 2026 | Result |
+| Experiment | Evidence status | Result |
 |---|---|---|
 | E1 | official test done, 24 photos | [`docs/cemre/e1-test/README.md`](docs/cemre/e1-test/README.md) |
-| E2 | official test done, 229 readable target lines | [`docs/caglar/e2-test/`](docs/caglar/e2-test/), validation in [`docs/caglar/e2-validation/`](docs/caglar/e2-validation/) |
-| E3 | D-G0-15 approved, waiting for the frozen margin | – |
+| E2 | official test done, 229 verified lines, 33 illegible | [Test](docs/caglar/e2-test/) and [validation](docs/caglar/e2-validation/) |
+| E3 | official test done with the rebuilt checkpoint (protocol v3, 8 px margin), 229 verified lines | [`docs/solo/E3.md`](docs/solo/E3.md) |
 | E4 | official test done, 72 PNGs | [`docs/oguz/E4_METHOD.md`](docs/oguz/E4_METHOD.md), [`docs/oguz/e4_results/`](docs/oguz/e4_results/) |
 
-The official test runs of E1, E2 and E4 are finished. Do not tune anything on their results or replace
+The official test runs of E1, E2, E3 and E4 are finished. Do not tune anything on their results or replace
 them; use `--split val` to check an installation.
 
 ```powershell
-python -m blackglass.eval e1 --split val
-python -m blackglass.eval e2 --split test
-python -m blackglass.eval e3 --split test
-python -m blackglass.eval e4 --split val
-python -m blackglass.eval e4 --split test --config configs/validation-selected/e4_threshold.json
+python -m blackglass.data.split check
+python -m pytest -q tests
+python -m pytest -q tests/ui_e3.py
 ```
 
 Shared conventions (BG-C1 §4): options `--manifest --split --config --out`; every run writes a
@@ -272,8 +270,11 @@ split and cohort against a specific run. Keep the adjacent E2 `run_manifest.json
 with metrics files that omit `cohort_sha256`.
 
 See [Berra's handoff](docs/handoffs/berra.md) for the validation sequence and
-[B-1 interpretation](docs/berra/METHOD.md). D-G0-15 remains open. The proposed
-regional diagnostic leaves the Proposal V6 primary metric unchanged.
+[B-1 interpretation](docs/berra/METHOD.md). D-G0-15 specifies CPU YOLO at 0.70,
+NMS IoU 0.50 and a 180 s timeout per OCR call. The UI compares selections with
+OCR references at 60 s per call. The original model is
+unavailable, so E3 ran as a separate follow-up with the rebuilt checkpoint and a 900 s limit.
+The app uses its validation-selected 8 px margin. See [local reproduction](docs/solo/README.md).
 
 ### E4
 
@@ -312,9 +313,13 @@ clean or success. Validation-frozen files consumed when present:
 `configs/validation-selected/classical_detection.json`,
 `configs/validation-selected/yolo_threshold.json`,
 `configs/validation-selected/ocr_preprocessing.json`,
-`configs/validation-selected/e3.json` (`margin_px`) and
+`configs/validation-selected/e3_solo_v3.json` (`margin_px`; an `e3.json` for the original model is also accepted) and
 `configs/validation-selected/e4_threshold.json`. Before those files exist the UI labels the
 source as untuned development defaults (margin 4 px; score `not_calibrated` with score only).
+
+Team photos are not part of the repository or the course archive. To try the app without them, create
+the fictional screens with the command in [section 3](#3-templates) and upload
+`data/templates/screens/email_view_001.png` in `screenshot` mode.
 
 Demo flow (prepared fictional samples only; no runtime embed feature):
 
@@ -323,7 +328,8 @@ Demo flow (prepared fictional samples only; no runtime embed feature):
    The **original bytes** are scored immediately; read “LSB signal flagged” / “No LSB signal
    flagged” only when calibrated; unsupported/error are shown as unavailable. Repeat with the
    paired condition to compare scores. JPEG and unsupported PNGs show unavailable, never clean.
-2. Choose `photo` + `classical`/`yolo`, or `screenshot` (bypasses detection and uses the whole
+2. Choose `photo` + `classical` or `yolo-solo` (rebuilt demo). The separate `yolo` option
+   requires the original model. Alternatively use `screenshot` (bypasses detection and uses the whole
    image as one `screen` region). Click **Detect regions**, inspect the overlay, choose an OCR
    preprocessing mode and click **Run OCR**.
 3. Select detected region(s), OCR line(s) and/or enter a canonical-pixel manual rectangle
@@ -356,7 +362,7 @@ YOLO11n training config: [`configs/yolo_train.yaml`](configs/yolo_train.yaml) an
   were run on two different Windows laptops, both on the CPU.
 - **Frozen decisions:** the split is frozen once; the E4 threshold is selected on validation and
   frozen before the single test run.
-- **Tests:** `python -m pytest -q tests tests/ui_e3.py` (CPU only, no real photos needed). Tests that
+- **Tests:** `python -m pytest -q tests`, then `python -m pytest -q tests/ui_e3.py` (CPU only, no real photos needed). Tests that
   need Tesseract are skipped or fail without it.
 - **Course archive:** `python tools/make_delivery.py --group <GroupName> --report report.pdf --slides presentation.pdf`
   packs the current commit, the verified weights and both PDFs; steps in

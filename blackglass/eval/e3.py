@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -20,11 +22,15 @@ from blackglass.eval._detectors import E3_CONFIG as CONFIG_PATH, selected_detect
 from blackglass.text_metrics import NORMALIZATION_POLICY, tokens
 
 POLICY = "bg-c1-e3/1"
+# Follow-up protocols with the rebuilt checkpoint. v3 differs from v2 only in the OCR time limit.
+SOLO_POLICIES = {"solo_v2": "bg-c1-e3/2", "solo_v3": "bg-c1-e3/3"}
+SOLO_TIMEOUTS = {"solo_v2": 180, "solo_v3": 900}
 STRATEGIES = ("annotated", "pipeline")
 
 
-def _readings(image, targets, boxes, mode, params):
-    full = redaction.read_area(image, mode, params)
+def _readings(image, targets, boxes, mode, params, *, full=None):
+    if full is None:
+        full = redaction.read_area(image, mode, params)
     full_text = redaction.text_of(full)
     readings = {}
     for target, box in zip(targets, boxes, strict=True):
@@ -47,6 +53,23 @@ def _pipeline(image, regions, mode, params):
     return choices, "ok" if choices else "no_lines"
 
 
+def _original(image, regions, mode, params, cache):
+    """Reuse only successful, margin-independent observations within one run."""
+    if cache is not None and regions is not None:
+        key = (image.shape, hashlib.sha256(memoryview(image)).digest(),
+               tuple((r.id, tuple(r.box)) for r in regions), mode,
+               json.dumps(params, sort_keys=True), ocr.OCR_VERSION)
+        if key in cache:
+            return cache[key]
+    choices, state = _pipeline(image, regions, mode, params)
+    full = redaction.read_area(image, mode, params)
+    result = tuple(choices), state, full
+    if (cache is not None and regions is not None and full.status == OCRStatus.OK
+            and state in {"ok", "no_lines", "no_regions"}):
+        cache[key] = result
+    return result
+
+
 def _overlay(path, before, after, baseline, post, boxes):
     """Draw only on separate presentation copies, after all OCR calls."""
     panels = []
@@ -66,7 +89,7 @@ def _overlay(path, before, after, baseline, post, boxes):
     comparison.save(path)
 
 
-def evaluate_image(image, targets, *, kind, regions, params, margin, figures=None):
+def evaluate_image(image, targets, *, kind, regions, params, margin, figures=None, originals=None):
     """Keep pipeline choices independent of annotations. One row per target and condition."""
     size = image.shape[1], image.shape[0]
     boxes = [redaction.expand_box(t.box, size, margin) for t in targets]
@@ -74,8 +97,8 @@ def evaluate_image(image, targets, *, kind, regions, params, margin, figures=Non
     token_counts = Counter(word for target in targets for word in tokens(target.reference))
     rows = []
     for mode in redaction.MODES:
-        choices, state = _pipeline(image, regions, mode, params)
-        before, original_ocr = _readings(image, targets, boxes, mode, params)
+        choices, state, original_ocr = _original(image, regions, mode, params, originals)
+        before, _ = _readings(image, targets, boxes, mode, params, full=original_ocr)
         for strategy, chosen, selection_status in (
                 ("annotated", manual, "ok"), ("pipeline", choices, state)):
             masked = redaction.redact(image, chosen, margin_px=margin)
@@ -204,31 +227,67 @@ def _photo_detector(settings):
     return detect
 
 
-def _run_margin(root, paths, stage, out, cohort, config, params, margin, detect, argv, info, input_hashes):
+def _run_margin(root, paths, stage, out, cohort, config, params, margin, detect, argv, info, input_hashes,
+                originals, workers=1):
     images, by_image = cohort.images, cohort.by_image
     directory = _common.unique_run_dir(out, stage)
     figures = directory / "figures"
     figures.mkdir()
     rows = []
-    for key, targets in by_image.items():
-        row = images[key]
-        rgb = cohort.pixels(root, key)
-        if row["kind"] == "screenshot":
-            regions = [ocr.full_image_region(rgb)]
-        else:
-            try:
-                regions = detect(row, rgb)
-            except (ValueError, RuntimeError, OSError, ImportError):
-                regions = None
-        rows.extend(evaluate_image(rgb, targets, kind=row["kind"], regions=regions,
-                                   params=params, margin=margin, figures=figures))
+    order = list(by_image)
+    solo = config["policy"] in SOLO_POLICIES.values()
+    if solo:
+        with (directory / "progress_inputs.json").open("x", encoding="utf-8") as stream:
+            json.dump(dict(inputs=input_hashes, cohort_sha256=cohort.sha256, params=params,
+                           policy=config["policy"], margin=margin, split=stage, argv=argv,
+                           workers=workers,
+                           tesseract=info["version"], ocr_version=ocr.OCR_VERSION,
+                           git=_common.git_revision(root)), stream, indent=2)
+    if stage == "val" and solo:
+        # Process the known bottleneck first, without changing cohort or scoring.
+        order.sort(key=lambda key: key != "photo_211c434f1e0a")
+
+    def measure(key, rgb, regions):
+        measured = evaluate_image(rgb, by_image[key], kind=images[key]["kind"], regions=regions,
+                                  params=params, margin=margin, figures=figures, originals=originals)
+        if solo:
+            with manifest.atomic_text_writer(directory / f"{key}.json") as stream:
+                json.dump(measured, stream, allow_nan=False)
+        return measured
+
+    # Detection stays serial. Images are independent, and rows keep the serial order.
+    pool = ThreadPoolExecutor(workers)
+    pending = []
+    try:
+        for index, key in enumerate(order, start=1):
+            row = images[key]
+            print(f"E3 {stage} {directory.name} margin={margin} {index}/{len(by_image)} {key}", flush=True)
+            rgb = cohort.pixels(root, key)
+            if row["kind"] == "screenshot":
+                regions = [ocr.full_image_region(rgb)]
+            else:
+                try:
+                    regions = detect(row, rgb)
+                except (ValueError, RuntimeError, OSError, ImportError):
+                    regions = None
+            pending.append((key, pool.submit(measure, key, rgb, regions)))
+        for key, future in pending:
+            measured = future.result()
+            rows.extend(measured)
+            if solo and stage == "val" and any(r["selection_status"].endswith("_error")
+                                               or r["before_readable"] is None
+                                               or r["after_readable"] is None for r in measured):
+                _write_csv(directory / "incomplete.csv", rows, list(rows[0]))
+                raise ValueError(f"incomplete validation at {key}, see {directory}")
+    finally:
+        pool.shutdown(cancel_futures=True)
     conditions = {}
     for strategy in STRATEGIES:
         for mode in redaction.MODES:
             subset = [r for r in rows if r["strategy"] == strategy and r["mode"] == mode]
             conditions[f"{strategy}/{mode}"] = summarize(subset)
     metrics = {
-        "experiment": "e3", "split": stage, "policy": POLICY, "margin_px": margin,
+        "experiment": "e3", "split": stage, "policy": config["policy"], "margin_px": margin,
         "backend": config["backend"], "conditions": conditions, "excluded": cohort.excluded,
         "cohort": cohort.coverage, "cohort_sha256": cohort.sha256,
         "e2_crop_pad_px": config["e2_crop_pad_px"], "line_psm": config["line_psm"],
@@ -261,7 +320,8 @@ def _resolve_detector(root, manifest_path, config, *, tune):
         weights = (root / requested.pop("weights")).resolve()
         if not weights.is_relative_to(root):
             raise ValueError("expected repo-local YOLO weights")
-    detector = selected_detector(root, manifest_path, backend, weights=weights, requested=requested)
+    detector = selected_detector(root, manifest_path, backend, weights=weights, requested=requested,
+                                 solo_v2=config["policy"] in SOLO_POLICIES.values())
     resolved = detector.params.copy()
     if weights is not None:
         resolved["weights"] = weights.relative_to(root).as_posix()
@@ -337,9 +397,18 @@ def run(args, argv):
             raise ValueError(f"missing {path}")
     input_hashes = {key: _common.file_sha256(path) for key, path in paths.items()}
     config = json.loads(paths["policy"].read_text(encoding="utf-8"))
-    if (not isinstance(config, dict) or config["policy"] != POLICY
+    if (not isinstance(config, dict) or config["policy"] != SOLO_POLICIES.get(args.solo, POLICY)
             or not isinstance(config["decision"], str) or not config["decision"].strip()):
         raise ValueError("approved E3 policy and decision reference required")
+    if args.solo:
+        baseline = json.loads((root / "configs/e3_policy.json").read_text(encoding="utf-8"))
+        baseline["detector"]["weights"] = "weights/yolo11n_solo_v2.pt"
+        baseline["ocr_timeout_s"] = SOLO_TIMEOUTS[args.solo]
+        for field in ("backend", "candidates", "detector", "ocr_timeout_s"):
+            if baseline[field] != config[field]:
+                raise ValueError(f"unexpected E3 {args.solo} setting: {field}")
+        if not args.e2_metrics:
+            raise ValueError("E3 follow-ups require the corresponding E2 metrics")
     if config["backend"] not in ("classical", "yolo") or not isinstance(config["detector"], dict):
         raise ValueError("invalid detector settings")
     cohort = load_cohort(root, paths, stage, checker=e2.check_cohort)
@@ -379,9 +448,10 @@ def run(args, argv):
     if any(cohort.images[key]["kind"] == "photo" for key in cohort.by_image):
         detect = _photo_detector(detector)
     trials = []
+    originals = {} if args.tune else None
     for margin in margins:
         metrics, directory = _run_margin(root, paths, stage, root / args.out, cohort, config, params,
-                                         margin, detect, argv, info, input_hashes)
+                                         margin, detect, argv, info, input_hashes, originals, args.workers)
         stats = list(metrics["conditions"].values())
         if not metrics["complete"]:
             raise ValueError(f"incomplete observations, see {directory}")
@@ -409,8 +479,23 @@ def main(argv=None):
     parser.add_argument("--e2-metrics", type=Path,
                         help="Verify split and input cohort against a particular E2 metrics.json")
     parser.add_argument("--tune", action="store_true")
+    followup = parser.add_mutually_exclusive_group()
+    for name in SOLO_POLICIES:
+        followup.add_argument("--" + name.replace("_", "-"), dest="solo", action="store_const", const=name,
+                              help=f"Isolated follow-up with the rebuilt weights, {SOLO_TIMEOUTS[name]} s OCR limit")
+    parser.add_argument("--workers", type=int, default=1, help="Images evaluated at the same time")
     parser.add_argument("--policy", type=Path, default=Path("configs/e3_policy.json"))
     args = parser.parse_args(argv)
+    if args.workers < 1:
+        parser.error("--workers must be positive")
+    if args.solo:
+        if args.config != CONFIG_PATH or args.policy != Path("configs/e3_policy.json") or args.out != Path("outputs/e3"):
+            parser.error("E3 follow-up paths are fixed and isolated")
+        args.config = Path(f"configs/validation-selected/e3_{args.solo}.json")
+        args.policy = Path(f"configs/e3_{args.solo}_policy.json")
+        args.out = Path("outputs") / f"e3-{args.solo.replace('_', '-')}"
+        if args.split == "test" and (args.root / args.out / "test").exists():
+            parser.error("A test directory already exists. Inspect its evidence before proceeding.")
     try:
         return run(args, argv)
     except (ValueError, OSError, KeyError, TypeError, ImportError, RuntimeError, csv.Error) as exc:

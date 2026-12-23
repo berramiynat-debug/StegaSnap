@@ -1,0 +1,13 @@
+{
+  "group": "Devletialiye",
+  "students": [
+    {"name": "Berra Senem Mıynat", "id": ""},
+    {"name": "Cemre Karabulut", "id": ""},
+    {"name": "Çağlar Mesci", "id": ""},
+    {"name": "Deniz Şafak", "id": ""},
+    {"name": "Hüseyin Oğuz Çetin", "id": ""}
+  ],
+  "course": "COMP 4360 Image Processing",
+  "instructor": "Dr. Suphi Uçar",
+  "submission_date": "23 December 2026"
+}

@@ -1,0 +1,13 @@
+{
+  "policy": "bg-c1-e3/3",
+  "decision": "D-S-2. Equal to bg-c1-e3/2 except for the OCR time limit, chosen from validation timing before any E3 rate was seen.",
+  "backend": "yolo",
+  "ocr_timeout_s": 900,
+  "detector": {
+    "weights": "weights/yolo11n_solo_v2.pt",
+    "conf": 0.70,
+    "iou": 0.50,
+    "device": "cpu"
+  },
+  "candidates": [0, 2, 4, 8]
+}

@@ -27,6 +27,7 @@ def test_ui_reads_e3_validation_record(tmp_path, monkeypatch, backend):
     assert e3.main(["--root", str(tmp_path), "--split", "val", "--tune"]) == 0
     monkeypatch.chdir(tmp_path)
     assert app._default_margin()[0] == 0
+    assert app.SessionState().backend == backend
     if backend == "yolo":
         monkeypatch.setattr(yolo, "detect", lambda *a, **kw: [])
     app._default_detect(np.zeros((64, 64, 3), dtype=np.uint8), backend)
@@ -82,6 +83,8 @@ def test_controller_download_and_invalidation():
         assert session.upload_bytes(buf.getvalue()).ok
         assert session.set_mode("screenshot").ok
         assert session.detect().ok
+        assert not session.redact_and_verify().ok
+        _check_removed(session, session.temp_dir / "absent.png")
         result = session.run_ocr()
         assert result.ok, result.message
         assert len(session.line_choices()) == 1

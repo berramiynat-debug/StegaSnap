@@ -1,0 +1,13 @@
+{
+  "policy": "bg-c1-e3/2",
+  "decision": "Solo follow-up using a separately validated rebuild. Distinct from the original D-G0-15 checkpoint and E1 results.",
+  "backend": "yolo",
+  "ocr_timeout_s": 180,
+  "detector": {
+    "weights": "weights/yolo11n_solo_v2.pt",
+    "conf": 0.70,
+    "iou": 0.50,
+    "device": "cpu"
+  },
+  "candidates": [0, 2, 4, 8]
+}

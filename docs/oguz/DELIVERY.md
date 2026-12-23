@@ -5,6 +5,10 @@ Proposal V6 section 9 asks for `FinalProject_<GroupName>.zip` with `src/`, `repo
 
 ## Build
 
+The original submission command below requires the original checkpoint. The
+[current rehearsal](../solo/README.md) uses a separately labelled validation model.
+Keep rehearsal archives out of the course submission.
+
 Run in a checkout where all changes are committed and `weights/yolo11n_blackglass.pt` is present:
 
 ```powershell
@@ -24,7 +28,8 @@ py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements-lock.txt
 python -m pip check
-python -m pytest -q tests tests/ui_e3.py
+python -m pytest -q tests
+python -m pytest -q tests/ui_e3.py
 python -m blackglass.app
 ```
 

@@ -1,4 +1,11 @@
-# BLACKGLASS status board (Integration Runbook)
+# BLACKGLASS status board
+
+The [current validation and delivery notes](../solo/README.md) supersede the historical task list below.
+E1, E2, E3 and E4 have archived test evidence. The original checkpoint is absent from the available
+share. A separate rebuild cannot substantiate those E1 numbers. E3 ran once with
+that rebuild under its own protocol, see [E3](../solo/E3.md).
+
+## Integration record, 21 December 2026
 
 Final round, 21 December 2026. Oğuz updates all rows from the members' handoff files and the commits on
 `integration/v1` (D-G4-2). Last update: 2026-12-21, up to `5478818`.

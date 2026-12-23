@@ -1,0 +1,146 @@
+{
+  "case": "yolo-solo",
+  "input": "hr_table_008__oguz__01.JPG",
+  "source_sha256": "89e793308ccc8b69787e5581024b57da1d094062179d0f6fb0f45420e6b9a58f",
+  "checks": {
+    "lines": {
+      "status": "partial",
+      "pixels": 15431,
+      "margin": 8,
+      "export_sha256": "58c6ddc6294a593294947839cbd30e7364f02fa91a72ea7cf9e35f72e1df1192",
+      "verification": "ok",
+      "observations": [
+        {
+          "id": "yolo_000/l000",
+          "mode": "raw",
+          "reference_source": "original_ocr",
+          "readable": false,
+          "regional_readable": false,
+          "full_match": false,
+          "regional_match": false,
+          "outside_match": false,
+          "outside_only": false,
+          "mixed_match": false,
+          "cer": 2.0,
+          "matched_tokens": [],
+          "regional_tokens": [],
+          "outside_tokens": [],
+          "repeated": false,
+          "crop_ok": true,
+          "full_ok": true
+        },
+        {
+          "id": "yolo_000/l001",
+          "mode": "raw",
+          "reference_source": "original_ocr",
+          "readable": false,
+          "regional_readable": false,
+          "full_match": false,
+          "regional_match": false,
+          "outside_match": false,
+          "outside_only": false,
+          "mixed_match": false,
+          "cer": 0.875,
+          "matched_tokens": [],
+          "regional_tokens": [],
+          "outside_tokens": [],
+          "repeated": false,
+          "crop_ok": true,
+          "full_ok": true
+        },
+        {
+          "id": "yolo_000/l002",
+          "mode": "raw",
+          "reference_source": "original_ocr",
+          "readable": false,
+          "regional_readable": false,
+          "full_match": false,
+          "regional_match": false,
+          "outside_match": false,
+          "outside_only": false,
+          "mixed_match": false,
+          "cer": 0.9285714285714286,
+          "matched_tokens": [],
+          "regional_tokens": [],
+          "outside_tokens": [],
+          "repeated": false,
+          "crop_ok": true,
+          "full_ok": true
+        },
+        {
+          "id": "yolo_000/l000",
+          "mode": "adaptive",
+          "reference_source": "original_ocr",
+          "readable": true,
+          "regional_readable": false,
+          "full_match": true,
+          "regional_match": false,
+          "outside_match": true,
+          "outside_only": true,
+          "mixed_match": false,
+          "cer": 1.0,
+          "matched_tokens": [
+            "©"
+          ],
+          "regional_tokens": [],
+          "outside_tokens": [
+            "©"
+          ],
+          "repeated": true,
+          "crop_ok": true,
+          "full_ok": true
+        },
+        {
+          "id": "yolo_000/l001",
+          "mode": "adaptive",
+          "reference_source": "original_ocr",
+          "readable": false,
+          "regional_readable": false,
+          "full_match": false,
+          "regional_match": false,
+          "outside_match": false,
+          "outside_only": false,
+          "mixed_match": false,
+          "cer": 1.0,
+          "matched_tokens": [],
+          "regional_tokens": [],
+          "outside_tokens": [],
+          "repeated": false,
+          "crop_ok": true,
+          "full_ok": true
+        },
+        {
+          "id": "yolo_000/l002",
+          "mode": "adaptive",
+          "reference_source": "original_ocr",
+          "readable": false,
+          "regional_readable": false,
+          "full_match": false,
+          "regional_match": false,
+          "outside_match": false,
+          "outside_only": false,
+          "mixed_match": false,
+          "cer": 1.0,
+          "matched_tokens": [],
+          "regional_tokens": [],
+          "outside_tokens": [],
+          "repeated": false,
+          "crop_ok": true,
+          "full_ok": true
+        }
+      ]
+    }
+  },
+  "regions": [
+    "yolo_000 · screen · (234,1006,2902,2752) · conf=0.91"
+  ],
+  "provenance": "Retrained validation demo: configs/validation-selected/yolo_solo_v2.json (sha256 5fdc626494fe)",
+  "preprocessing": "gray_scale2x",
+  "lines": 72,
+  "words": 144,
+  "selected": [
+    "yolo_000/l000 · (329,1166,345,1185) · ©",
+    "yolo_000/l001 · (472,1478,603,1503) · Ad Soyad",
+    "yolo_000/l002 · (472,1548,674,1570) · Aslanhan Güçlü"
+  ]
+}

@@ -1,0 +1,540 @@
+{
+  "split": "val",
+  "mode": "adaptive",
+  "policy_limit_s": 180,
+  "diagnostic_limit_s": 900,
+  "workers": 6,
+  "calls": 51,
+  "failed": 0,
+  "over_policy_limit": 2,
+  "longest_s": 540.2,
+  "git": {
+    "commit": "2f8d9b1cc7f600bef0e490d0fde684d4a8003098",
+    "dirty": true
+  },
+  "tesseract": "5.4.0.20240606",
+  "params": {
+    "lang": "tur+eng",
+    "oem": 1,
+    "psm": 3,
+    "scale": 2.0,
+    "clahe_clip": 1.0,
+    "clahe_tile": 4,
+    "adaptive_block": 31,
+    "adaptive_c": 15,
+    "timeout_s": 900,
+    "tesseract_cmd": null
+  },
+  "results": [
+    {
+      "image_id": "photo_fb62e68277d4",
+      "file": "email_view_001__oguz__01.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 6.3,
+      "ok": true,
+      "lines": 101,
+      "problems": []
+    },
+    {
+      "image_id": "photo_fb62e68277d4",
+      "file": "email_view_001__oguz__01.JPG",
+      "scope": "region",
+      "input_megapixels": 25.6,
+      "seconds": 4.3,
+      "ok": true,
+      "lines": 59,
+      "problems": []
+    },
+    {
+      "image_id": "photo_4135635c34d9",
+      "file": "email_view_001__oguz__02.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 16.1,
+      "ok": true,
+      "lines": 10,
+      "problems": []
+    },
+    {
+      "image_id": "photo_4135635c34d9",
+      "file": "email_view_001__oguz__02.JPG",
+      "scope": "region",
+      "input_megapixels": 19.6,
+      "seconds": 2.7,
+      "ok": true,
+      "lines": 38,
+      "problems": []
+    },
+    {
+      "image_id": "photo_52175aa6c633",
+      "file": "email_view_001__oguz__03.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 2.7,
+      "ok": true,
+      "lines": 3,
+      "problems": []
+    },
+    {
+      "image_id": "photo_52175aa6c633",
+      "file": "email_view_001__oguz__03.JPG",
+      "scope": "region",
+      "input_megapixels": 38.3,
+      "seconds": 2.4,
+      "ok": true,
+      "lines": 2,
+      "problems": []
+    },
+    {
+      "image_id": "photo_21d173915736",
+      "file": "email_view_001__oguz__04.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 3.5,
+      "ok": true,
+      "lines": 2,
+      "problems": []
+    },
+    {
+      "image_id": "photo_21d173915736",
+      "file": "email_view_001__oguz__04.JPG",
+      "scope": "region",
+      "input_megapixels": 26.8,
+      "seconds": 1.8,
+      "ok": true,
+      "lines": 0,
+      "problems": []
+    },
+    {
+      "image_id": "photo_e2909c0825b1",
+      "file": "employee_badge_001__oguz__01.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 2.4,
+      "ok": true,
+      "lines": 23,
+      "problems": []
+    },
+    {
+      "image_id": "photo_e2909c0825b1",
+      "file": "employee_badge_001__oguz__01.JPG",
+      "scope": "region",
+      "input_megapixels": 36.7,
+      "seconds": 2.6,
+      "ok": true,
+      "lines": 60,
+      "problems": []
+    },
+    {
+      "image_id": "photo_0cbc75135092",
+      "file": "employee_badge_001__oguz__02.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 2.6,
+      "ok": true,
+      "lines": 75,
+      "problems": []
+    },
+    {
+      "image_id": "photo_0cbc75135092",
+      "file": "employee_badge_001__oguz__02.JPG",
+      "scope": "region",
+      "input_megapixels": 41.2,
+      "seconds": 2.5,
+      "ok": true,
+      "lines": 50,
+      "problems": []
+    },
+    {
+      "image_id": "photo_693b9dfbd60c",
+      "file": "employee_badge_001__oguz__03.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 1.9,
+      "ok": true,
+      "lines": 15,
+      "problems": []
+    },
+    {
+      "image_id": "photo_693b9dfbd60c",
+      "file": "employee_badge_001__oguz__03.JPG",
+      "scope": "region",
+      "input_megapixels": 5.8,
+      "seconds": 0.6,
+      "ok": true,
+      "lines": 10,
+      "problems": []
+    },
+    {
+      "image_id": "photo_96498113c2ea",
+      "file": "employee_badge_001__oguz__04.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 2.3,
+      "ok": true,
+      "lines": 65,
+      "problems": []
+    },
+    {
+      "image_id": "photo_96498113c2ea",
+      "file": "employee_badge_001__oguz__04.JPG",
+      "scope": "region",
+      "input_megapixels": 23.2,
+      "seconds": 1.7,
+      "ok": true,
+      "lines": 35,
+      "problems": []
+    },
+    {
+      "image_id": "photo_89e793308ccc",
+      "file": "hr_table_008__oguz__01.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 4.4,
+      "ok": true,
+      "lines": 42,
+      "problems": []
+    },
+    {
+      "image_id": "photo_89e793308ccc",
+      "file": "hr_table_008__oguz__01.JPG",
+      "scope": "region",
+      "input_megapixels": 18.6,
+      "seconds": 2.9,
+      "ok": true,
+      "lines": 24,
+      "problems": []
+    },
+    {
+      "image_id": "photo_a602ee4b5b63",
+      "file": "hr_table_008__oguz__02.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 3.6,
+      "ok": true,
+      "lines": 77,
+      "problems": []
+    },
+    {
+      "image_id": "photo_a602ee4b5b63",
+      "file": "hr_table_008__oguz__02.JPG",
+      "scope": "region",
+      "input_megapixels": 14.5,
+      "seconds": 2.7,
+      "ok": true,
+      "lines": 70,
+      "problems": []
+    },
+    {
+      "image_id": "photo_645ce46ca101",
+      "file": "hr_table_008__oguz__03.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 3.1,
+      "ok": true,
+      "lines": 82,
+      "problems": []
+    },
+    {
+      "image_id": "photo_645ce46ca101",
+      "file": "hr_table_008__oguz__03.JPG",
+      "scope": "region",
+      "input_megapixels": 3.4,
+      "seconds": 1.1,
+      "ok": true,
+      "lines": 75,
+      "problems": []
+    },
+    {
+      "image_id": "photo_2dfc7565f368",
+      "file": "hr_table_008__oguz__04.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 2.1,
+      "ok": true,
+      "lines": 78,
+      "problems": []
+    },
+    {
+      "image_id": "photo_2dfc7565f368",
+      "file": "hr_table_008__oguz__04.JPG",
+      "scope": "region",
+      "input_megapixels": 10.7,
+      "seconds": 1.3,
+      "ok": true,
+      "lines": 61,
+      "problems": []
+    },
+    {
+      "image_id": "photo_a201155ec7d8",
+      "file": "invoice_002__caglar__01.HEIC",
+      "scope": "page",
+      "input_megapixels": 97.9,
+      "seconds": 110.5,
+      "ok": true,
+      "lines": 127,
+      "problems": []
+    },
+    {
+      "image_id": "photo_a201155ec7d8",
+      "file": "invoice_002__caglar__01.HEIC",
+      "scope": "region",
+      "input_megapixels": 82.7,
+      "seconds": 79.4,
+      "ok": true,
+      "lines": 85,
+      "problems": []
+    },
+    {
+      "image_id": "photo_ea3e062b3121",
+      "file": "invoice_002__caglar__02.HEIC",
+      "scope": "page",
+      "input_megapixels": 97.9,
+      "seconds": 5.2,
+      "ok": true,
+      "lines": 55,
+      "problems": []
+    },
+    {
+      "image_id": "photo_ea3e062b3121",
+      "file": "invoice_002__caglar__02.HEIC",
+      "scope": "region",
+      "input_megapixels": 64.5,
+      "seconds": 3.3,
+      "ok": true,
+      "lines": 36,
+      "problems": []
+    },
+    {
+      "image_id": "photo_fee25490975c",
+      "file": "invoice_002__caglar__03.HEIC",
+      "scope": "page",
+      "input_megapixels": 97.9,
+      "seconds": 4.6,
+      "ok": true,
+      "lines": 67,
+      "problems": []
+    },
+    {
+      "image_id": "photo_fee25490975c",
+      "file": "invoice_002__caglar__03.HEIC",
+      "scope": "region",
+      "input_megapixels": 77.5,
+      "seconds": 33.6,
+      "ok": true,
+      "lines": 63,
+      "problems": []
+    },
+    {
+      "image_id": "photo_211c434f1e0a",
+      "file": "invoice_002__caglar__04.HEIC",
+      "scope": "page",
+      "input_megapixels": 97.9,
+      "seconds": 184.8,
+      "ok": true,
+      "lines": 47,
+      "problems": []
+    },
+    {
+      "image_id": "photo_211c434f1e0a",
+      "file": "invoice_002__caglar__04.HEIC",
+      "scope": "region",
+      "input_megapixels": 54.3,
+      "seconds": 540.2,
+      "ok": true,
+      "lines": 57,
+      "problems": []
+    },
+    {
+      "image_id": "photo_289eee6dc46c",
+      "file": "profile_settings_007__cemre__01.HEIC",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 39.8,
+      "ok": true,
+      "lines": 28,
+      "problems": []
+    },
+    {
+      "image_id": "photo_289eee6dc46c",
+      "file": "profile_settings_007__cemre__01.HEIC",
+      "scope": "region",
+      "input_megapixels": 42.1,
+      "seconds": 41.6,
+      "ok": true,
+      "lines": 11,
+      "problems": []
+    },
+    {
+      "image_id": "photo_892e48e754b4",
+      "file": "profile_settings_007__cemre__02.HEIC",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 3.1,
+      "ok": true,
+      "lines": 44,
+      "problems": []
+    },
+    {
+      "image_id": "photo_892e48e754b4",
+      "file": "profile_settings_007__cemre__02.HEIC",
+      "scope": "region",
+      "input_megapixels": 31.7,
+      "seconds": 1.8,
+      "ok": true,
+      "lines": 25,
+      "problems": []
+    },
+    {
+      "image_id": "photo_37e1c0720893",
+      "file": "profile_settings_007__cemre__03.HEIC",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 4.9,
+      "ok": true,
+      "lines": 75,
+      "problems": []
+    },
+    {
+      "image_id": "photo_37e1c0720893",
+      "file": "profile_settings_007__cemre__03.HEIC",
+      "scope": "region",
+      "input_megapixels": 19.7,
+      "seconds": 2.5,
+      "ok": true,
+      "lines": 65,
+      "problems": []
+    },
+    {
+      "image_id": "photo_58a05ea9a579",
+      "file": "profile_settings_007__cemre__04.HEIC",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 34.7,
+      "ok": true,
+      "lines": 12,
+      "problems": []
+    },
+    {
+      "image_id": "photo_58a05ea9a579",
+      "file": "profile_settings_007__cemre__04.HEIC",
+      "scope": "region",
+      "input_megapixels": 42.4,
+      "seconds": 58.4,
+      "ok": true,
+      "lines": 16,
+      "problems": []
+    },
+    {
+      "image_id": "photo_01b2166317ed",
+      "file": "student_form_007__oguz__01.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 15.8,
+      "ok": true,
+      "lines": 52,
+      "problems": []
+    },
+    {
+      "image_id": "photo_01b2166317ed",
+      "file": "student_form_007__oguz__01.JPG",
+      "scope": "region",
+      "input_megapixels": 47.5,
+      "seconds": 19.4,
+      "ok": true,
+      "lines": 68,
+      "problems": []
+    },
+    {
+      "image_id": "photo_7448c7727c20",
+      "file": "student_form_007__oguz__02.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 2.0,
+      "ok": true,
+      "lines": 18,
+      "problems": []
+    },
+    {
+      "image_id": "photo_7448c7727c20",
+      "file": "student_form_007__oguz__02.JPG",
+      "scope": "region",
+      "input_megapixels": 36.3,
+      "seconds": 1.7,
+      "ok": true,
+      "lines": 25,
+      "problems": []
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "file": "student_form_007__oguz__03.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 2.3,
+      "ok": true,
+      "lines": 31,
+      "problems": []
+    },
+    {
+      "image_id": "photo_f12b10f5d4f0",
+      "file": "student_form_007__oguz__03.JPG",
+      "scope": "region",
+      "input_megapixels": 4.4,
+      "seconds": 0.9,
+      "ok": true,
+      "lines": 29,
+      "problems": []
+    },
+    {
+      "image_id": "photo_17896875eafd",
+      "file": "student_form_007__oguz__04.JPG",
+      "scope": "page",
+      "input_megapixels": 48.8,
+      "seconds": 2.5,
+      "ok": true,
+      "lines": 30,
+      "problems": []
+    },
+    {
+      "image_id": "photo_17896875eafd",
+      "file": "student_form_007__oguz__04.JPG",
+      "scope": "region",
+      "input_megapixels": 19.2,
+      "seconds": 1.7,
+      "ok": true,
+      "lines": 28,
+      "problems": []
+    },
+    {
+      "image_id": "screenshot_10fd2e9a8529",
+      "file": "email_view_001.png",
+      "scope": "page",
+      "input_megapixels": 8.3,
+      "seconds": 1.3,
+      "ok": true,
+      "lines": 51,
+      "problems": []
+    },
+    {
+      "image_id": "screenshot_2a50582d830f",
+      "file": "hr_table_008.png",
+      "scope": "page",
+      "input_megapixels": 8.3,
+      "seconds": 1.6,
+      "ok": true,
+      "lines": 20,
+      "problems": []
+    },
+    {
+      "image_id": "screenshot_3b2f1fa5349d",
+      "file": "profile_settings_007.png",
+      "scope": "page",
+      "input_megapixels": 8.3,
+      "seconds": 0.7,
+      "ok": true,
+      "lines": 21,
+      "problems": []
+    }
+  ]
+}
