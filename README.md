@@ -295,12 +295,17 @@ The app uses its validation-selected 8 px margin. See [local reproduction](docs/
 
 ### Application
 
-Start the local single-page Gradio app (loopback only, no public share, no analytics):
+Start the local review page (loopback only, no public share, no analytics, no outside requests):
 
 ```bash
 python -m blackglass.app                    # 127.0.0.1:7860
 python -m blackglass.app --port 7861        # loopback ports only
 ```
+
+Open an image, mark the text that should disappear, black it out, and see whether OCR can still
+read it in the new PNG. `blackglass/app.py` holds the controller and the Gradio wiring,
+`blackglass/view.py` turns the state into one JSON view, and `blackglass/static/` holds the page,
+its styles, its script and the two bundled fonts (SIL Open Font License, texts beside the files).
 
 The page uses the shared BG-C1 components when their modules are present: canonical loader
 (`blackglass/imaging.py`, PNG/JPEG upload; EXIF transposed once; alpha composited on white),
@@ -318,25 +323,27 @@ clean or success. Validation-frozen files consumed when present:
 source as untuned development defaults (margin 4 px; score `not_calibrated` with score only).
 
 Team photos are not part of the repository or the course archive. To try the app without them, create
-the fictional screens with the command in [section 3](#3-templates) and upload
-`data/templates/screens/email_view_001.png` in `screenshot` mode.
+the fictional screens with the command in [section 3](#3-templates). The start screen then offers
+**Try the fictional sample** (`data/templates/screens/hr_table_008.png`), read as a screenshot.
 
 Demo flow (prepared fictional samples only; no runtime embed feature):
 
-1. Upload a fictional clean or embedded PNG from the verified Oğuz E4 fixtures
-   (`data/fixtures/e4/<split>/<image_id>__<condition>.png` once built after the split freeze).
-   The **original bytes** are scored immediately; read “LSB signal flagged” / “No LSB signal
-   flagged” only when calibrated; unsupported/error are shown as unavailable. Repeat with the
-   paired condition to compare scores. JPEG and unsupported PNGs show unavailable, never clean.
-2. Choose `photo` + `classical` or `yolo-solo` (rebuilt demo). The separate `yolo` option
-   requires the original model. Alternatively use `screenshot` (bypasses detection and uses the whole
-   image as one `screen` region). Click **Detect regions**, inspect the overlay, choose an OCR
-   preprocessing mode and click **Run OCR**.
-3. Select detected region(s), OCR line(s) and/or enter a canonical-pixel manual rectangle
-   (`x1,y1,x2,y2`, top-left origin, half-open; clipped once). Click **Apply opaque mask** to see
-   the original/redacted pair, the exact re-OCR verification rows and a downloadable PNG
-   written by the owner encoder. New uploads/config changes clear stale selections and downloads.
-4. Scope reminder: re-OCR is an OCR proxy for the selected targets; a negative result cannot
+1. Choose **Photo of a screen or paper** or **Screenshot**, then drop a PNG or JPEG or press
+   **Choose a file**. Reading starts at once. A photo goes through the detector first
+   (`yolo-solo`, `classical` or the original `yolo` model); a screenshot is read as one whole region.
+2. For the PNG score, open a verified Oğuz E4 fixture
+   (`data/fixtures/e4/<split>/<image_id>__<condition>.png`, once built after the split freeze) and
+   its paired condition. The **original bytes** are scored; **Hidden data** in the toolbar shows the
+   label, score and threshold. JPEG and unsupported PNGs show “not available”, never clean.
+3. Mark lines on the photo or in the list. Search finds a name, number or domain, and
+   **Mark all** takes every match. **Draw a box** covers anything OCR missed. **Reading settings**
+   changes the detector or the clean-up and reads again, which clears the marks.
+4. Press **Black out**. OCR reads the new PNG again and each mark is reported as covered, still
+   readable (at the mask, or as the same word on another line) or not checked. **Save PNG** gives the
+   exact exported bytes, and **Details** holds the evidence rows, settings and both SHA-256 values.
+   Changing a mark deletes the old PNG. If Tesseract or a language file is missing, a box can
+   still be covered, but the result says that it could not be checked.
+5. Scope reminder: re-OCR is an OCR proxy for the selected targets; a negative result cannot
    prove all sensitive content is gone. The PNG score applies only to the tested synthetic
    LSB-replacement protocol on supported 8-bit RGB PNG pixels.
 

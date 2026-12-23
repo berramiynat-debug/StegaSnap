@@ -331,6 +331,13 @@ never guessed. Full freeze of a working environment: `requirements-lock.txt`.
 - **Test:** as in D-S-1, once, and only after a complete validation with a frozen margin.
 - **Outcome:** validation was complete and selected 8 px. The single test run is complete, see `docs/solo/E3.md`.
 
+### D-S-3 · New review page (Çağlar, 2026-12-23)
+- **Change:** the Gradio form is replaced by one photo-first page (`blackglass/view.py`, `blackglass/static/`).
+  The entry points, the controller and the pinned Gradio version stay.
+- **Unchanged:** no method, setting, threshold, margin or recorded result changed, and no E1–E4 split was run.
+- **Reporting:** Tesseract reads on with the remaining language when one language file is missing. The page
+  therefore records whether OCR was ready during each check, and never calls a mark covered when it was not.
+
 ## Earlier decisions
 Implementation decisions D1–D13 from the pre-BG-C1 phases are in `docs/oguz/HANDOFF.md` §5.
 D-G0-9 supersedes D1 (wording) and the `round` rule used before.
