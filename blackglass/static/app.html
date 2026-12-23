@@ -1,0 +1,111 @@
+<div class="bg" data-ref="root" data-screen="start">
+  <p class="vh" role="status" data-ref="status"></p>
+  <input class="vh" type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" tabindex="-1" aria-label="Choose a PNG or JPEG file" data-ref="file">
+
+  <header class="top">
+    <div class="mark-word" role="img" aria-label="BLACKGLASS"><span>BLACK</span><span>GLASS</span></div>
+    <span class="file" data-ref="fileName"></span>
+    <span class="quiet local">Everything stays on this computer</span>
+    <button type="button" class="sec" data-ref="another" hidden>Open another</button>
+  </header>
+
+  <div class="main" data-ref="start">
+    <section class="stage welcome" data-ref="drop" aria-label="Open an image">
+      <h1 class="huge" tabindex="-1">Drop a photo or screenshot</h1>
+      <p class="lead">PNG or JPEG. You choose what gets covered, and the result is saved as a new PNG.</p>
+      <div class="choices">
+        <button type="button" class="act" data-ref="choose">Choose a file</button>
+        <button type="button" class="sec tall clear" data-ref="sample" hidden>Try the fictional sample</button>
+      </div>
+      <div class="sheet" aria-hidden="true">
+        <div><span>Name</span><span>E-mail</span><span>ID number</span></div>
+        <div><span>Aslanhan Güçlü</span><span><i class="k">aslanhan.guclu17@example.net</i></span><span><i class="k">58836464295</i></span></div>
+        <div><span>Meleknur Akdeniz</span><span><i class="k">meleknur.akdeniz39@example.com</i></span><span><i class="k">36254486738</i></span></div>
+        <div><span>Gürcüye Bilgin</span><span><i class="k">gurcuye.bilgin2@example.net</i></span><span><i class="k">80358421023</i></span></div>
+        <div><span><i class="m">Sücaettin Yaman</i></span><span><i class="m">sucaettin.yaman94@example.com</i></span><span><i class="m">19905798671</i></span></div>
+        <div><span>Uğurkan Aksu</span><span>ugurkan.aksu98@example.org</span><span>86869990870</span></div>
+        <div><span>Gökbudun Aslan</span><span>gokbudun.aslan98@example.org</span><span>50222799499</span></div>
+      </div>
+    </section>
+    <aside class="panel setup" aria-label="Before you open an image">
+      <div class="problem" data-ref="startProblem" hidden></div>
+      <fieldset>
+        <legend>What are you opening?</legend>
+        <label class="pick"><input type="radio" name="blackglass-mode" value="photo" checked data-ref="modePhoto"><span><b>Photo of a screen or paper</b><br><span class="quiet">Finds the screen or page first, then reads the text inside it.</span></span></label>
+        <label class="pick"><input type="radio" name="blackglass-mode" value="screenshot" data-ref="modeShot"><span><b>Screenshot</b><br><span class="quiet">Reads the whole image.</span></span></label>
+      </fieldset>
+      <div class="field"><label for="blackglass-backend">Find screens and pages with</label>
+        <select id="blackglass-backend" data-ref="backend"><option value="yolo-solo">YOLO11n, rebuilt model</option><option value="classical">Classical edge detection</option><option value="yolo">YOLO11n, original model</option></select></div>
+      <div class="field"><label for="blackglass-clean">Clean up before reading</label>
+        <select id="blackglass-clean" data-ref="clean"><option value="raw">None</option><option value="gray_scale2x">Grey, enlarged 2×</option><option value="clahe">Grey, enlarged, more contrast</option><option value="adaptive">Grey, enlarged, black and white</option></select>
+        <span class="quiet">You can change this later if lines are missing.</span></div>
+      <div class="ready" data-ref="ready"><b data-ref="readyTitle">Checking whether text can be read</b><span class="quiet" data-ref="readyDetail"></span>
+        <button type="button" class="sec" data-ref="readyCheck" hidden>Check again</button></div>
+    </aside>
+  </div>
+
+  <div class="main" data-ref="work" hidden>
+    <section class="stage" aria-label="The image">
+      <div class="tools">
+        <div class="set" role="group" aria-label="Marking tool" data-ref="toolSet"><button type="button" class="seg" data-ref="toolText" aria-pressed="true">Mark text</button><button type="button" class="seg" data-ref="toolBox" aria-pressed="false">Draw a box</button></div>
+        <div class="set" role="group" aria-label="Image shown" data-ref="viewSet" hidden><button type="button" class="seg" data-ref="showCovered" aria-pressed="true">Covered</button><button type="button" class="seg" data-ref="showOriginal" aria-pressed="false">Original</button></div>
+        <div class="set zoom" role="group" aria-label="Zoom"><button type="button" class="seg" aria-label="Zoom out" data-ref="zoomOut">−</button><button type="button" class="seg" data-ref="zoomFit">Fit</button><button type="button" class="seg" aria-label="Zoom in" data-ref="zoomIn">+</button></div>
+        <details class="pop" data-ref="settings"><summary>Reading settings</summary>
+          <div>
+            <div class="field"><label for="blackglass-mode2">Type of image</label>
+              <select id="blackglass-mode2" data-ref="mode2"><option value="photo">Photo of a screen or paper</option><option value="screenshot">Screenshot</option></select></div>
+            <div class="field"><label for="blackglass-backend2">Find screens and pages with</label>
+              <select id="blackglass-backend2" data-ref="backend2"><option value="yolo-solo">YOLO11n, rebuilt model</option><option value="classical">Classical edge detection</option><option value="yolo">YOLO11n, original model</option></select></div>
+            <div class="field"><label for="blackglass-clean2">Clean up before reading</label>
+              <select id="blackglass-clean2" data-ref="clean2"><option value="raw">None</option><option value="gray_scale2x">Grey, enlarged 2×</option><option value="clahe">Grey, enlarged, more contrast</option><option value="adaptive">Grey, enlarged, black and white</option></select></div>
+            <p class="quiet">Reading again clears your marks.</p>
+            <button type="button" class="sec" data-ref="reread">Read again</button>
+          </div></details>
+        <details class="pop" data-ref="hidden"><summary>Hidden data: <span data-ref="hiddenShort"></span></summary>
+          <div><b data-ref="hiddenLabel"></b><dl data-ref="hiddenFacts"></dl><p class="quiet" data-ref="hiddenScope"></p></div></details>
+      </div>
+      <div class="view" data-ref="view">
+        <div class="layer" data-ref="layer">
+          <img alt="" draggable="false" data-ref="original">
+          <img alt="" draggable="false" class="covered" data-ref="covered" hidden>
+          <div class="over" aria-hidden="true" data-ref="regions"></div>
+          <div class="over" aria-hidden="true" data-ref="lines"></div>
+          <div class="over" aria-hidden="true" data-ref="flags"></div>
+          <div class="ln m box" aria-hidden="true" data-ref="box" hidden></div>
+        </div>
+        <p class="lost" data-ref="lost" hidden>The image could not be shown. Open the file again.</p>
+      </div>
+    </section>
+
+    <aside class="panel" data-ref="panel" aria-label="What to cover">
+      <div class="busy" data-ref="busyPanel" hidden><h2 tabindex="-1" data-ref="busyTitle"></h2><p data-ref="busyText"></p></div>
+
+      <div class="part" data-ref="markPanel" hidden>
+        <div class="problem" data-ref="problem" hidden></div>
+        <div class="find" data-ref="find">
+          <h2 tabindex="-1" data-ref="markTitle">Mark what should disappear</h2>
+          <div data-ref="findTools">
+            <label class="vh" for="blackglass-find">Find text in the photo</label>
+            <input id="blackglass-find" type="search" autocomplete="off" spellcheck="false" placeholder="Find a name, number or domain" data-ref="query">
+            <div class="tabs"><div role="group" aria-label="Lines shown"><button type="button" class="seg" data-ref="tabAll" aria-pressed="true"></button><button type="button" class="seg" data-ref="tabMarked" aria-pressed="false"></button></div><button type="button" class="txt" data-ref="bulk" hidden></button></div>
+          </div>
+        </div>
+        <div class="list" data-ref="list"><div data-ref="rows"></div><p class="none" data-ref="none" hidden></p></div>
+        <div class="foot">
+          <div class="split"><span class="quiet" data-ref="margin"></span><button type="button" class="txt" data-ref="clear" hidden>Clear marks</button></div>
+          <button type="button" class="act" data-ref="go" disabled>Nothing marked yet</button>
+        </div>
+      </div>
+
+      <div class="part" data-ref="resultPanel" hidden>
+        <div class="verdict"><h2 tabindex="-1" data-ref="verdict"></h2><p data-ref="verdictText"></p></div>
+        <div class="list" data-ref="findings"><div data-ref="items"></div>
+          <details class="facts" data-ref="facts"><summary>Details</summary><div data-ref="factsBody"></div></details></div>
+        <div class="foot">
+          <p class="quiet">OCR can miss things a person can read. Look the image over before you share it.</p>
+          <div class="ends"><a class="act" data-ref="save">Save PNG</a><button type="button" class="sec tall" data-ref="back">Change marks</button></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
