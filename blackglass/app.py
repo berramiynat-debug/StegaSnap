@@ -1,8 +1,10 @@
-"""BLACKGLASS single-page local Gradio application (BG-C1 §3, Proposal V6 §3.7, owner: Deniz).
+"""BLACKGLASS local review page on Gradio (BG-C1 §3, Proposal V6 §3.7, owner: Deniz).
 
 Design goals:
 * Pure, testable session controller (:class:`ReviewSession`) with injectable components
-  (:class:`Components`); the Gradio page is a thin layer over it.
+  (:class:`Components`). The page is one ``gr.HTML`` component: its front end is in
+  ``blackglass/static/``, :func:`blackglass.view.view_model` describes what it shows, and
+  :func:`page_events` runs the requests it sends. Marks, zoom and search stay in the browser.
 * Local-only: no network calls, no public share, no automatic uploads; ``build_app`` does not
   import model engines or launch a server. Gradio is imported only when the page is built.
 * The uploaded raw bytes are preserved unchanged for the independent PNG score branch. The
@@ -26,10 +28,11 @@ import math
 import shutil
 import tempfile
 import uuid
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 import numpy as np
 from numpy.typing import NDArray
@@ -48,7 +51,8 @@ from blackglass.contracts import (
     VerificationResult,
 )
 from blackglass.detection.types import Region, canonicalize_box
-from blackglass.imaging import load_visible, raw_bytes_are_supported_upload
+from blackglass.imaging import UnsupportedImageError, load_visible, raw_bytes_are_supported_upload
+from blackglass.view import PageState, score_label as _score_label, view_model
 
 MASK_COLOR_RGB = (0, 0, 0)
 DEFAULT_MARGIN_PX = 4
@@ -65,6 +69,8 @@ OCR_CONFIG_PATH = Path("configs/validation-selected/ocr_preprocessing.json")
 E3_CONFIG_PATH = Path("configs/validation-selected/e3.json")
 E3_SOLO_PATH = Path("configs/validation-selected/e3_solo_v3.json")
 E3_POLICY = "bg-c1-e3/1"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+SAMPLE_PATH = STATIC_DIR.parents[1] / "data" / "templates" / "screens" / "hr_table_008.png"
 _ACTIVE_TEMP_DIRS: set[Path] = set()
 
 
@@ -565,20 +571,11 @@ class SessionState:
     margin_provenance: str = ""
     export_bytes: bytes | None = None
     export_path: str | None = None
+    export_sha256: str = ""
+    targets: tuple[Selection, ...] = ()  # what the export covers, in the order of expanded_boxes
+    display_path: str | None = None  # browser copy of image_rgb
     overlay_rgb: RGBImage | None = None
     redacted_rgb: RGBImage | None = None
-
-
-def _score_label(result: ScoreResult) -> str:
-    """Exact UI labels (matching blackglass.steganalysis.ui_label contract)."""
-    status = ScoreStatus(result.status)
-    if status is ScoreStatus.OK:
-        return "LSB signal flagged" if result.flagged else "No LSB signal flagged"
-    if status is ScoreStatus.NOT_CALIBRATED:
-        return "LSB check not calibrated (no validation threshold)"
-    if status is ScoreStatus.UNSUPPORTED:
-        return f"LSB check unavailable: {result.reason}"
-    return f"LSB check error: {result.reason}"
 
 
 def format_score(result: ScoreResult | None, provenance: str = "") -> str:
@@ -721,6 +718,7 @@ class ReviewSession:
         self._run_counter = 0
         self._export_counter = 0
         self._upload_counter = 0
+        self.page = PageState()
 
     # --- identifiers, choices and temp-file handling -------------------------------------
     def _new_run_id(self) -> str:
@@ -768,10 +766,34 @@ class ReviewSession:
                 pass
         self.state.export_path = None
         self.state.export_bytes = None
+        self.state.export_sha256 = ""
+
+    def display_file(self) -> str | None:
+        """Write the image once for the browser. The name carries the run ID, so nothing stale is cached."""
+        if self.state.image_rgb is None or self.state.image_info is None:
+            return None
+        if self.state.display_path is None:
+            image = Image.fromarray(self.state.image_rgb)
+            if self.state.image_info.format == "JPEG":
+                path, options = self.temp_dir / f"original_{self.state.run_id}.jpg", {"quality": 92, "subsampling": 0}
+            else:
+                path, options = self.temp_dir / f"original_{self.state.run_id}.png", {"compress_level": 1}
+            image.save(path, **options)
+            self.state.display_path = str(path)
+        return self.state.display_path
+
+    def _remove_display_file(self) -> None:
+        if self.state.display_path:
+            try:
+                Path(self.state.display_path).unlink(missing_ok=True)
+            except OSError:
+                pass
+        self.state.display_path = None
 
     def _clear_redaction_outputs(self) -> None:
         self._remove_export_file()
         self.state.redaction = None
+        self.state.targets = ()
         self.state.verification = None
         self.state.verification_error = ""
         self.state.redacted_rgb = None
@@ -791,6 +813,7 @@ class ReviewSession:
 
     def _reset_assignment(self) -> None:
         self._remove_export_file()
+        self._remove_display_file()
         self.state = SessionState(
             mode=self.state.mode, backend=self.state.backend, ocr_mode=self.state.ocr_mode
         )
@@ -812,11 +835,12 @@ class ReviewSession:
             except OSError as exc:
                 return StepResult(False, "error", f"**Upload error:** cannot read file: {exc}")
             if size <= 0:
-                return StepResult(False, "error", "**Upload error:** empty file")
+                return StepResult(False, "error", "**Upload error:** empty file", {"kind": "empty"})
             if size > self.settings.max_upload_bytes:
                 return StepResult(
                     False, "error",
                     f"**Upload error:** file is {size} bytes; limit is {self.settings.max_upload_bytes} bytes.",
+                    {"kind": "too_large"},
                 )
             try:
                 raw_bytes = path.read_bytes()
@@ -826,15 +850,16 @@ class ReviewSession:
             return StepResult(False, "error", "**Upload error:** expected raw file bytes.")
         raw = bytes(raw_bytes)
         if not raw:
-            return StepResult(False, "error", "**Upload error:** empty upload.")
+            return StepResult(False, "error", "**Upload error:** empty upload.", {"kind": "empty"})
         if len(raw) > self.settings.max_upload_bytes:
             return StepResult(
                 False, "error",
                 f"**Upload error:** file is {len(raw)} bytes; limit is {self.settings.max_upload_bytes} bytes.",
+                {"kind": "too_large"},
             )
         ok_magic, detail = raw_bytes_are_supported_upload(raw, max_bytes=self.settings.max_upload_bytes)
         if not ok_magic:
-            return StepResult(False, "unsupported", f"**Upload error:** {detail}")
+            return StepResult(False, "unsupported", f"**Upload error:** {detail}", {"kind": "unsupported"})
 
         # Score branch first, on original bytes, before any visible transformation.
         try:
@@ -846,6 +871,7 @@ class ReviewSession:
                 ScoreStatus.ERROR, reason=f"score component failed: {type(exc).__name__}: {exc}"
             )
             score_provenance = "score provenance: component failure"
+        kind = "damaged"
         try:
             rgb, info = self.components.load_visible(raw)
             if not isinstance(rgb, np.ndarray) or rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[2] != 3:
@@ -853,6 +879,7 @@ class ReviewSession:
             if rgb.shape[1] != info.width or rgb.shape[0] != info.height:
                 raise ValueError("decoded dimensions disagree with ImageInfo")
             if rgb.shape[0] * rgb.shape[1] > self.settings.max_pixels:
+                kind = "too_large"
                 raise ValueError(
                     f"decoded image has {rgb.shape[0] * rgb.shape[1]} pixels; "
                     f"limit is {self.settings.max_pixels}"
@@ -860,7 +887,8 @@ class ReviewSession:
         except Exception as exc:
             self._reset_assignment()
             return StepResult(
-                False, "error", f"**Upload error:** cannot decode visible image: {type(exc).__name__}: {exc}"
+                False, "error", f"**Upload error:** cannot decode visible image: {type(exc).__name__}: {exc}",
+                {"kind": "unsupported" if isinstance(exc, UnsupportedImageError) else kind},
             )
 
         protected = np.array(rgb, dtype=np.uint8, copy=True)
@@ -1174,6 +1202,8 @@ class ReviewSession:
         self.state.margin_provenance = margin_source
         self.state.export_bytes = payload
         self.state.export_path = str(export_path)
+        self.state.export_sha256 = hashlib.sha256(payload).hexdigest()
+        self.state.targets = resolved
 
         # Targets for runtime OCR verification: selected TextLine objects preserve original
         # OCR text; regions/manual use original-crop OCR (Berra's verify_redaction contract).
@@ -1241,293 +1271,228 @@ class ReviewSession:
         )
 
 
-# --- Gradio presentation layer ---------------------------------------------------------------
+# --- page requests ---------------------------------------------------------------------------
 
-def _ui_state_view(
-    session: ReviewSession, message: str, *,
-    selected_regions: Sequence[str] | None = None,
-    selected_lines: Sequence[str] | None = None,
-) -> tuple[Any, ...]:
-    """Build the fixed output tuple used by the Gradio event handlers."""
-    import gradio as gr
+def _refresh_margin(session: ReviewSession) -> None:
+    page = session.page
+    page.margin_px, page.margin_error = None, ""
+    try:
+        value, _ = session.components.margin()
+        if type(value) is not int or value < 0:
+            raise ValueError(f"invalid redaction margin {value!r}")
+        page.margin_px = value
+    except Exception as exc:
+        page.margin_error = f"{type(exc).__name__}: {exc}"
 
-    state = session.state
-    has_image = state.image_rgb is not None
-    has_regions = bool(state.regions)
-    export_path = state.export_path
-    upload_md = message
-    if has_image and state.image_info is not None:
-        info = state.image_info
-        orientation = "none" if info.exif_orientation is None else str(info.exif_orientation)
-        upload_md = (
-            f"{message}\n\n**Loaded image:** {info.format} {info.width}×{info.height} px "
-            f"(EXIF orientation {orientation}; canonical EXIF-oriented RGB). "
-            f"Current mode: `{state.mode}`, backend: `{state.backend}`, OCR mode: `{state.ocr_mode}`."
-        )
-    return (
-        session,
-        upload_md,
-        format_score(state.score, state.score_provenance),
-        state.overlay_rgb,
-        state.redacted_rgb,
-        gr.update(choices=session.region_choices(), value=list(selected_regions or ())),
-        gr.update(choices=session.line_choices(), value=list(selected_lines or ())),
-        format_verification(state.verification, state.verification_error),
-        "",
-        gr.update(interactive=has_image),
-        gr.update(interactive=has_image and has_regions),
-        gr.update(interactive=has_image),
-        gr.update(value=export_path, interactive=bool(export_path)),
-        gr.update(value=None),
-        gr.update(value=None),
-        gr.update(value=None),
-        gr.update(value=None),
+
+def _refresh_ocr(session: ReviewSession) -> None:
+    try:
+        session.page.ocr_problem = session.components.ocr_check() or ""
+    except Exception as exc:
+        session.page.ocr_problem = f"OCR readiness check failed: {type(exc).__name__}: {exc}"
+
+
+def _view(session: ReviewSession, request: int = 0, busy: str = "") -> dict[str, Any]:
+    session.page.sequence += 1
+    return view_model(
+        session, busy=busy, request=request, sample=SAMPLE_PATH.is_file(),
+        rule_note=READABILITY_RULE_NOTE,
     )
 
 
+def _apply_settings(session: ReviewSession, settings: Any) -> None:
+    values = settings if isinstance(settings, Mapping) else {}
+    for name, setter in (
+        ("mode", session.set_mode), ("backend", session.set_backend), ("ocr_mode", session.set_ocr_mode),
+    ):
+        if name in values:
+            result = setter(values[name])
+            if not result.ok:
+                raise ValueError(result.message)
+
+
+def _finish(session: ReviewSession, step: str, result: StepResult) -> bool:
+    page = session.page
+    page.step, page.outcome, page.cover = step, result, None
+    return result.ok
+
+
+def _forget(session: ReviewSession) -> None:
+    session.clear()
+    page = session.page
+    page.file_name, page.step, page.outcome, page.cover = "", "", None, None
+
+
+def _read_text(session: ReviewSession) -> None:
+    result = session.run_ocr()
+    if result.status == "unavailable":
+        session.page.ocr_problem = result.message.partition("** ")[2] or result.message
+    elif result.ok:
+        session.page.ocr_problem = ""
+    _finish(session, "ocr", result)
+
+
+def page_events(
+    session: ReviewSession, data: Mapping[str, Any], upload_root: str | Path | None = None,
+) -> Iterator[dict[str, Any]]:
+    """Run one browser request and yield a view after each stage.
+
+    ``open`` {path | sample, name, settings} · ``read`` {settings} · ``check`` ·
+    ``cover`` {regions, lines, box} · ``edit`` {export} · ``close``.
+
+    The newest request wins: an older job stops after its current stage. ``edit`` is the only
+    request that discards an export without starting new work, and it names the export it means.
+    """
+    page = session.page
+    action = data.get("action")
+    request = data.get("request")
+    request = request if type(request) is int else 0
+    if action != "edit":
+        page.ticket = request
+    with page.lock:
+        def current() -> bool:
+            return page.ticket == request
+
+        if action == "edit":
+            path = session.state.export_path
+            if path and Path(path).name == data.get("export"):
+                session.invalidate_selection()
+                page.cover = None
+            yield _view(session, request)
+            return
+        if not current():
+            return
+        try:
+            if action == "close":
+                _forget(session)
+            elif action == "open":
+                _forget(session)
+                _apply_settings(session, data.get("settings"))
+                if data.get("sample") is True:
+                    source = SAMPLE_PATH
+                    page.file_name = SAMPLE_PATH.name
+                else:
+                    source = Path(str(data.get("path") or "")).resolve()
+                    if upload_root is not None and not source.is_relative_to(Path(upload_root).resolve()):
+                        raise ValueError("the file was not uploaded through this page")
+                    page.file_name = str(data.get("name") or source.name)[:255]
+                _refresh_margin(session)
+                if _finish(session, "upload", session.upload_file(source)):
+                    session.display_file()
+                    yield _view(session, request, "detect")
+                    if not current():
+                        return
+                    yield from _detect_and_read(session, request, current)
+                    if not current():
+                        return
+            elif action == "read":
+                _apply_settings(session, data.get("settings"))
+                session._clear_detection_outputs()
+                page.cover = None
+                yield _view(session, request, "detect")
+                if not current():
+                    return
+                yield from _detect_and_read(session, request, current)
+                if not current():
+                    return
+            elif action == "check":
+                _refresh_ocr(session)
+                if not page.ocr_problem and session.state.regions and session.state.ocr_result is None:
+                    yield _view(session, request, "ocr")
+                    if not current():
+                        return
+                    _read_text(session)
+            elif action == "cover":
+                _refresh_ocr(session)
+                page.cover_ocr_problem = page.ocr_problem
+                page.cover = session.redact_and_verify(
+                    data.get("regions") or [], data.get("lines") or [], data.get("box"),
+                )
+            else:
+                raise ValueError(f"unknown request {action!r}")
+        except Exception as exc:
+            session.clear()
+            _finish(session, "internal", StepResult(False, "error", f"{type(exc).__name__}: {exc}"))
+        if current():
+            yield _view(session, request)
+
+
+def _detect_and_read(
+    session: ReviewSession, request: int, current: Callable[[], bool],
+) -> Iterator[dict[str, Any]]:
+    if _finish(session, "detect", session.detect()) and session.state.regions:
+        if current():
+            yield _view(session, request, "ocr")
+        if current():
+            _read_text(session)
+
+
+# --- Gradio layer ----------------------------------------------------------------------------
+
+def _file_url(path: Path) -> str:
+    return "/gradio_api/file=" + quote(path.as_posix(), safe="/:")
+
+
+def _static_text(name: str) -> str:
+    return (STATIC_DIR / name).read_text(encoding="utf-8")
+
+
+def _page_head() -> str:
+    """Rules that cannot be scoped to the component: the font faces and the Gradio page frame."""
+    return f"<style>{_static_text('page.css').replace('{{fonts}}', _file_url(STATIC_DIR / 'fonts'))}</style>"
+
+
 def build_app(components: Components | None = None, settings: AppSettings | None = None):
-    """Build the single local Gradio Blocks page (no server launch, no model loading)."""
+    """Build the local review page (no server launch, no model loading, no component call)."""
     import gradio as gr
+    from gradio.utils import get_upload_folder
 
     components = components or Components()
     settings = settings or AppSettings()
+    _default_backend()  # an invalid frozen record stops the start, not the first upload
 
     def get_session(state: Any) -> ReviewSession:
-        if isinstance(state, ReviewSession):
-            return state
-        return ReviewSession(components, settings)
+        return state if isinstance(state, ReviewSession) else ReviewSession(components, settings)
 
-    with gr.Blocks(
-        title="BLACKGLASS – Local Image Privacy Review",
-        analytics_enabled=False,
-    ) as demo:
-        gr.Markdown(
-            "# BLACKGLASS – Local Image Privacy Review\n"
-            "Local prototype for COMP 4360. Upload a **PNG or JPEG**, detect screens/paper "
-            "documents (or use the screenshot bypass), read text with Tesseract 5, select "
-            "regions/lines or a **canonical-pixel manual rectangle**, apply an **opaque mask**, "
-            "re-check OCR and download a new metadata-free PNG.\n\n"
-            "**Scope:** reviewed selection only (no automatic sensitive-text classifier). "
-            "The PNG steganalysis preview screens the tested synthetic LSB-replacement protocol "
-            "on supported original 8-bit RGB PNG bytes only; it is not a generic hidden-data "
-            "detector or a privacy guarantee. Nothing is sent to remote services.\n\n"
-            "**Interactive check** uses your selections and OCR references (60 s per call). "
-            "E3 uses reviewed references and a 900 s limit. The yolo-solo option uses the "
-            "rebuilt model that E3 was run with."
-        )
+    with gr.Blocks(title="BLACKGLASS", analytics_enabled=False, fill_width=True) as demo:
         session_state = gr.State(
             None,
             delete_callback=lambda value: value.cleanup() if isinstance(value, ReviewSession) else None,
         )
-
-        with gr.Row():
-            with gr.Column(scale=1):
-                upload = gr.File(
-                    label="Upload PNG or JPEG",
-                    file_types=[".png", ".jpg", ".jpeg"],
-                    type="filepath",
-                    file_count="single",
-                )
-                upload_md = gr.Markdown("")
-                score_md = gr.Markdown(format_score(None))
-            with gr.Column(scale=1):
-                mode = gr.Radio(
-                    choices=["photo", "screenshot"], value="photo",
-                    label="Input mode (screenshot bypasses detection)",
-                )
-                backend = gr.Radio(
-                    choices=["classical", "yolo", "yolo-solo"], value=_default_backend(),
-                    label="Photo detector backend (ignored for screenshots)",
-                )
-                ocr_mode = gr.Dropdown(
-                    choices=list(OCR_MODES), value="raw",
-                    label="OCR preprocessing (cumulative; raw/gray_scale2x/clahe/adaptive)",
-                )
-                detect_btn = gr.Button("1. Detect regions", interactive=False)
-                ocr_btn = gr.Button("2. Run OCR", interactive=False)
-                status_md = gr.Markdown("")
-
-        with gr.Row():
-            overlay_img = gr.Image(
-                label="Original + detection/OCR overlay", type="numpy",
-                format="png", interactive=False, buttons=[],
-            )
-            redacted_img = gr.Image(
-                label="Redacted preview (opaque mask)", type="numpy",
-                format="png", interactive=False, buttons=[],
-            )
-
-        with gr.Row():
-            region_box = gr.CheckboxGroup(choices=[], label="Select detected region(s)")
-            line_box = gr.CheckboxGroup(choices=[], label="Select OCR text line(s)")
-        gr.Markdown(
-            "**Manual rectangle fallback:** canonical original-image pixels (x1, y1, x2, y2), "
-            "top-left origin, half-open; integer bounds are clipped once to the image. "
-            "Leave all four blank to use only regions/lines."
-        )
-        with gr.Row():
-            mx1 = gr.Number(label="Manual x1", precision=0, value=None)
-            my1 = gr.Number(label="Manual y1", precision=0, value=None)
-            mx2 = gr.Number(label="Manual x2", precision=0, value=None)
-            my2 = gr.Number(label="Manual y2", precision=0, value=None)
-
-        with gr.Row():
-            redact_btn = gr.Button(
-                "3. Apply opaque mask, re-OCR check and prepare PNG", interactive=False,
-                variant="primary",
-            )
-            download_btn = gr.DownloadButton(
-                "Download redacted PNG", value=None, interactive=False,
-            )
-
-        reocr_md = gr.Markdown("")
-        gr.Markdown(
-            "**Interpretation limits:** re-OCR is an OCR check on the exact exported bytes. "
-            f"{READABILITY_RULE_NOTE} A warning can therefore come from the same word (such as "
-            "`No:`) appearing on another unmasked line. A negative reading cannot prove that "
-            "all sensitive content is gone. PNG score labels apply only to the tested synthetic "
-            "LSB protocol and only to the original upload; unsupported/error/uncalibrated "
-            "scores are never reported as clean."
+        page = gr.HTML(
+            value=None,
+            html_template=_static_text("app.html"),
+            css_template=_static_text("app.css"),
+            js_on_load=_static_text("app.js"),
+            head=_page_head(),
+            apply_default_css=False,
+            elem_id="blackglass",
         )
 
-        ALL_OUTPUTS = [
-            session_state, upload_md, score_md, overlay_img, redacted_img,
-            region_box, line_box, reocr_md, status_md,
-            detect_btn, ocr_btn, redact_btn, download_btn,
-            mx1, my1, mx2, my2,
-        ]
-
-        def on_upload(file_path: Any, state: Any):
+        def on_load(state: Any):
             session = get_session(state)
-            result = session.upload_file(file_path)
-            outputs = list(_ui_state_view(session, result.message))
-            outputs[8] = result.message  # status line shows upload error/ok distinctly
-            return tuple(outputs)
+            yield session, _view(session)
+            _refresh_ocr(session)
+            yield session, _view(session)
 
-        def on_mode(mode_value: str, backend_value: str, ocr_value: str, state: Any):
+        def on_request(state: Any, event):
             session = get_session(state)
-            session.set_backend(backend_value)
-            session.set_ocr_mode(ocr_value)
-            result = session.set_mode(mode_value)
-            outputs = list(_ui_state_view(session, result.message or ""))
-            outputs[8] = result.message
-            return tuple(outputs)
+            data = event._data if isinstance(event._data, Mapping) else {}
+            for view in page_events(session, data, get_upload_folder()):
+                yield session, view
 
-        def on_backend(backend_value: str, mode_value: str, ocr_value: str, state: Any):
-            session = get_session(state)
-            session.set_mode(mode_value)
-            session.set_ocr_mode(ocr_value)
-            result = session.set_backend(backend_value)
-            outputs = list(_ui_state_view(session, result.message or ""))
-            outputs[8] = result.message
-            return tuple(outputs)
+        # Annotations are strings in this module, and Gradio must see the real class.
+        on_request.__annotations__["event"] = gr.EventData
 
-        def on_ocr_mode(ocr_value: str, mode_value: str, backend_value: str, state: Any):
-            session = get_session(state)
-            session.set_mode(mode_value)
-            session.set_backend(backend_value)
-            result = session.set_ocr_mode(ocr_value)
-            outputs = list(_ui_state_view(session, result.message or ""))
-            outputs[8] = result.message
-            return tuple(outputs)
-
-        def on_detect(mode_value: str, backend_value: str, state: Any):
-            session = get_session(state)
-            session.set_mode(mode_value)
-            session.set_backend(backend_value)
-            result = session.detect()
-            outputs = list(_ui_state_view(session, ""))
-            outputs[8] = result.message
-            if session.state.ocr_result is not None:
-                outputs[7] = format_ocr(session.state.ocr_result)  # normally empty after detect
-            return tuple(outputs)
-
-        def on_ocr(ocr_value: str, state: Any):
-            session = get_session(state)
-            session.set_ocr_mode(ocr_value)
-            result = session.run_ocr()
-            outputs = list(_ui_state_view(session, ""))
-            if session.state.ocr_result is not None:
-                outputs[7] = format_ocr(session.state.ocr_result)
-            if not result.ok:
-                outputs[7] = format_ocr(session.state.ocr_result) or result.message
-            outputs[8] = result.message
-            return tuple(outputs)
-
-        def on_redact(
-            region_values: Any, line_values: Any,
-            x1: Any, y1: Any, x2: Any, y2: Any, state: Any,
-        ):
-            session = get_session(state)
-            result = session.redact_and_verify(
-                region_values or [], line_values or [], (x1, y1, x2, y2)
-            )
-            # Keep the selection visible so the reviewer can extend it after a warning.
-            outputs = list(_ui_state_view(
-                session, "", selected_regions=region_values or [], selected_lines=line_values or [],
-            ))
-            outputs[7] = format_verification(session.state.verification, session.state.verification_error)
-            outputs[8] = result.message
-            outputs[13:17] = [gr.update(value=value) for value in (x1, y1, x2, y2)]
-            return tuple(outputs)
-
-        def on_selection_change(region_values: Any, line_values: Any, state: Any):
-            session = get_session(state)
-            session.invalidate_selection()
-            message = "Selection changed; previous PNG export and verification were invalidated."
-            outputs = list(_ui_state_view(
-                session, message,
-                selected_regions=region_values or [],
-                selected_lines=line_values or [],
-            ))
-            outputs[8] = message
-            return tuple(outputs)
-
-        def on_manual_change(
-            x1: Any, y1: Any, x2: Any, y2: Any,
-            region_values: Any, line_values: Any, state: Any,
-        ):
-            session = get_session(state)
-            session.invalidate_selection()
-            message = "Manual rectangle changed; previous PNG export and verification were invalidated."
-            outputs = list(_ui_state_view(
-                session, message,
-                selected_regions=region_values or [],
-                selected_lines=line_values or [],
-            ))
-            outputs[8] = message
-            outputs[13:17] = [gr.update(value=value) for value in (x1, y1, x2, y2)]
-            return tuple(outputs)
-
-        upload.change(on_upload, inputs=[upload, session_state], outputs=ALL_OUTPUTS)
-        # `.input` fires only for user edits. `.change` would also fire when a handler resets a
-        # widget, and the finished export would then be discarded as if the user had edited it.
-        mode.input(on_mode, inputs=[mode, backend, ocr_mode, session_state], outputs=ALL_OUTPUTS)
-        backend.input(on_backend, inputs=[backend, mode, ocr_mode, session_state], outputs=ALL_OUTPUTS)
-        ocr_mode.input(on_ocr_mode, inputs=[ocr_mode, mode, backend, session_state], outputs=ALL_OUTPUTS)
-        region_box.input(
-            on_selection_change,
-            inputs=[region_box, line_box, session_state],
-            outputs=ALL_OUTPUTS,
-        )
-        line_box.input(
-            on_selection_change,
-            inputs=[region_box, line_box, session_state],
-            outputs=ALL_OUTPUTS,
-        )
-        for coordinate in (mx1, my1, mx2, my2):
-            coordinate.input(
-                on_manual_change,
-                inputs=[mx1, my1, mx2, my2, region_box, line_box, session_state],
-                outputs=ALL_OUTPUTS,
-            )
-        detect_btn.click(on_detect, inputs=[mode, backend, session_state], outputs=ALL_OUTPUTS)
-        ocr_btn.click(on_ocr, inputs=[ocr_mode, session_state], outputs=ALL_OUTPUTS)
-        redact_btn.click(
-            on_redact,
-            inputs=[region_box, line_box, mx1, my1, mx2, my2, session_state],
-            outputs=ALL_OUTPUTS,
-        )
+        # Requests come only from user actions in the page. There is no `.change` listener that
+        # could discard an export because the server itself updated the page.
+        shared = {
+            "inputs": [session_state], "outputs": [session_state, page],
+            "show_progress": "hidden", "api_visibility": "private",
+            "concurrency_limit": None, "trigger_mode": "multiple",
+        }
+        demo.load(on_load, **shared)
+        page.submit(on_request, **shared)
     return demo
 
 
@@ -1541,6 +1506,8 @@ def launch_app(
     if not _is_loopback(server_name):
         raise ValueError("BLACKGLASS must bind to a loopback address (127.0.0.1/localhost/::1)")
     settings = settings or AppSettings(host=server_name, port=server_port)
+    import gradio as gr
+
     demo = build_app(components=components, settings=settings)
     SESSION_ROOT.mkdir(parents=True, exist_ok=True)
     return demo.launch(
@@ -1549,7 +1516,15 @@ def launch_app(
         share=False,
         inbrowser=False,
         quiet=False,
-        allowed_paths=[str(SESSION_ROOT)],
+        allowed_paths=[str(SESSION_ROOT), str(STATIC_DIR / "fonts")],
+        # Named fonts only: the default theme loads its faces from Google Fonts.
+        theme=gr.themes.Base(
+            font=["Atkinson Hyperlegible Next Variable", "sans-serif"],
+            font_mono=["Atkinson Hyperlegible Mono Variable", "monospace"],
+        ),
+        footer_links=[],
+        # Gradio would otherwise keep every request and result, OCR text included, in the browser.
+        run_history=False,
     )
 
 

@@ -36,7 +36,7 @@ from blackglass.app import (
     _default_score_original,
     _load_ocr_params,
     _ocr_config_source,
-    _ui_state_view,
+    page_events,
     YOLO_THRESHOLD_PATH,
     E3_CONFIG_PATH,
     E3_POLICY,
@@ -54,6 +54,7 @@ from blackglass.contracts import (
 )
 from blackglass.detection.types import Region
 from blackglass.imaging import load_visible
+from blackglass.view import view_model
 
 
 def _png_bytes(rgb: np.ndarray) -> bytes:
@@ -897,20 +898,26 @@ def test_upload_backend_and_selection_changes_reset_coordinates_and_stale_output
     session.upload_bytes(_png_bytes(_sample_rgb()))
     session.redact_and_verify(manual_box=(10, 10, 50, 50))
     old_path = Path(session.state.export_path)
-    view = _ui_state_view(session, "upload complete")
-    assert all(update["value"] is None for update in view[13:17])
+    display_path = Path(session.display_file())
+    view = view_model(session)
+    assert view["result"]["export"]["name"] == old_path.name and view["image"]["path"]
 
     session.upload_bytes(_png_bytes(_sample_rgb()[::-1].copy()))
-    assert not old_path.exists()
+    assert not old_path.exists() and not display_path.exists()
     assert session.state.verification is None and session.state.export_path is None
-    assert all(update["value"] is None for update in _ui_state_view(session, "new upload")[13:17])
+    # The page drops marks and the drawn box when the run ID changes; the view offers no old file.
+    fresh = view_model(session)
+    assert fresh["run_id"] != view["run_id"]
+    assert fresh["result"] is None and fresh["image"]["path"] == ""
 
     session.redact_and_verify(manual_box=(10, 10, 50, 50))
     backend_path = Path(session.state.export_path)
     session.set_backend("yolo")
     assert not backend_path.exists()
     assert session.state.verification is None
-    assert all(update["value"] is None for update in _ui_state_view(session, "backend changed")[13:17])
+    changed = view_model(session)
+    assert changed["run_id"] != fresh["run_id"]
+    assert changed["result"] is None and changed["regions"] == [] and changed["lines"] == []
 
     session.redact_and_verify(manual_box=(10, 10, 50, 50))
     selection_path = Path(session.state.export_path)
@@ -931,15 +938,32 @@ def test_ocr_error_never_returns_success_state_or_message():
     session.cleanup()
 
 
-def test_only_user_edits_can_invalidate_an_export():
-    """Handlers reset widgets, so a `.change` listener would discard the export it just produced."""
+def test_only_user_edits_can_invalidate_an_export(tmp_path):
+    """The page sends requests for user actions only; updates from the server trigger nothing."""
     demo = build_app(components=StubComponents(), settings=AppSettings())
-    names = {block._id: getattr(block, "label", None) for block in demo.blocks.values()}
-    events = {(names.get(target), event) for fn in demo.fns.values() for target, event in fn.targets}
-    changed = {label for label, event in events if event == "change"}
-    assert changed == {"Upload PNG or JPEG"}
-    edited = {label for label, event in events if event == "input"}
-    assert {"Select detected region(s)", "Select OCR text line(s)", "Manual x1", "Manual y2"} <= edited
+    events = sorted(event for fn in demo.fns.values() for _, event in fn.targets)
+    assert events == ["load", "submit"]  # no `.change` listener that could discard an export
+
+    upload = tmp_path / "scene.png"
+    upload.write_bytes(_png_bytes(_sample_rgb()))
+    session, _ = _session()
+    *_, marked = page_events(session, {"action": "open", "request": 1, "path": str(upload), "name": "scene.png"})
+    line = marked["lines"][0]["token"]
+    *_, covered = page_events(session, {"action": "cover", "request": 2, "lines": [line]})
+    export = Path(session.state.export_path)
+    name = covered["result"]["export"]["name"]
+    assert export.name == name and export.is_file()
+
+    # Neither another view nor an edit that names an older export touches the file.
+    assert view_model(session)["result"]["export"]["name"] == name
+    *_, late = page_events(session, {"action": "edit", "request": 3, "export": "older.png"})
+    assert late["result"] is not None and export.is_file()
+
+    *_, edited = page_events(session, {"action": "edit", "request": 4, "export": name})
+    assert edited["result"] is None and not export.exists()
+    assert session.state.export_bytes is None and session.state.verification is None
+    assert edited["run_id"] == marked["run_id"]  # the marks stay valid and can be changed
+    session.cleanup()
 
 
 def test_follow_up_margin_keeps_the_classical_comparison_available():
